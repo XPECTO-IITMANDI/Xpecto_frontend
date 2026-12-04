@@ -353,7 +353,7 @@ body::after { display:none; }
 .star-opening #galaxy-title {
   --st-font-display:'Orbitron','Arial Black',system-ui,sans-serif;
   width:max-content; max-width:100%; margin:1.5rem 0 1.3rem;
-  font:800 clamp(3.8rem,6.6vw,7.1rem)/.95 var(--st-font-display);
+  font:800 clamp(3.3rem,5.5vw,5.8rem)/.95 var(--st-font-display);
   letter-spacing:-.055em;
 }
 .xpecto-lettering {
@@ -385,7 +385,7 @@ body::after { display:none; }
 @media(max-width:760px) {
   .star-opening .bd-hero-inner { min-height:630px; padding-top:270px; }
   .star-opening .bd-intro-copy { width:100%; max-width:100%; }
-  .star-opening #galaxy-title { font-size:clamp(2.7rem,12vw,5.4rem); margin:.9rem 0; }
+  .star-opening #galaxy-title { font-size:clamp(2.25rem,8.8vw,3.3rem); margin:.9rem 0; }
   .star-opening .star-stage { inset:0 0 auto; height:43%; }
   .star-opening .star-sky { background-position:58% 40%; }
 }
