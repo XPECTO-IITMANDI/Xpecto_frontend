@@ -149,7 +149,7 @@ export default function Auth() {
               </div>
               {resetSent && (
                 <>
-                  <p role="status">If this address is registered and eligible, a code will arrive shortly. We can’t confirm account status here. Requests are limited to 2 per email per UTC day, with a 1-minute cooldown. Check spam; if you’ve reached the limit, try again after 00:00 UTC.</p>
+                  <p role="status">If this address is registered and eligible, a code will arrive shortly. We can’t confirm account status here. Reset emails are limited to 5 per email in any rolling 30-day period, with a 1-minute cooldown. Check your spam folder if the code doesn’t arrive.</p>
                   <div className="field"><label htmlFor="reset-otp">Reset code</label><input id="reset-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} /></div>
                   <div className="field"><label htmlFor="reset-password">New password</label><input id="reset-password" type="password" value={v.password} onChange={e => setV({ ...v, password: e.target.value })} autoComplete="new-password" /></div>
                 </>
