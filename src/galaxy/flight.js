@@ -19,7 +19,7 @@ export function startFlight({ canvas, marker, planetLabels, vehicle, places, qua
   const scene = new THREE.Scene();
   const waypoints = createWaypointOverlay(planetLabels);
   renderer.setClearColor(0x080b17, 0);
-  const camera = new THREE.PerspectiveCamera(57, 1, .15, 2400);
+  const camera = new THREE.PerspectiveCamera(matchMedia('(pointer: coarse)').matches ? 68 : 57, 1, .15, 2400);
   const landmarks = destinations.map(destination => ({
     destination, center: new THREE.Vector3().fromArray(destination.position), radius: destination.radius,
   }));
