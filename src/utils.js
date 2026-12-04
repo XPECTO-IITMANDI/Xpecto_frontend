@@ -6,24 +6,56 @@ export const dayMon = iso => iso ? { d: new Date(iso).toLocaleDateString('en-IN'
 export const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 export const capitalize = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 
+export const TEAM_ROLE_OPTIONS = [
+  'Hospitality',
+  'WebDev',
+  'Sponsorship',
+  'Planning and Management',
+  'PMC',
+  'Decor',
+  'Design',
+  'Media and Content',
+  'Convenor',
+  'Co-Convenor',
+  'Finance Secretary',
+  'Technical Secretary',
+  'Security',
+  'Publicity',
+  'Member',
+  'Other',
+];
+
 export const TEAM_ROLE_ORDER = [
   'Convenor',
   'Co-Convenor',
+  'Finance Secretary',
+  'Technical Secretary',
+  'WebDev',
   'Web-Dev Team',
+  'Sponsorship',
   'Sponsorship Team',
+  'Publicity',
   'Publicity Team',
+  'Security',
   'Security Team',
+  'Hospitality',
   'Hospitality Team',
+  'Media and Content',
   'Media and Content Team',
+  'Design',
   'Design Team',
+  'Decor',
   'Decor Team',
+  'Planning and Management',
   'Planning and Management Team',
+  'PMC',
   'PMC Team',
   'Team Head',
   'Member',
+  'Other',
 ];
 
-export const SPONSOR_TIER_ORDER = ['Title', 'Diamond', 'Gold', 'Silver', 'Bronze', 'Partner'];
+export const SPONSOR_TIER_ORDER = ['Title', 'Diamond', 'Gold', 'Silver', 'Bronze', 'Partner', 'Other'];
 
 export const compareByPreferredOrder = (order, a, b) => {
   const rank = value => order.findIndex(item => item.toLowerCase() === value.toLowerCase());

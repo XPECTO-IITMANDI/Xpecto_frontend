@@ -5,7 +5,7 @@ import RichText from './RichText';
 import { getPath, toLocalInput, fromLocalInput, useAdminError } from './util';
 
 /** Uploads via POST /api/admin/uploads and stores the returned URL in the form. */
-function ImageField({ id, label, value, onChange, onBusy }) {
+function ImageField({ id, label, value, onChange, onBusy, hint }) {
   const [busy, setBusy] = useState(false);
   const fail = useAdminError();
   const pick = async f => {
@@ -20,7 +20,7 @@ function ImageField({ id, label, value, onChange, onBusy }) {
   return (
     <div className="field">
       {value && <img src={value} alt={`Current ${label}`} className="upload-preview" />}
-      <ImageUpload id={id} label={label + (busy ? ' (uploading…)' : '')} onChange={pick} />
+      <ImageUpload id={id} label={label + (busy ? ' (uploading…)' : '')} onChange={pick} hint={hint} />
     </div>
   );
 }
@@ -46,10 +46,11 @@ function Prizes({ value, onChange }) {
 export default function Fields({ fields, value, set, onBusy }) {
   return fields.map(f => {
     const id = `af-${f.path}`, v = getPath(value, f.path) ?? '';
+    const hint = typeof f.hint === 'function' ? f.hint(value) : f.hint;
     const common = { id, required: f.required, placeholder: f.placeholder };
     return (
       <div key={f.path}>
-        {f.type === 'image' ? <ImageField id={id} label={f.label} value={v} onChange={x => set(f.path, x)} onBusy={onBusy} />
+        {f.type === 'image' ? <ImageField id={id} label={f.label} value={v} onChange={x => set(f.path, x)} onBusy={onBusy} hint={hint} />
         : f.type === 'prizes' ? <Prizes value={getPath(value, f.path)} onChange={x => set(f.path, x)} />
         : f.type === 'checkbox' ? <div className="field"><label htmlFor={id}><input id={id} type="checkbox" checked={!!v} onChange={e => set(f.path, e.target.checked)} /> {f.label}</label></div>
         : (

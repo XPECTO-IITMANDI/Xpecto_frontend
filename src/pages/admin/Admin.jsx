@@ -11,11 +11,12 @@ import VerifyTab from './VerifyTab';
 import AmbassadorsTab from './AmbassadorsTab';
 import QrsTab from './QrsTab';
 import { slugify } from './util';
+import { SPONSOR_TIER_ORDER, TEAM_ROLE_OPTIONS } from '../../utils';
 
 const T = (path, label, type = 'text', extra = {}) => ({ path, label, type, ...extra });
 
 const FEST = [T('name', 'Fest name', 'text', { required: true }), T('tagline', 'Tagline'), T('startDate', 'Start', 'datetime'), T('endDate', 'End', 'datetime'), T('venue', 'Venue'),
-  T('aboutHtml', 'About content', 'rich'), T('heroImageUrl', 'Hero image', 'image'), T('contactEmail', 'General enquiries email', 'email'), T('contactPhone', 'General enquiries phone'),
+  T('aboutHtml', 'About content', 'rich'), T('heroImageUrl', 'Hero image', 'image', { hint: 'Recommended: 1600 x 760 px (landscape).' }), T('contactEmail', 'General enquiries email', 'email'), T('contactPhone', 'General enquiries phone'),
   T('sponsorship.email', 'Sponsorship email', 'email', { placeholder: 'sponsorship@example.org' }),
   T('sponsorship.phones', 'Sponsorship phone numbers (one per line)', 'lines', { placeholder: 'One sponsorship number per line' }),
   T('publicity.email', 'Publicity email', 'email', { placeholder: 'publicity@example.org' }),
@@ -24,16 +25,29 @@ const FEST = [T('name', 'Fest name', 'text', { required: true }), T('tagline', '
   T('instagramLinks', 'Instagram links (one full URL per line)', 'lines'),
   T('mapUrl', 'Full campus map URL', 'url'), T('mapEmbedUrl', 'Embeddable campus map URL', 'url'),
   T('trailerUrl', 'Gallery trailer (YouTube link)', 'url'), T('accommodationFormUrl', 'Accommodation Google Form responder link (clear to close registration)', 'url')];
-const EVENT = [T('name', 'Name', 'text', { required: true }), T('category', 'Category', 'text', { required: true }), T('description', 'Description', 'textarea'), T('rules', 'Rules', 'textarea'), T('imageUrl', 'Image', 'image'),
+const EVENT = [T('name', 'Name', 'text', { required: true }), T('category', 'Category', 'text', { required: true }), T('description', 'Description', 'textarea'), T('rules', 'Rules', 'textarea'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 1200 x 675 px (16:9 landscape).' }),
   T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'), T('venue', 'Venue'), T('prizePool', 'Prize pool (₹)', 'number'), T('prizeBreakdown', '', 'prizes'), T('registrationFee', 'Fee (₹)', 'number'),
   T('teamSize.min', 'Team size min', 'number'), T('teamSize.max', 'Team size max', 'number'), T('registrationUrl', 'Registration link', 'url'), T('registrationOpen', 'Registration open', 'checkbox'), T('contact.name', 'Event POC name'), T('contact.phone', 'Event POC phone')];
-const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('registrationUrl', 'Registration link', 'url'), T('imageUrl', 'Image', 'image'), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
+const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('registrationUrl', 'Registration link', 'url'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 1600 x 820 px (landscape).' }), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
   T('venue', 'Venue'), T('fee', 'Fee (₹)', 'number'), T('seatsTotal', 'Total seats', 'number'), T('seatsLeft', 'Seats left', 'number')];
-const TEAM = [T('name', 'Name', 'text', { required: true }), T('role', 'Role', 'text', { required: true }), T('department', 'Department'), T('photoUrl', 'Photo', 'image'),
+const TEAM = [T('name', 'Name', 'text', { required: true }), T('role', 'Team / position', 'select', { options: TEAM_ROLE_OPTIONS, required: true }), T('department', 'Department'), T('photoUrl', 'Photo', 'image', { hint: 'Recommended: 800 x 870 px (portrait).' }),
   T('email', 'Email', 'email'), T('linkedinUrl', 'LinkedIn URL', 'url'), T('order', 'Display order', 'number')];
-const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'text', { required: true }), T('logoUrl', 'Logo', 'image'), T('websiteUrl', 'Website', 'url')];
-const MESS = [T('name', 'Name', 'text', { required: true }), T('description', 'Description', 'textarea'), T('price', 'Price (₹)', 'number'), T('imageUrl', 'Image', 'image')];
-const PAYMENT = [T('qrImageUrl', 'Payment QR image', 'image'), T('upiId', 'UPI ID', 'text', { required: true }), T('note', 'Payment instructions (bank transfer and cheque details)', 'textarea')];
+const SPONSOR_LOGO_DIMENSIONS = {
+  Title: '1600 x 900',
+  Diamond: '1400 x 788',
+  Gold: '1200 x 675',
+  Silver: '1000 x 563',
+  Bronze: '800 x 450',
+  Partner: '600 x 338',
+  Other: '1200 x 675',
+};
+const sponsorLogoHint = form => {
+  const tier = SPONSOR_TIER_ORDER.find(option => option.toLowerCase() === String(form?.tier ?? '').trim().toLowerCase()) || 'Other';
+  return `Recommended for ${tier}: ${SPONSOR_LOGO_DIMENSIONS[tier]} px; transparent PNG works well.`;
+};
+const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'select', { options: SPONSOR_TIER_ORDER, required: true }), T('logoUrl', 'Logo', 'image', { hint: sponsorLogoHint }), T('websiteUrl', 'Website', 'url')];
+const MESS = [T('name', 'Name', 'text', { required: true }), T('description', 'Description', 'textarea'), T('price', 'Price (₹)', 'number'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 800 x 800 px (square).' })];
+const PAYMENT = [T('qrImageUrl', 'Payment QR image', 'image', { hint: 'Recommended: 1000 x 1000 px (square).' }), T('upiId', 'UPI ID', 'text', { required: true }), T('note', 'Payment instructions (bank transfer and cheque details)', 'textarea')];
 const NOTICE = [
   T('title', 'Title', 'text', { required: true }),
   T('message', 'Message', 'textarea', { required: true }),
@@ -70,7 +84,7 @@ export default function Admin() {
     team: <CrudTab title="Team member" load={api.getTeam} resource={api.admin.team} fields={TEAM} label={x => `${x.name} (${x.role})`} initialId={id}
       blank={{ name: '', role: 'Member', department: '', photoUrl: '', email: '', linkedinUrl: '', order: 1 }} />,
     gallery: <CrudTab title="Gallery photo" load={api.getGallery} resource={api.admin.gallery}
-      fields={[T('caption', 'Caption', 'text', { required: true }), T('imageUrl', 'Photo', 'image')]}
+      fields={[T('caption', 'Caption', 'text', { required: true }), T('imageUrl', 'Photo', 'image', { hint: 'Recommended: 1600 x 1000 px (landscape; cropped to fit).' })]}
       label={photo => photo.caption} blank={{ caption: '', imageUrl: '' }} />,
     sponsors: <CrudTab title="Sponsor" load={api.getSponsors} resource={api.admin.sponsors} fields={SPONSOR} label={x => `${x.name} (${x.tier})`} initialId={id}
       blank={{ name: '', tier: 'Silver', logoUrl: '', websiteUrl: '' }} />,

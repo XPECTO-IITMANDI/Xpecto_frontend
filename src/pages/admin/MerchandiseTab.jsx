@@ -3,7 +3,7 @@ import CrudTab from './CrudTab';
 
 const fields = [
   { path: 'name', label: 'Item name', required: true },
-  { path: 'imageUrl', label: 'Product photo', type: 'image' },
+  { path: 'imageUrl', label: 'Product photo', type: 'image', hint: 'Recommended: 800 x 1000 px (portrait).' },
   { path: 'description', label: 'Description', type: 'textarea' },
 ];
 
