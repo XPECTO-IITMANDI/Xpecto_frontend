@@ -1,30 +1,33 @@
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { fmtTime, fmtMoney, dayMon } from '../utils';
+import { dayMon, fmtDate, fmtTime, fmtMoney } from '../utils';
 
-/** Open workshop row (date, details, fee + Register) sitting directly on the scene, no box. Same data/callbacks as before. */
-export default function WorkshopCard({ workshop: w, onRegister }) {
+export default function WorkshopCard({ workshop }) {
   const { isAdmin } = useAuth();
-  const soldOut = w.seatsLeft <= 0;
-  const filled = w.seatsTotal ? 1 - w.seatsLeft / w.seatsTotal : 1;
-  const { d, m } = dayMon(w.startTime);
-  return (
-    <article className="wrow tilt-card">
-      {isAdmin && <Link to={`/admin?tab=workshops&id=${w.id}`} className="edit-pencil" aria-label={`Edit ${w.title}`}>✎</Link>}
-      <div className="wdate" aria-hidden="true"><b>{d}</b>{m}</div>
-      <div className="wmain">
-        {w.imageUrl && <img src={w.imageUrl} alt={w.title} loading="lazy" decoding="async" className="wthumb" />}
-        <h3>{w.title}</h3>
-        <p>{w.description}</p>
-        <p className="meta">Speaker: <b>{w.speaker}</b></p>
-        <p className="meta">◷ {fmtTime(w.startTime)}–{fmtTime(w.endTime)} · ⌖ {w.venue}</p>
-        <div className={`seats ${filled > 0.75 ? 'hot' : ''}`} role="img" aria-label={`${w.seatsLeft} of ${w.seatsTotal} seats left`}><i style={{ '--w': filled }} /></div>
-        <p className="meta"><span className={soldOut ? 'low' : ''}>{soldOut ? 'Sold out' : `${w.seatsLeft} of ${w.seatsTotal} seats left`}</span></p>
-      </div>
-      <div className="wside">
-        <p className="wfee"><em>Fee</em><b>{fmtMoney(w.fee)}</b></p>
-        <button className="ghost-btn solid" disabled={soldOut} onClick={() => onRegister(w)}><span>{soldOut ? 'Full' : 'Register'}</span></button>
-      </div>
-    </article>
-  );
+  const { id, title, startTime, endTime, speaker, description, venue, seatsLeft, fee, imageUrl } = workshop;
+  const { d, m } = dayMon(startTime);
+  const soldOut = seatsLeft <= 0;
+
+  return <article className="workshop-poster">
+    <div className="workshop-cover">
+      {imageUrl && <img key={imageUrl} src={imageUrl} alt="" loading="lazy" decoding="async"
+        onError={event => { event.currentTarget.hidden = true; }} />}
+      {startTime && <time className="workshop-date" dateTime={startTime} aria-label={fmtDate(startTime)}>
+        <b>{d}</b>{m}
+      </time>}
+      {isAdmin && <Link className="workshop-edit" to={`/admin?tab=workshops&id=${encodeURIComponent(id)}`}
+        aria-label={`Edit workshop and cover image for ${title}`}>{imageUrl ? 'Edit image' : 'Add image'}</Link>}
+    </div>
+    <div className="workshop-copy">
+      <h3>{title}</h3>
+      {speaker && <p>With <strong>{speaker}</strong></p>}
+      {startTime && <p className="workshop-time">{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
+      {venue && <p>{venue}</p>}
+      {description && <details><summary>Workshop details</summary><p>{description}</p></details>}
+    </div>
+    <footer className="workshop-booking">
+      <div><b>{fee ? fmtMoney(fee) : 'Free'}</b><span>{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? 'seat' : 'seats'} left`}</span></div>
+      {!soldOut && workshop.registrationUrl ? <a className="btn-slash" href={workshop.registrationUrl}>Register</a> : <button disabled>{soldOut ? "Full" : "Link coming soon"}</button>}
+    </footer>
+  </article>;
 }

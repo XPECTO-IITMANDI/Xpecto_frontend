@@ -1,5 +1,8 @@
+import campusPhoto from '../assets/iit-mandi-campus.jpg';
+import ContactCards from '../components/ContactCards';
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router';
+import '../styles/festival-story.css';
 import DOMPurify from 'dompurify';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -27,7 +30,30 @@ const iconFor = e => {
   return /race|speed/.test(t) ? 'flag' : /robo/.test(t) ? 'robot' : /code|soft|hack|program|\bai\b/.test(t) ? 'code' : 'star';
 };
 
-export default function About() {
+const festDate = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+});
+
+function festivalDates(start, end) {
+  if (!start) return '';
+  const first = new Date(start), last = new Date(end);
+  if (!end || !(last >= first) || !festDate.formatRange) return [fmtDate(start), fmtDate(end)].filter(Boolean).join(' – ');
+  return festDate.formatRange(first, last);
+}
+
+function CampusFrame({ children, imageUrl }) {
+  return <div className="campus-frame">
+    <div className="campus-frame-inner">
+      <div className="campus-banner">
+        <img src={imageUrl || campusPhoto} width="984" height="465" loading="lazy" decoding="async" alt="Aerial view of IIT Mandi’s campus in the mountains" />
+        <div className="campus-title"><span>IIT Mandi</span><h2>About the fest</h2></div>
+      </div>
+      {children}
+    </div>
+  </div>;
+}
+
+export default function About({ embedded = false }) {
   const { isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -38,14 +64,25 @@ export default function About() {
       api.getFest(),
       api.getEvents(),
       api.getWorkshops(),
-      api.getNotices().catch(() => []),
+      api.getNotices(),
     ])
-      .then(([fest, events, workshops, notices]) => setData({ fest, events, workshops, notices }))
+      .then(([fest, events, workshops, notices]) => {
+        if (!fest) { setError('Festival information has not been published yet.'); return; }
+        setData({ fest, events, workshops, notices });
+      })
       .catch(e => setError(e.message));
   }, []);
 
   useEffect(load, [load]);
 
+  if (error && embedded) {
+    return <article className="star-about-offline festival-story-offline">
+      <CampusFrame><div className="campus-offline-copy">
+
+      <p role="status">Live festival notices, dates, and highlights are unavailable. <button type="button" onClick={load}>Try again</button></p>
+      </div></CampusFrame>
+    </article>;
+  }
   if (error) {
     return (
       <section className="page st-page-enter">
@@ -74,13 +111,7 @@ export default function About() {
     { n: days, l: 'Days' }
   ];
 
-  return (
-    <section className="page about st-page-enter">
-      {/* Hero — Matches the last snapshot of the 3D Multiverse Intro */}
-      <header className="st-hero">
-        {isAdmin && <Link to="/admin?tab=fest" className="edit-pencil" aria-label="Edit fest info">✎</Link>}
-
-        {(notices || []).length > 0 && (
+  const noticeBoard = (notices || []).length > 0 && (
         <aside className="notice-board" aria-label="XPECTO notices">
             <div className="notice-board-header">
               <span className="notice-board-light" />
@@ -100,19 +131,46 @@ export default function About() {
               ))}
             </div>
         </aside>
-        )}
+        );
+
+  return (
+    <section className={embedded ? "festival-story" : "page about st-page-enter"}>
+      {embedded ? <>
+        <CampusFrame imageUrl={fest.heroImageUrl}>
+          <div className="campus-summary">
+            <div className="festival-story-description" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(fest.aboutHtml || '') }} />
+            {isAdmin && <Link className="festival-edit" to="/admin?tab=fest">Edit fest info</Link>}
+          </div>
+        </CampusFrame>
+        <div className="festival-followup">
+          <aside className="festival-schedule" aria-label="Festival schedule">
+            <div className="festival-date-block">
+              <h3>Festival dates</h3>
+              <p className="festival-dates">{festivalDates(fest.startDate, fest.endDate) || 'To be announced'}</p>
+              {fest.venue && <p className="festival-location">{fest.venue}</p>}
+            </div>
+            {fest.startDate && <Countdown to={fest.startDate} className="festival-clock"/>}
+          </aside>
+          <Link className="festival-event-link" to="/events">Browse events <span aria-hidden="true">→</span></Link>
+        </div>
+        {noticeBoard}
+      </> :
+      <header className="st-hero">
+        {isAdmin && <Link to="/admin?tab=fest" className="edit-pencil" aria-label="Edit fest info">✎</Link>}
+
+        {noticeBoard}
 
         {/* Main Title - Matches Intro Arrival */}
-        <h1 className="st-hero-title">
-          <GlitchText text={fest.name || "XPECTO'27"} tag="span" />
-        </h1>
+        <h2 className="st-hero-title">
+          <GlitchText text={fest.name || "XPECTO"} tag="span" />
+        </h2>
 
         {/* Subtitle with wide tracking */}
-        <p className="st-hero-sub">{fest.tagline || 'TECHFEST OF IIT MANDI'}</p>
+        <p className="st-hero-sub">{fest.tagline}</p>
 
         {/* High-Tech Telemetry HUD Coordinates */}
         <div className="st-hero-badge">
-          <span>[ REALITY RECONSTRUCTED // {fmtDate(fest.startDate)}{fest.endDate && ` - ${fmtDate(fest.endDate)}`} · {fest.venue || 'VENUE TBD'} ]</span>
+          <span>[ MISSION ACTIVE // {fmtDate(fest.startDate)}{fest.endDate && ` - ${fmtDate(fest.endDate)}`} · {fest.venue || 'COORDINATES TBD'} ]</span>
         </div>
 
         {/* Cyber Neon Countdown Timer */}
@@ -122,18 +180,18 @@ export default function About() {
 
         {/* Sleek Sci-Fi Button */}
         <Link to="/events" className="st-btn-cyber">
-          <span>ENTER PORTAL // BROWSE EVENTS</span>
+          <span>LAUNCH MISSION // BROWSE EVENTS</span>
         </Link>
 
         {/* Sleek Scroll Indicator */}
         <a href="#fest-stats" className="st-scroll-cue" aria-label="Scroll down to explore">
-          <span>SCROLL TO DIVE IN</span>
+          <span>DESCEND TO SURFACE</span>
           <i />
         </a>
-      </header>
+      </header>}
 
       {/* Cyber Ticker */}
-      {ticker.length > 0 && (
+      {!embedded && ticker.length > 0 && (
         <div className="ticker st-ticker" aria-hidden="true">
           <div className="ticker-track">
             {[...ticker, ...ticker, ...ticker, ...ticker].map((t, i) => (
@@ -144,34 +202,34 @@ export default function About() {
       )}
 
       {/* About Description */}
-      <section className="about-split st-about-split">
+      {!embedded && <section className="about-split st-about-split">
         <h2 className="st-section-heading">
           <GlitchText text="ABOUT THE FEST" tag="span" />
         </h2>
         <div className="about-text st-about-text" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(fest.aboutHtml || '') }} />
-      </section>
+      </section>}
 
       {/* Event Highlights */}
-      <div style={{ marginTop: '3.5rem' }}>
+      <div className={embedded ? "festival-highlights" : undefined} style={embedded ? undefined : { marginTop: '3.5rem' }}>
         <h2 className="st-section-heading">
-          <GlitchText text="KEY HIGHLIGHTS" tag="span" />
+          {embedded ? "Event highlights" : <GlitchText text="KEY HIGHLIGHTS" tag="span" />}
         </h2>
         {events.length === 0 ? (
           <p style={{ textAlign: 'center', opacity: 0.6 }}>No events announced yet. Check back soon.</p>
         ) : (
-          <div className="hl-list st-hl-list">
+          <div className={embedded ? "festival-highlight-grid" : "hl-list st-hl-list"}>
             {events.slice(0, 3).map(e => (
-              <Link key={e.id} to={`/events/${e.id}`} className="hl-item tilt-card st-card">
-                <span className="hl-icon"><Icon name={iconFor(e)} /></span>
-                <span className="hl-head">
+              <Link key={e.id} to={`/events/${e.id}`} className={embedded ? "festival-highlight" : "hl-item tilt-card st-card"}>
+                <span className={embedded ? "festival-highlight-icon" : "hl-icon"}><Icon name={iconFor(e)} /></span>
+                <span className={embedded ? "festival-highlight-heading" : "hl-head"}>
                   <h3>{e.name}</h3>
-                  <span className="hl-cat">{e.category}</span>
+                  <span className={embedded ? "festival-highlight-category" : "hl-cat"}>{e.category}</span>
                 </span>
-                <span className="hl-prize">
+                {Number(e.prizePool) > 0 && <span className={embedded ? "festival-highlight-prize" : "hl-prize"}>
                   <Icon name="trophy" />
                   <em>Prize pool</em>
                   <b>{fmtMoney(e.prizePool)}</b>
-                </span>
+                </span>}
               </Link>
             ))}
           </div>
@@ -179,9 +237,9 @@ export default function About() {
       </div>
 
       {/* Stats Counter */}
-      <div className="stats st-stats" id="fest-stats">
+      <div className={embedded ? "festival-stats" : "stats st-stats"} id="fest-stats">
         {stats.map(s => (
-          <div key={s.l} className="stat st-stat-card">
+          <div key={s.l} className={embedded ? "festival-stat" : "stat st-stat-card"}>
             <b><CountUp to={s.n} prefix={s.prefix} /></b>
             <span>{s.l}</span>
           </div>
@@ -189,12 +247,13 @@ export default function About() {
       </div>
 
       {/* Contact Line */}
-      <div className="contact-line st-contact-line">
-        <h3 style={{ fontFamily: 'var(--st-font-display)', color: 'var(--st-cyan)' }}>COMMUNICATION FREQUENCY</h3>
-        <p style={{ fontFamily: 'var(--st-mono)', color: 'var(--st-green)', marginTop: '0.4rem' }}>
-          <a href={`mailto:${fest.contactEmail}`}>{fest.contactEmail}</a> · {fest.contactPhone}
-        </p>
-      </div>
+      <ContactCards fest={fest} />
+      {(fest.mapUrl || fest.mapEmbedUrl) && <section aria-labelledby="campus-map-heading" style={{marginBlock:"3rem"}}>
+        <h2 id="campus-map-heading" className="st-section-heading">Explore the IIT Mandi map</h2>
+        {fest.mapEmbedUrl && <iframe title="Campus map" src={fest.mapEmbedUrl} loading="lazy"
+          style={{display:"block",width:"100%",height:"clamp(300px, 55vh, 560px)",border:0,marginBlock:"1rem"}} />}
+        {fest.mapUrl && <a href={fest.mapUrl} target="_blank" rel="noreferrer">Open the full campus map ↗</a>}
+      </section>}
     </section>
   );
 }

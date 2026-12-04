@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import useAsync from '../../hooks/useAsync';
 import ErrorState from '../../components/ErrorState';
@@ -13,8 +13,9 @@ export default function CrudTab({ title, load, resource, fields, blank, label, c
   const [busy, setBusy] = useState(false);
   const [uploads, setUploads] = useState(0);
 
+  const openedId = useRef(null);
   // Deep link from the public-page pencil (?id=)
-  useEffect(() => { const it = data && initialId && data.find(x => String(x.id) === String(initialId)); if (it) setForm(structuredClone(it)); }, [data, initialId]);
+  useEffect(() => { const it = data && initialId && data.find(x => String(x.id) === String(initialId)); if (it && openedId.current !== initialId) { openedId.current = initialId; setForm(structuredClone(it)); } }, [data, initialId]);
 
   const save = async e => {
     e.preventDefault();

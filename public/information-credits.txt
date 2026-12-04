@@ -1,0 +1,13 @@
+Model Information:
+* title:	Information Singularity
+* source:	https://sketchfab.com/3d-models/information-singularity-b17dc9b2e98441be9ef9e67ac33e6db8
+* author:	Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Information Singularity" (https://sketchfab.com/3d-models/information-singularity-b17dc9b2e98441be9ef9e67ac33e6db8) by Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Xpecto adaptation: the six source spirals were resampled from their triangle surfaces, normalized, quantized and recolored for real-time display. Their rotation tracks were resampled for GPU animation.

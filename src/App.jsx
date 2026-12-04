@@ -1,38 +1,60 @@
-import { Suspense, useState, useCallback, lazy, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { useLocation, useNavigate } from 'react-router';
-import { motion } from 'motion/react';
+import { FestivalProvider, useFestival } from './context/FestivalContext';
+import PageSections from './components/PageSections';
+import { Suspense, useEffect, useLayoutEffect } from 'react';
+import { useLocation } from 'react-router';
+import FestivalFooter from './components/FestivalFooter';
+import GalaxyBackground from './components/GalaxyBackground';
 import GlitchNav from './components/GlitchNav';
 import Loader from './components/Loader';
-import TvStaticTransition from './components/TvStaticTransition';
+import { MotionContext, useMotionPreference } from './context/MotionContext';
 import AppRoutes from './routes';
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
+
+function RouteScroll() {
+  const { pathname, hash } = useLocation();
+  useLayoutEffect(() => {
+    const festival = (pathname === '/about' && !hash) || hash === '#festival';
+    if (festival) {
+      document.getElementById('festival')?.scrollIntoView({ behavior: 'instant' });
+    } else if (!hash || hash === '#flight' || hash === '#enter') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [pathname, hash]);
   return null;
 }
 
 function Seo({ pathname }) {
+  const { data: fest } = useFestival();
   useEffect(() => {
     const pages = {
-      '/': ['XPECTO\'27 | Techfest of IIT Mandi', 'Discover XPECTO\'27 at IIT Mandi: competitions, workshops, events and fest registrations.'],
-      '/about': ['About XPECTO\'27 | IIT Mandi', 'Learn about XPECTO\'27, the annual techno-management fest of IIT Mandi.'],
-      '/events': ['Events | XPECTO\'27', 'Explore competitions and events at XPECTO\'27, the techfest of IIT Mandi.'],
-      '/workshops': ['Workshops | XPECTO\'27', 'Discover workshops and hands-on learning sessions at XPECTO\'27.'],
-      '/qrs': ['Accommodation | XPECTO\'27', 'Find accommodation and campus stay information for XPECTO\'27 at IIT Mandi.'],
-      '/sponsors': ['Sponsors | XPECTO\'27', 'Meet the sponsors supporting XPECTO\'27 at IIT Mandi.'],
-      '/team': ['Team | XPECTO\'27', 'Meet the team behind XPECTO\'27 at IIT Mandi.'],
-      '/campus-ambassador': ['Campus Ambassador | XPECTO\'27', 'Become a XPECTO\'27 campus ambassador and represent IIT Mandi\'s techno-management fest.'],
+      '/merchandise': ['Merchandise | XPECTO', 'Explore festival merchandise.'],
+      '/accommodations': ['Accommodations | XPECTO', 'Plan your stay at IIT Mandi and register for XPECTO accommodation.'],
+      '/': ['XPECTO | Techfest of IIT Mandi', 'Discover XPECTO at IIT Mandi: competitions, workshops, events and fest registrations.'],
+      '/about': ['About XPECTO | IIT Mandi', 'Learn about XPECTO, the annual techno-management fest of IIT Mandi.'],
+      '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of XPECTO at IIT Mandi.'],
+      '/events': ['Events | XPECTO', 'Explore competitions and events at XPECTO, the techfest of IIT Mandi.'],
+      '/workshops': ['Workshops | XPECTO', 'Discover workshops and hands-on learning sessions at XPECTO.'],
+      '/qrs': ['My QRs | XPECTO', 'View your assigned event and mess QRs for XPECTO at IIT Mandi.'],
+      '/sponsors': ['Sponsors | XPECTO', 'Meet the sponsors supporting XPECTO at IIT Mandi.'],
+      '/team': ['Team | XPECTO', 'Meet the team behind XPECTO at IIT Mandi.'],
+      '/auth': ['Sign in | XPECTO', 'Sign in or create your XPECTO festival account.'],
+      '/profile': ['My profile | XPECTO', 'Manage your festival profile and registrations.'],
+      '/admin': ['Administration | XPECTO', 'XPECTO festival administration.'],
+      '/campus-ambassador': ['Campus Ambassador | XPECTO', 'Become a XPECTO campus ambassador and represent IIT Mandi\'s techno-management fest.'],
     };
-    const [title, description] = pages[pathname] || pages['/'];
+    const isEvent = pathname.startsWith('/events/');
+    const isAdmin = pathname.split('/')[1] === 'admin';
+    const [baseTitle, baseDescription] = isEvent
+      ? ['Event details | XPECTO', 'Schedule, venue and registration details for this XPECTO event.']
+      : pages[isAdmin ? '/admin' : pathname] || pages['/'];
+    const title = baseTitle.replace('XPECTO', () => fest?.name || 'XPECTO');
+    const description = baseDescription.replace('XPECTO', () => fest?.name || 'XPECTO');
+    const privatePage = isAdmin || ['/profile', '/auth', '/qrs'].includes(pathname);
     const canonical = `https://www.xpecto.org${pathname === '/' ? '/' : pathname}`;
 
     document.title = title;
     document.head.querySelector('meta[name="description"]')?.setAttribute('content', description);
-    document.head.querySelector('meta[name="robots"]')?.setAttribute('content', 'index, follow, max-image-preview:large');
+    document.head.querySelector('meta[name="robots"]')?.setAttribute('content', privatePage ? 'noindex, follow' : 'index, follow, max-image-preview:large');
     document.head.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
     document.head.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
     document.head.querySelector('meta[property="og:url"]')?.setAttribute('content', canonical);
@@ -46,139 +68,31 @@ function Seo({ pathname }) {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonical);
-  }, [pathname]);
+  }, [pathname, fest?.name]);
 
   return null;
 }
 
-/** Skip button: portalled to <body> with the max z-index so no intro layer can cover it. */
-function SkipIntroButton({ onSkip }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onSkip(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onSkip]);
-
-  return createPortal(
-    <button
-      type="button"
-      onClick={onSkip}
-      aria-label="Skip intro"
-      style={{
-        position: 'fixed',
-        top: 'calc(16px + env(safe-area-inset-top, 0px))',
-        right: 16,
-        zIndex: 2147483647,
-        pointerEvents: 'auto',
-        padding: '8px 16px',
-        fontFamily: "'Share Tech Mono', monospace",
-        fontSize: 13,
-        letterSpacing: '0.12em',
-        textTransform: 'uppercase',
-        color: '#fff',
-        background: 'rgba(0,0,0,0.6)',
-        border: '1px solid #19e6ff',
-        borderRadius: 999,
-        boxShadow: '0 0 12px rgba(25,230,255,0.45)',
-        cursor: 'pointer',
-      }}
-    >
-      Skip ›
-    </button>,
-    document.body
-  );
-}
-
-// Lazy-load heavy 3D components
-const SpaceTimeIntro = lazy(() => import('./components/SpaceTimeIntro'));
-const SpaceTimeBg = lazy(() => import('./components/SpaceTimeBg'));
-
-const KEY = 'xpecto_intro_seen';
-
-// Map routes to page keys for per-page 3D backgrounds
-const routeToPage = (pathname) => {
-  if (pathname === '/' || pathname.startsWith('/about')) return 'about';
-  if (pathname.startsWith('/events')) return 'events';
-  if (pathname.startsWith('/workshops')) return 'workshops';
-  if (pathname.startsWith('/qrs') || pathname.startsWith('/accommodation')) return 'qrs';
-  if (pathname.startsWith('/sponsors')) return 'sponsors';
-  if (pathname.startsWith('/team')) return 'team';
-  if (pathname.startsWith('/campus-ambassador')) return 'campus-ambassador';
-  if (pathname.startsWith('/profile') || pathname.startsWith('/me')) return 'profile';
-  if (pathname.startsWith('/auth')) return 'auth';
-  if (pathname.startsWith('/admin')) return 'admin';
-  return 'home';
-};
-
-/** Shell: 3D Space-Time intro + per-page backgrounds, glitch navbar, page transitions. */
 export default function App() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [intro, setIntro] = useState(() => !sessionStorage.getItem(KEY));
-  const [introGlitchTrigger, setIntroGlitchTrigger] = useState(0);
-
-  const finishIntro = useCallback(() => {
-    sessionStorage.setItem(KEY, '1');
-    setIntro(false);
-    setIntroGlitchTrigger(trigger => trigger + 1);
-  }, []);
-
-  const skipIntro = useCallback(() => {
-    finishIntro();
-    navigate('/about', { replace: true });
-  }, [finishIntro, navigate]);
-
-  const page = routeToPage(location.pathname);
-
+  const motion = useMotionPreference();
+  const galaxy = location.pathname === '/' || location.pathname === '/about';
   return (
-    <div className="app-shell">
+    <FestivalProvider><MotionContext.Provider value={motion}><div data-motion={motion.playing ? "playing" : "paused"} className={galaxy ? 'app-shell galaxy-shell' : 'app-shell destination-shell'}>
+      <GalaxyBackground disableAnimation={!motion.playing} mouseInteraction={motion.playing} className="festival-starfield" aria-hidden="true" layers={3} dpr={0.65}
+        density={0.95} saturation={0.45} rotationSpeed={0.035} starSpeed={0.24}
+        glowIntensity={0.32} repulsionStrength={0.25} clickWarp={false} intro={false} />
+      {!galaxy && <div className="dimension-depth" aria-hidden="true">{[0,1,2].map(n => <i key={n}><b /><b /><b /><b /></i>)}</div>}
       <Seo pathname={location.pathname} />
-      <ScrollToTop />
-      {!intro && <TvStaticTransition page={page} triggerKey={introGlitchTrigger} />}
-
-      {/* Per-page 3D background */}
-      {!intro && (
-        <Suspense fallback={null}>
-          <SpaceTimeBg page={page} dim={location.pathname !== '/'} />
-        </Suspense>
-      )}
-
-      {/* Vignette + grain overlays */}
-      <div className="st-vignette" />
-      <div className="st-grain" />
-
-      {/* 3D Intro (once per session) */}
-      {intro && (
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#000', zIndex: 9999 }} />}>
-          <SpaceTimeIntro onDone={finishIntro} />
-        </Suspense>
-      )}
-
-      {intro && <SkipIntroButton onSkip={skipIntro} />}
-
-      {/* Navbar (hidden during intro) */}
-      {!intro && <GlitchNav />}
-
-      {/* Page content - Instantaneous navigation with sleek entrance */}
-      <main id="main" style={{ paddingTop: intro ? 0 : 60 }}>
-        <Suspense fallback={<Loader />}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-          >
-            <AppRoutes location={location} />
-          </motion.div>
-        </Suspense>
+      <RouteScroll />
+      <a className="skip-link" href="#main">Skip to content</a>
+      <GlitchNav />
+      <main id="main" tabIndex={-1}>
+        <Suspense fallback={location.state?.arrivalColor ? <div aria-label="Entering destination" role="status" className="planet-arrival-cover" style={{'--entry-color':location.state.arrivalColor}} /> : <Loader />}><AppRoutes location={location} />
+          {location.state?.arrivalColor && <div key={location.key} aria-hidden="true" className="planet-reveal" style={{'--entry-color':location.state.arrivalColor}} />}</Suspense>
+        {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
       </main>
-
-      {!intro && (
-        <footer className="st-footer">
-          <p>XPECTO'27 · TECHFEST OF IIT MANDI · BROKEN SPACE-TIME EDITION</p>
-          <p style={{ marginTop: '.5rem', opacity: 0.5 }}>© 2027 All rights reserved</p>
-        </footer>
-      )}
-    </div>
+      <FestivalFooter />
+    </div></MotionContext.Provider></FestivalProvider>
   );
 }

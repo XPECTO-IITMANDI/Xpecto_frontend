@@ -1,0 +1,60 @@
+.workshop-port {
+  --ink:#96e2d3; --brass:#efc395;
+  max-width:1380px; padding:clamp(1rem,3vw,2.8rem) var(--bd-gutter) 4rem;
+}
+.world-workshops.workshop-port > * { width:100%; }
+.forge-stage {
+  position:relative; isolation:isolate; overflow:hidden; display:grid; align-items:center;
+  min-height:clamp(18rem,29vw,25rem); border:1px solid #5a635e; border-radius:5px;
+  background:linear-gradient(105deg,#0d151cf2,#1020288a),url('/intro-orbit.jpg') 30% 50%/cover;
+}
+.station-plate {
+  position:absolute; inset:0 0 0 auto; width:auto; max-width:76%; height:100%; object-fit:contain; object-position:right center; z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 30%); pointer-events:none;
+}
+.forge-stage::after { content:''; position:absolute; bottom:0; inset-inline:0; height:2px; background:linear-gradient(90deg,#dfb88a,transparent 48%,#8cd2cc); }
+.forge-intro { width:48%; padding:clamp(1.4rem,4vw,4rem); }
+.forge-intro .destination-kicker { display:flex; align-items:center; gap:.75rem; color:var(--brass); font:600 .8rem/1.4 var(--bd-mono); text-transform:uppercase; letter-spacing:.17em; margin:0; }
+.destination-kicker::before { content:''; width:2rem; height:1px; background:currentColor; }
+.forge-intro h1 { margin:.65rem 0 .85rem; color:#fff6e6; font:400 clamp(3.4rem,5.7vw,6.1rem)/1 Georgia,serif; letter-spacing:-.07em; }
+.forge-intro h1 em { color:var(--brass); }
+.forge-intro > p:last-child { color:#e0e4e7; max-width:33ch; font:400 1.05rem/1.5 var(--bd-font); margin:0; }
+.workshop-gallery { margin-block:clamp(1.5rem,3vw,2.75rem); }
+.workshop-gallery h2 { display:flex; flex-wrap:wrap; align-items:baseline; gap:.9rem; margin:0 0 1.1rem; color:#fff1df; font:500 clamp(1.8rem,3vw,2.5rem)/1.15 var(--bd-font); letter-spacing:-.05em; }
+.workshop-gallery h2 span { font:500 .87rem var(--bd-mono); color:#b4c7c8; letter-spacing:0; }
+.workshop-grid { display:grid; gap:clamp(.9rem,1.8vw,1.6rem); grid-template-columns:repeat(auto-fill,minmax(min(100%,18.5rem),1fr)); }
+.workshop-poster {
+  min-width:0; position:relative; overflow:hidden; display:flex; flex-direction:column;
+  border:1px solid #526267; border-radius:6px; color:#fff6e7;
+  background:linear-gradient(145deg,#223139,#111821 80%); box-shadow:0 14px 28px -20px #000;
+}
+.workshop-cover { position:relative; isolation:isolate; aspect-ratio:1.95; background:#101821 url('/intro-orbit.jpg') center/cover; }
+.workshop-poster:nth-child(3n+2) .workshop-cover { background-image:url('/galaxy-cover.jpg'); }
+.workshop-poster:nth-child(3n) .workshop-cover { background-image:url('/space-bg.jpg'); }
+.workshop-cover img { width:100%; height:100%; object-fit:cover; }
+.workshop-cover img[hidden] { display:none; }
+.workshop-cover::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(0deg,#1b2830 0%,transparent 28%),linear-gradient(150deg,#060b1650,transparent 48%); }
+.workshop-date,.workshop-edit { position:absolute; top:.85rem; z-index:1; }
+.workshop-date { display:grid; place-items:center; left:1rem; padding:.36rem .55rem; border-top:2px solid var(--brass); background:#101921e8; color:#ffe5c5; font:600 .78rem/1.2 var(--bd-mono); }
+.workshop-date b { font:650 1.45rem/1.05 var(--bd-font); }
+.workshop-edit { right:.85rem; background:#101921eb; color:#fff1de; text-decoration:none; border:1px solid #ab9580; border-radius:3px; padding:.45rem .7rem; font:550 .86rem/1.4 var(--bd-font); }
+.workshop-copy { flex:1; overflow-wrap:anywhere; padding:.6rem 1.15rem 1.15rem; }
+.workshop-copy h3 { margin:0 0 .5rem; color:#fff6e6; font:650 clamp(1.35rem,2.1vw,1.8rem)/1.14 var(--bd-font); letter-spacing:-.045em; }
+.workshop-copy p { margin:.22rem 0; color:#d2dce0; font:400 1rem/1.46 var(--bd-font); }
+.workshop-copy .workshop-time { color:#abddd5; font:500 .87rem/1.5 var(--bd-mono); }
+.workshop-copy details { margin-top:.8rem; }
+.workshop-copy summary { cursor:pointer; color:var(--ink); font-weight:600; }
+.workshop-copy details p { margin-top:.5rem; white-space:pre-line; }
+.workshop-booking { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.8rem; padding:.85rem 1.15rem; border-top:1px solid #44545a; background:#101820; }
+.workshop-booking div { display:grid; gap:.1rem; }
+.workshop-booking b { color:var(--brass); font:650 1.35rem/1.1 var(--bd-font); }
+.workshop-booking span { color:#b7c8ce; font:.83rem/1.35 var(--bd-mono); }
+.workshop-booking button { cursor:pointer; border:0; border-radius:4px; min-height:44px; padding:.5rem 1.2rem; background:var(--ink); color:#102828; font:650 .98rem var(--bd-font); }
+.workshop-booking button:disabled { cursor:default; background:#39484e; color:#c5cfd1; }
+.workshop-poster:focus-within { border-color:var(--ink); }
+@media(max-width:640px) {
+  .forge-stage { min-height:24rem; align-items:end; background:#0a1118; }
+  .station-plate { width:100%; max-width:none; height:75%; object-fit:cover; object-position:75% center; mask-image:linear-gradient(0deg,transparent,#000 50%); }
+  .forge-intro { width:100%; max-width:30rem; padding:1.4rem 1.25rem; background:linear-gradient(0deg,#0a1118 65%,transparent); }
+  .forge-intro h1 { margin:.4rem 0 .6rem; }
+}

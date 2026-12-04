@@ -1,0 +1,52 @@
+.world-team .crew-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));
+  gap:clamp(.9rem,2vw,1.45rem); align-items:start;
+}
+.crew-card {
+  min-width:0; overflow:hidden; position:relative; isolation:isolate;
+  border:1px solid #658092; border-radius:5px; color:#f6f3eb; text-align:left;
+  background:linear-gradient(145deg,#1b2835 0%,#101721 76%);
+  box-shadow:0 .9rem 1.8rem -.9rem #030610cc;
+}
+.crew-card:focus-within { border-color:#b8dce9; }
+.crew-card-image {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:4/4.35;
+  display:grid; place-items:center; border-bottom:1px solid #516677;
+  background:linear-gradient(130deg,#131b29b3,#2434445c 56%,#131b29cd),url('/intro-orbit.jpg') center/cover;
+}
+.crew-card-image img {
+  display:block; position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:50% 32%;
+}
+.crew-card-image img[hidden] { display:none; }
+.crew-card-image::after {
+  content:''; position:absolute; inset:.4rem; z-index:1; pointer-events:none;
+  background:linear-gradient(#d6eaf0bb,#d6eaf0bb) left top/1.5rem 1px no-repeat,
+    linear-gradient(#d6eaf0bb,#d6eaf0bb) left top/1px 1rem no-repeat,
+    linear-gradient(#d6eaf0bb,#d6eaf0bb) right bottom/1.5rem 1px no-repeat,
+    linear-gradient(#d6eaf0bb,#d6eaf0bb) right bottom/1px 1rem no-repeat;
+}
+.crew-initials {
+  color:#d9ebee; font:400 clamp(3.6rem,9vw,6rem)/1 Georgia,serif;
+  font-style:italic; letter-spacing:-.06em; text-shadow:0 .15rem .6rem #0a1522;
+}
+.crew-card-image .edit-pencil { z-index:2; right:.7rem; top:.7rem; }
+.crew-caption { padding:clamp(.85rem,1.5vw,1.2rem); overflow-wrap:anywhere; }
+.crew-caption .crew-role {
+  color:#add6e5; margin:0 0 .35rem; text-transform:uppercase; letter-spacing:.11em;
+  font:600 .78rem/1.4 var(--bd-mono);
+}
+.crew-caption h3 {
+  margin:0; color:#fff5e9; text-shadow:none; letter-spacing:-.035em;
+  font:550 clamp(1.35rem,2vw,1.85rem)/1.12 var(--bd-font);
+}
+.crew-caption .crew-department { margin:.4rem 0 0; color:#c6cfd9; font:400 .97rem/1.45 var(--bd-font); }
+.crew-contacts { display:flex; flex-wrap:wrap; gap:1rem; margin-top:.7rem; border-top:1px solid #425264; }
+.crew-contacts a {
+  display:inline-flex; align-items:center; min-height:44px; color:#b4dcec;
+  text-decoration:underline; text-underline-offset:.18em; font:550 .88rem var(--bd-font);
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  [data-motion=playing] .crew-card-image img { transition:transform .45s ease-out; }
+  [data-motion=playing] .crew-card:hover .crew-card-image img { transform:scale(1.025); }
+}

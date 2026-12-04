@@ -1,4 +1,6 @@
+import DestinationPage from '../components/DestinationPage';
 import { Link } from 'react-router';
+import Icon from '../galaxy/Icon';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../hooks/useAsync';
@@ -7,7 +9,7 @@ import ErrorState from '../components/ErrorState';
 const SLOT_ORDER = ['Breakfast', 'Lunch', 'Dinner'];
 
 export default function Qrs() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const mine = useAsync(() => user ? api.myQrs() : Promise.resolve([]), [user]);
 
   const mess = (mine.data || [])
@@ -20,11 +22,14 @@ export default function Qrs() {
   const events = (mine.data || []).filter(q => q.kind.toLowerCase() === 'event');
 
   return (
-    <section className="page qrs-page">
-      <h1 className="page-title page-head">My QRs</h1>
+    <DestinationPage world="qrs" compact>
 
-      {!user ? (
-        <p className="muted">Please <Link to="/auth" state={{ from: '/qrs' }}>log in</Link> to view your assigned QRs.</p>
+      {loading ? <div className="skeleton" aria-label="Loading QR codes" style={{ height: 120 }} /> : !user ? (
+        <div className="qr-sign-in">
+          <Icon name="grid" size={28} />
+          <p>Sign in to see your event and mess QR codes.</p>
+          <Link className="btn-slash" to="/auth" state={{ from: '/qrs' }}>Sign in</Link>
+        </div>
       ) : mine.error ? (
         <ErrorState message={mine.error.message} onRetry={mine.reload} />
       ) : !mine.data ? (
@@ -58,6 +63,6 @@ export default function Qrs() {
           )}
         </>
       )}
-    </section>
+    </DestinationPage>
   );
 }

@@ -1,185 +1,59 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { NavLink, Link, useLocation } from 'react-router';
-import GlitchText from './GlitchText';
+import { useFestival } from '../context/FestivalContext';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { accessibleDestinations } from '../galaxy/destinations';
+import Icon from '../galaxy/Icon';
 
-const SCRAMBLE_CHARS = '!<>-_\\/[]{}—=+*^?#0123456789ABCDEF';
-const SCRAMBLE_DURATION = 300;
-
-const NAV_LINKS = [
-  { path: '/', label: 'About' },
-  { path: '/events', label: 'Events' },
-  { path: '/workshops', label: 'Workshops' },
-  { path: '/qrs', label: 'QRs' },
-  { path: '/sponsors', label: 'Sponsors' },
-  { path: '/team', label: 'Team' },
-  { path: '/campus-ambassador', label: 'Campus Ambassador' },
-];
-
-/**
- * Individual nav link with inline character scramble effect on hover.
- */
-function GlitchNavLink({ to, label, onClick, end = false }) {
-  const [displayText, setDisplayText] = useState(label);
-  const intervalRef = useRef(null);
-
-  const clearScramble = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
-
-  const handleMouseEnter = () => {
-    clearScramble();
-    const startTime = Date.now();
-
-    intervalRef.current = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      if (elapsed >= SCRAMBLE_DURATION) {
-        clearScramble();
-        setDisplayText(label);
-      } else {
-        const progress = elapsed / SCRAMBLE_DURATION;
-        const scrambled = label
-          .split('')
-          .map((ch, index) => {
-            if (ch === ' ') return ' ';
-            // Progressively reveal resolved characters from left to right
-            if (index / label.length < progress) {
-              return label[index];
-            }
-            return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
-          })
-          .join('');
-        setDisplayText(scrambled);
-      }
-    }, 35);
-  };
-
-  const handleMouseLeave = () => {
-    clearScramble();
-    setDisplayText(label);
-  };
-
-  useEffect(() => {
-    return () => clearScramble();
-  }, [clearScramble]);
-
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      onClick={onClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className={({ isActive }) => `st-nav-link ${isActive ? 'active' : ''}`}
-    >
-      {displayText}
-    </NavLink>
-  );
-}
-
-/**
- * GlitchNav — Broken Space-Time theme glassmorphism navbar.
- * Features:
- * - GlitchText logo ('XPECTO\'27') linking to '/'
- * - Desktop links with inline 300ms character scramble hover effect
- * - Cyan underline glow on active route
- * - Mobile slide-in drawer with hamburger toggle
- */
-export default function GlitchNav() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const location = useLocation();
+export default function GlitchNav({ staticView = false }) {
+  const { data: fest } = useFestival();
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null);
+  const trigger = useRef(null);
+  const { pathname } = useLocation();
   const { user, isAdmin } = useAuth();
-  // Top-right slot: "Login" when signed out, "My Profile" when signed in. Logout lives at the bottom of the profile page.
-  const links = [...NAV_LINKS, ...(isAdmin ? [{ path: '/admin', label: 'Admin' }] : []), user ? { path: '/profile', label: 'My Profile' } : { path: '/auth', label: 'Login' }];
-
-  // Close mobile drawer on route change
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    setMobileOpen(false);
-  }, [location.pathname]);
-
-  // Close mobile drawer on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+    if (!open) return;
+    const outside = e => { if (!menu.current?.contains(e.target)) setOpen(false); };
+    const escape = e => {
+      if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
 
-  const closeMobile = useCallback(() => {
-    setMobileOpen(false);
-  }, []);
-
-  return (
-    <>
-      <header className="st-nav">
-        {/* Left: Brand Logo */}
-        <Link to="/" className="st-nav-logo" onClick={closeMobile} aria-label="XPECTO'27 Home">
-          <GlitchText text="XPECTO'27" tag="span">
-            XPECTO'27
-          </GlitchText>
-        </Link>
-
-        {/* Right: Desktop Navigation Links */}
-        <ul className="st-nav-links">
-          {links.map(({ path, label }) => (
-            <li key={path}>
-              <GlitchNavLink to={path} label={label} end={path === '/'} />
-            </li>
-          ))}
-        </ul>
-
-        {/* Mobile: Hamburger toggle */}
-        <button
-          type="button"
-          className={`st-hamburger ${mobileOpen ? 'open' : ''}`}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          aria-controls="st-mobile-nav"
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-      </header>
-
-      {/* Mobile Drawer */}
-      <nav
-        id="st-mobile-nav"
-        className={`st-mobile-menu ${mobileOpen ? 'open' : ''}`}
-        aria-label="Mobile Navigation"
-      >
-        {links.map(({ path, label }) => (
-          <GlitchNavLink
-            key={`mobile-${path}`}
-            to={path}
-            label={label}
-            end={path === '/'}
-            onClick={closeMobile}
-          />
-        ))}
+  return <header className="bd-header">
+    <div className="bd-header-inner">
+      <Link className="bd-brand" to="/" aria-label="Return home" onClick={() => setOpen(false)}>
+        <Icon name="brand" size={34} /><span>{fest?.name || "XPECTO"}</span>
+      </Link>
+      <nav className="bd-nav" aria-label="Main navigation">
+        <NavLink end to="/about">About us</NavLink>
+        <NavLink to="/events">Events</NavLink>
+        <NavLink to="/workshops">Workshops</NavLink>
+        <NavLink to="/accommodations">Accommodations</NavLink>
+        <NavLink to="/gallery">Gallery</NavLink>
+        <NavLink to="/sponsors">Sponsors</NavLink>
       </nav>
-
-      {/* Mobile Backdrop Overlay */}
-      {mobileOpen && (
-        <div
-          role="presentation"
-          onClick={closeMobile}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            top: '60px',
-            background: 'rgba(5, 5, 16, 0.6)',
-            backdropFilter: 'blur(4px)',
-            WebkitBackdropFilter: 'blur(4px)',
-            zIndex: 98,
-          }}
-        />
-      )}
-    </>
-  );
+      <div className="bd-header-actions">
+        <div className="bd-menu-wrap" ref={menu}>
+          {staticView ? <a className="bd-menu-trigger" href="#chart" aria-label="Destinations"><Icon name="grid" size={16}/><span>Destinations</span></a> : <button ref={trigger} aria-label="Destinations" type="button" className="bd-menu-trigger" aria-expanded={open} aria-controls="dest-menu" onClick={() => setOpen(!open)}>
+            <Icon name="grid" size={16}/><span className="menu-full-label">Destinations</span><span className="menu-short-label">Menu</span>
+          </button>}
+          {open && <nav id="dest-menu" className="bd-menu" aria-label="All destinations">
+            <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>
+            {accessibleDestinations(user, isAdmin).map(d => <NavLink key={d.id} to={d.path} style={{ '--menu-dot': d.color }} onClick={() => setOpen(false)}>{d.section}</NavLink>)}
+          </nav>}
+        </div>
+        <Link className="bd-login" to={user ? '/profile' : '/auth'}><Icon name="pilot" size={16}/>{user ? 'My profile' : 'Sign in'}</Link>
+      </div>
+    </div>
+  </header>;
 }

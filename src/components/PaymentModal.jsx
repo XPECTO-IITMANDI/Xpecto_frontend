@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
-import { motion } from 'motion/react';
+import { motion, MotionConfig } from 'motion/react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import ImageUpload, { validateImage } from './ImageUpload';
@@ -69,7 +69,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
   const steps = ['Pay', 'Proof', 'Submit'];
   // Portal to <body> so page transforms can never break position:fixed
   return createPortal(
-    <div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <MotionConfig reducedMotion="user"><div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <motion.div className="manga-panel modal" role="dialog" aria-modal="true" aria-labelledby="pay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="modal-x" onClick={onClose} aria-label="Close">×</button>
         <h2 id="pay-title" ref={head} tabIndex={-1}>{done ? 'Registration sent' : `Register: ${target.name}`}</h2>
@@ -121,7 +121,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
           </>
         )}
       </motion.div>
-    </div>,
+    </div></MotionConfig>,
     document.body
   );
 }

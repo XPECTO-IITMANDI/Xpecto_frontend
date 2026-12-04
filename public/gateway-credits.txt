@@ -1,0 +1,13 @@
+Model Information:
+* title:	Gateway model
+* source:	https://sketchfab.com/models/4dd852a3f08c4b1bb54044e1d753ebd5
+* author:	Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Gateway model" (https://sketchfab.com/models/4dd852a3f08c4b1bb54044e1d753ebd5) by Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Web delivery version: numerical attributes quantized, redundant animation keys reduced, and textures resized and encoded in WebP. All original meshes, materials, and animation channels are included.

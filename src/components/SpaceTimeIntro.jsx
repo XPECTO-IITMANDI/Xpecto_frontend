@@ -2,18 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 const BOOT_LOGS = [
-  { t: 0.15, text: '> SYSTEM BOOT: QUANTUM CORE v7.4.9' },
-  { t: 0.55, text: '> DETECTING CHRONO-METRIC ANOMALY...' },
-  { t: 1.0, text: '> WARNING: REALITY MATRIX CRACKING' },
-  { t: 1.45, text: '> ENGAGING MULTIVERSE PORTAL BREACH' },
-  { t: 1.9, text: '> SYNCHRONIZING TIMELINES... 89%... 100%' },
+  { t: 0.15, text: '> NAV COMPUTER: INITIALIZING DEEP SPACE ARRAY...' },
+  { t: 0.55, text: '> SCANNING SECTOR 27-X: COORDINATES LOCKED' },
+  { t: 1.0, text: '> WARP DRIVE: CHARGING — SPATIAL FOLD DETECTED' },
+  { t: 1.45, text: '> HYPERDRIVE ENGAGED — PLOTTING JUMP VECTOR' },
+  { t: 1.9, text: '> DESTINATION CONFIRMED: XPECTO STATION // ETA: NOW' },
 ];
 
 export default function SpaceTimeIntro({ onDone }) {
   const canvasRef = useRef(null);
   const [bootLines, setBootLines] = useState([]);
   const [showTitle, setShowTitle] = useState(false);
-  const [glitchActive, setGlitchActive] = useState(false);
+  const [warpActive, setWarpActive] = useState(false);
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -35,99 +35,55 @@ export default function SpaceTimeIntro({ onDone }) {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    // Scene & Camera
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x02030a, 0.02);
+    scene.fog = new THREE.FogExp2(0x010208, 0.015);
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 0, 14);
 
-    // --- 1. Swirling Multiverse Portal Ring ---
-    const portalGeo = new THREE.TorusGeometry(3.6, 0.35, 30, 160);
-    const portalMat = new THREE.ShaderMaterial({
+    // --- 1. Star field (the stars stretch during warp) ---
+    const STAR_COUNT = 3000;
+    const sPositions = new Float32Array(STAR_COUNT * 3);
+    const sVelocities = new Float32Array(STAR_COUNT);
+    const sColors = new Float32Array(STAR_COUNT * 3);
+
+    const c1 = new THREE.Color(0xaaddff);
+    const c2 = new THREE.Color(0xffeedd);
+    const c3 = new THREE.Color(0xddddff);
+
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const radius = 5 + Math.random() * 50;
+      sPositions[i * 3] = Math.sin(phi) * Math.cos(theta) * radius;
+      sPositions[i * 3 + 1] = Math.sin(phi) * Math.sin(theta) * radius;
+      sPositions[i * 3 + 2] = Math.cos(phi) * radius;
+      sVelocities[i] = 0.5 + Math.random() * 2.0;
+
+      const pick = Math.random();
+      const col = pick < 0.4 ? c1 : pick < 0.7 ? c2 : c3;
+      sColors[i * 3] = col.r;
+      sColors[i * 3 + 1] = col.g;
+      sColors[i * 3 + 2] = col.b;
+    }
+
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sPositions, 3));
+    sGeo.setAttribute('color', new THREE.BufferAttribute(sColors, 3));
+
+    const sMat = new THREE.PointsMaterial({
+      size: 0.15,
+      vertexColors: true,
       transparent: true,
-      depthWrite: false,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: {
-        uTime: { value: 0 },
-        uColor1: { value: new THREE.Color(0x00ff88) },
-        uColor2: { value: new THREE.Color(0x00ccff) },
-        uColor3: { value: new THREE.Color(0xff0066) },
-        uIntensity: { value: 0.0 },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vPos;
-        uniform float uTime;
-        void main() {
-          vUv = uv;
-          vPos = position;
-          vec3 pos = position;
-          float angle = atan(pos.y, pos.x);
-          pos.z += sin(angle * 6.0 + uTime * 4.0) * 0.25;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        varying vec3 vPos;
-        uniform float uTime;
-        uniform vec3 uColor1;
-        uniform vec3 uColor2;
-        uniform vec3 uColor3;
-        uniform float uIntensity;
-
-        void main() {
-          float angle = atan(vPos.y, vPos.x);
-          float spiral = sin(angle * 8.0 - uTime * 6.0 + vUv.y * 14.0);
-          float glow = pow(abs(spiral), 1.8) * uIntensity;
-          vec3 col = mix(uColor1, uColor2, sin(uTime * 2.0 + angle) * 0.5 + 0.5);
-          col = mix(col, uColor3, cos(uTime * 3.0 + vUv.x * 6.28) * 0.5 + 0.5);
-          gl_FragColor = vec4(col * (glow + 0.6) * uIntensity, clamp(glow * uIntensity, 0.0, 1.0));
-        }
-      `
+      depthWrite: false
     });
-    const portal = new THREE.Mesh(portalGeo, portalMat);
-    scene.add(portal);
+    const starPoints = new THREE.Points(sGeo, sMat);
+    scene.add(starPoints);
 
-    // --- 2. Inner Event Horizon Disk ---
-    const diskGeo = new THREE.CircleGeometry(3.4, 64);
-    const diskMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uIntensity: { value: 0.0 }
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        uniform float uTime;
-        uniform float uIntensity;
-        void main() {
-          vec2 center = vUv - 0.5;
-          float dist = length(center) * 2.0;
-          if (dist > 1.0) discard;
-          float ripple = sin(dist * 20.0 - uTime * 8.0) * 0.5 + 0.5;
-          float fade = (1.0 - dist) * pow(ripple, 2.0);
-          vec3 col = mix(vec3(0.0, 0.8, 1.0), vec3(1.0, 0.0, 0.4), dist);
-          gl_FragColor = vec4(col * fade * uIntensity * 1.5, fade * uIntensity);
-        }
-      `
-    });
-    const disk = new THREE.Mesh(diskGeo, diskMat);
-    scene.add(disk);
-
-    // --- 3. Warp Tunnel (activates during dive) ---
-    const tunnelGeo = new THREE.CylinderGeometry(4.2, 4.2, 70, 36, 60, true);
+    // --- 2. Warp tunnel (cylinder with streaks) ---
+    const tunnelGeo = new THREE.CylinderGeometry(5, 5, 100, 48, 80, true);
     tunnelGeo.rotateX(Math.PI / 2);
     const tunnelMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -152,95 +108,73 @@ export default function SpaceTimeIntro({ onDone }) {
         uniform float uSpeed;
         uniform float uAlpha;
         void main() {
-          float zOffset = vUv.y * 30.0 - uTime * uSpeed;
-          float streak = sin(vUv.x * 40.0 + sin(zOffset * 2.0)) * 0.5 + 0.5;
-          streak = pow(streak, 4.0);
-          vec3 col = mix(vec3(0.0, 1.0, 0.6), vec3(0.0, 0.6, 1.0), sin(zOffset * 0.2));
-          col = mix(col, vec3(1.0, 0.1, 0.5), step(0.8, streak));
-          gl_FragColor = vec4(col * streak * uAlpha, streak * uAlpha * 0.8);
+          float zOffset = vUv.y * 40.0 - uTime * uSpeed;
+          float streak = pow(sin(vUv.x * 60.0 + sin(zOffset * 1.5)) * 0.5 + 0.5, 6.0);
+          // Color gradient: blue core to cyan/white edges
+          vec3 col = mix(vec3(0.1, 0.3, 1.0), vec3(0.4, 0.8, 1.0), streak);
+          col = mix(col, vec3(1.0, 1.0, 1.0), step(0.9, streak));
+          gl_FragColor = vec4(col * streak * uAlpha, streak * uAlpha * 0.7);
         }
       `
     });
     const tunnel = new THREE.Mesh(tunnelGeo, tunnelMat);
-    tunnel.position.set(0, 0, -25);
+    tunnel.position.set(0, 0, -30);
     scene.add(tunnel);
 
-    // --- 4. Quantum Dust & Fracture Lines ---
-    const PARTICLE_COUNT = 1500;
-    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
-    const pVelocities = new Float32Array(PARTICLE_COUNT * 3);
-    const pColors = new Float32Array(PARTICLE_COUNT * 3);
-
-    const c1 = new THREE.Color(0x00ff88);
-    const c2 = new THREE.Color(0x00ccff);
-    const c3 = new THREE.Color(0xff0066);
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const theta = Math.random() * Math.PI * 2;
-      const radius = 2.0 + Math.random() * 12.0;
-      pPositions[i * 3] = Math.cos(theta) * radius;
-      pPositions[i * 3 + 1] = Math.sin(theta) * radius;
-      pPositions[i * 3 + 2] = (Math.random() - 0.5) * 30;
-
-      pVelocities[i * 3] = (Math.random() - 0.5) * 0.05;
-      pVelocities[i * 3 + 1] = (Math.random() - 0.5) * 0.05;
-      pVelocities[i * 3 + 2] = (Math.random() - 0.5) * 0.1;
-
-      const pick = Math.random();
-      const col = pick < 0.4 ? c1 : pick < 0.8 ? c2 : c3;
-      pColors[i * 3] = col.r;
-      pColors[i * 3 + 1] = col.g;
-      pColors[i * 3 + 2] = col.b;
-    }
-
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
-
-    const pMat = new THREE.PointsMaterial({
-      size: 0.18,
-      vertexColors: true,
+    // --- 3. Central beacon (what we're jumping toward) ---
+    const beaconGeo = new THREE.SphereGeometry(0.5, 32, 32);
+    const beaconMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.85,
       blending: THREE.AdditiveBlending,
-      depthWrite: false
+      depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uIntensity: { value: 0 } },
+      vertexShader: `
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uIntensity;
+        varying vec3 vNormal;
+        void main() {
+          float fresnel = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.0);
+          float pulse = 0.8 + 0.2 * sin(uTime * 4.0);
+          vec3 col = mix(vec3(0.2, 0.5, 1.0), vec3(0.0, 1.0, 0.8), fresnel);
+          float a = (fresnel * 2.0 + 0.5) * uIntensity * pulse;
+          gl_FragColor = vec4(col * a, clamp(a, 0.0, 1.0));
+        }
+      `
     });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+    const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+    scene.add(beacon);
 
-    // --- 5. Reality Crack Wireframe ---
-    const crackSegments = 24;
-    const crackPositions = new Float32Array(crackSegments * 6);
-    for (let i = 0; i < crackSegments; i++) {
-      const angle = (i / crackSegments) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const rInner = 3.6;
-      const rOuter = 7.0 + Math.random() * 5.0;
-      crackPositions[i * 6] = Math.cos(angle) * rInner;
-      crackPositions[i * 6 + 1] = Math.sin(angle) * rInner;
-      crackPositions[i * 6 + 2] = 0;
-      crackPositions[i * 6 + 3] = Math.cos(angle) * rOuter;
-      crackPositions[i * 6 + 4] = Math.sin(angle) * rOuter;
-      crackPositions[i * 6 + 5] = (Math.random() - 0.5) * 1.5;
+    // --- 4. Concentric jump rings ---
+    const jumpRings = [];
+    for (let i = 0; i < 5; i++) {
+      const rGeo = new THREE.TorusGeometry(1.5 + i * 0.8, 0.03, 8, 80);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: 0x3399ff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending
+      });
+      const rMesh = new THREE.Mesh(rGeo, rMat);
+      rMesh.position.z = -i * 3;
+      scene.add(rMesh);
+      jumpRings.push(rMesh);
     }
-    const crackGeo = new THREE.BufferGeometry();
-    crackGeo.setAttribute('position', new THREE.BufferAttribute(crackPositions, 3));
-    const crackMat = new THREE.LineBasicMaterial({
-      color: 0x00ffcc,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending
-    });
-    const cracks = new THREE.LineSegments(crackGeo, crackMat);
-    scene.add(cracks);
 
     // Animation variables
     const startTime = performance.now();
     let lastFrame = startTime;
     let shownLogs = 0;
     let titleShown = false;
-    let glitchOn = false;
+    let warpOn = false;
     let elapsed = 0;
-    const TOTAL_DURATION = 4.8; // seconds
+    const TOTAL_DURATION = 4.8;
 
     const handleResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -258,49 +192,67 @@ export default function SpaceTimeIntro({ onDone }) {
       const delta = (now - lastFrame) / 1000;
       lastFrame = now;
 
-      // Check log lines triggers
+      // Trigger log lines
       while (shownLogs < BOOT_LOGS.length && elapsed >= BOOT_LOGS[shownLogs].t) {
         const text = BOOT_LOGS[shownLogs++].text;
         setBootLines(prev => (prev.includes(text) ? prev : [...prev, text]));
       }
 
-      // Update shader uniforms
-      portalMat.uniforms.uTime.value = elapsed;
-      diskMat.uniforms.uTime.value = elapsed;
       tunnelMat.uniforms.uTime.value = elapsed;
+      beaconMat.uniforms.uTime.value = elapsed;
 
-      // Phase 1: Boot & Fracture Charge (0 - 1.8s)
+      // Phase 1: Star Scan & Beacon Lock (0 - 1.8s)
       if (elapsed < 1.8) {
         const p1 = Math.min(elapsed / 1.8, 1.0);
-        portal.scale.setScalar(p1 * 1.0);
-        portalMat.uniforms.uIntensity.value = p1 * 0.9;
-        diskMat.uniforms.uIntensity.value = p1 * 0.5;
-        crackMat.opacity = Math.sin(elapsed * 12.0) > 0.4 ? p1 * 0.7 : 0.1;
-        camera.position.z = 14 - p1 * 2;
-        camera.position.x = (Math.random() - 0.5) * (p1 * 0.15);
-        camera.position.y = (Math.random() - 0.5) * (p1 * 0.15);
+        beaconMat.uniforms.uIntensity.value = p1 * 1.5;
+        beacon.scale.setScalar(0.5 + p1 * 0.5);
+        camera.position.z = 14 - p1 * 1;
+
+        // Jump rings pulse in
+        jumpRings.forEach((r, i) => {
+          const delay = i * 0.15;
+          const t = Math.max(0, (elapsed - delay) / (1.8 - delay));
+          r.material.opacity = Math.min(t * 0.6, 0.4);
+          r.rotation.z = elapsed * (1 + i * 0.3);
+          r.scale.setScalar(1 + Math.sin(elapsed * 3 + i) * 0.1);
+        });
+
+        // Slight shake buildup
+        camera.position.x = (Math.random() - 0.5) * (p1 * 0.08);
+        camera.position.y = (Math.random() - 0.5) * (p1 * 0.08);
       }
-      // Phase 2: Wormhole Dive (1.8 - 3.4s)
+      // Phase 2: Hyperspace Jump (1.8 - 3.4s)
       else if (elapsed >= 1.8 && elapsed < 3.4) {
         const diveT = (elapsed - 1.8) / 1.6;
         const eased = diveT * diveT * diveT;
 
-        portalMat.uniforms.uIntensity.value = 1.4;
-        diskMat.uniforms.uIntensity.value = 1.2;
+        beaconMat.uniforms.uIntensity.value = 2.0;
         tunnelMat.uniforms.uAlpha.value = Math.min(diveT * 2.0, 1.0);
-        tunnelMat.uniforms.uSpeed.value = 10.0 + diveT * 35.0;
+        tunnelMat.uniforms.uSpeed.value = 15.0 + diveT * 50.0;
 
-        // Camera rushes into and through the portal
+        // Camera rushes forward
         camera.position.x = 0;
         camera.position.y = 0;
-        camera.position.z = 12 - eased * 38;
-        camera.rotation.z = elapsed * 1.2;
-        camera.fov = 65 + diveT * 35;
+        camera.position.z = 13 - eased * 42;
+        camera.rotation.z = elapsed * 0.5;
+        camera.fov = 65 + diveT * 40;
         camera.updateProjectionMatrix();
 
-        if ((diveT > 0.6) !== glitchOn) { glitchOn = diveT > 0.6; setGlitchActive(glitchOn); }
+        // Stars stretch
+        sMat.size = 0.15 + diveT * 0.6;
+
+        // Jump rings fly past
+        jumpRings.forEach((r, i) => {
+          r.material.opacity = Math.max(0, 0.5 - diveT);
+          r.scale.setScalar(1 + diveT * 5);
+        });
+
+        if ((diveT > 0.5) !== warpOn) {
+          warpOn = diveT > 0.5;
+          setWarpActive(warpOn);
+        }
       }
-      // Phase 3: Teleportation arrival & Logo assembly (3.4 - 4.8s)
+      // Phase 3: Arrival (3.4 - 4.8s)
       else if (elapsed >= 3.4 && elapsed < TOTAL_DURATION) {
         if (!titleShown) { titleShown = true; setShowTitle(true); }
         tunnelMat.uniforms.uAlpha.value = Math.max(0, 1.0 - (elapsed - 3.4) / 1.4);
@@ -308,9 +260,11 @@ export default function SpaceTimeIntro({ onDone }) {
         camera.rotation.z = 0;
         camera.position.set(0, 0, 10);
         camera.updateProjectionMatrix();
+        sMat.size = 0.15;
 
-        portal.rotation.z += delta * 0.5;
-        portalMat.uniforms.uIntensity.value = 0.5;
+        beaconMat.uniforms.uIntensity.value = Math.max(0, 2.0 - (elapsed - 3.4) * 2);
+
+        jumpRings.forEach(r => { r.material.opacity = 0; });
       }
       // Finished
       else if (elapsed >= TOTAL_DURATION && !finishedRef.current) {
@@ -318,21 +272,20 @@ export default function SpaceTimeIntro({ onDone }) {
         if (onDone) onDone();
       }
 
-      // Rotate portal
-      portal.rotation.z += delta * 0.8;
-      disk.rotation.z -= delta * 0.4;
+      // Rotate star field gently
+      starPoints.rotation.z += delta * 0.05;
 
-      // Swirl particles
-      const pos = particles.geometry.attributes.position.array;
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
+      // Push stars toward camera during warp
+      const pos = starPoints.geometry.attributes.position.array;
+      for (let i = 0; i < STAR_COUNT; i++) {
         const idx = i * 3;
-        // Inward pull towards center
-        pos[idx + 2] += (elapsed > 1.8 ? 0.8 : 0.08);
-        if (pos[idx + 2] > 18) {
-          pos[idx + 2] = -20;
+        const speed = elapsed > 1.8 ? sVelocities[i] * 2.0 : 0.05;
+        pos[idx + 2] += speed;
+        if (pos[idx + 2] > 20) {
+          pos[idx + 2] = -50;
         }
       }
-      particles.geometry.attributes.position.needsUpdate = true;
+      starPoints.geometry.attributes.position.needsUpdate = true;
 
       renderer.render(scene, camera);
     };
@@ -352,11 +305,11 @@ export default function SpaceTimeIntro({ onDone }) {
   }, [onDone]);
 
   return (
-    <div className={`st-intro ${glitchActive ? 'glitch-flash' : ''}`}>
+    <div className={`st-intro ${warpActive ? 'warp-flash' : ''}`}>
       <canvas ref={canvasRef} />
       <div className="st-scanlines" />
 
-      {/* Boot terminal logs */}
+      {/* Mission computer boot log */}
       <div className="st-boot" aria-live="polite">
         {bootLines.map((line, idx) => (
           <div key={idx}>{line}</div>
@@ -371,13 +324,12 @@ export default function SpaceTimeIntro({ onDone }) {
           marginTop: '1.2rem',
           fontSize: '0.85rem',
           fontFamily: 'Courier New, monospace',
-          color: '#00ff88',
+          color: '#00ccff',
           letterSpacing: '0.2em'
         }}>
-          [ REALITY RECONSTRUCTED ]
+          [ DESTINATION REACHED // MISSION ACTIVE ]
         </span>
       </div>
-
     </div>
   );
 }

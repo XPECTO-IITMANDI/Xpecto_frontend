@@ -1,7 +1,9 @@
 import toast from 'react-hot-toast';
-import { BANK, PAY_METHODS } from '../config/accommodation';
+import { PAY_METHODS } from '../config/accommodation';
 import { fmtMoney } from '../utils';
-import qrImg from '../assets/accommodation-qr.jpg';
+import api from '../api';
+import useAsync from '../hooks/useAsync';
+import ErrorState from './ErrorState';
 
 const copy = (text, what) => navigator.clipboard?.writeText(text).then(() => toast.success(`${what} copied`)).catch(() => toast.error('Could not copy. Select it manually.'));
 
@@ -15,6 +17,10 @@ function Row({ label, value }) {
  * Props: method ('upi' | 'neft' | 'cheque'), onMethod(id), amount.
  */
 export default function PaymentMethods({ method, onMethod, amount }) {
+  const { data, error, loading, reload } = useAsync(api.getPaymentInfo);
+  if (loading) return <p role="status">Loading payment details…</p>;
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (!data) return <p>Payment details have not been published yet.</p>;
   return (
     <>
       <p className="amount">Amount: {fmtMoney(amount)}</p>
@@ -24,21 +30,11 @@ export default function PaymentMethods({ method, onMethod, amount }) {
 
       {method === 'upi' && (
         <>
-          <img className="qr stay-qr" src={qrImg} alt="UPI payment QR code for Xpecto IIT Mandi" />
-          <dl className="bank-list"><Row label="UPI ID" value={BANK.upiId} /><Row label="Name" value={BANK.name} /></dl>
+          {data.qrImageUrl && <img className="qr stay-qr" src={data.qrImageUrl} alt="UPI payment QR code" />}
+          {data.upiId && <dl className="bank-list"><Row label="UPI ID" value={data.upiId} /></dl>}
         </>
       )}
-      {method === 'neft' && (
-        <dl className="bank-list">
-          <Row label="Name" value={BANK.name} /><Row label="Account No." value={BANK.accountNo} /><Row label="IFSC" value={BANK.ifsc} /><Row label="Bank" value={BANK.bank} /><Row label="Branch" value={BANK.branch} />
-        </dl>
-      )}
-      {method === 'cheque' && (
-        <>
-          <dl className="bank-list"><Row label="Payable to" value={BANK.name} /><Row label="Account No." value={BANK.accountNo} /><Row label="Branch" value={BANK.branch} /></dl>
-          <p className="muted pay-note">Write the cheque for {fmtMoney(amount)} in favour of “{BANK.name}”. Use the cheque number as your reference in the next step and upload a photo of the cheque as proof.</p>
-        </>
-      )}
+      {data.note && <p className="muted pay-note" style={{whiteSpace:'pre-line'}}>{data.note}</p>}
       <p className="muted pay-note">Pay the exact amount, then continue. Keep your payment receipt or screenshot ready.</p>
     </>
   );

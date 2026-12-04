@@ -1,7 +1,9 @@
+import DestinationPage from '../../components/DestinationPage';
 import { useSearchParams } from 'react-router';
 import api from '../../api';
 import CrudTab from './CrudTab';
 import SingleForm from './SingleForm';
+import MerchandiseTab from './MerchandiseTab';
 import RegTable from './RegTable';
 import RegisterPerson from './RegisterPerson';
 import AdminsTab from './AdminsTab';
@@ -9,22 +11,29 @@ import VerifyTab from './VerifyTab';
 import AmbassadorsTab from './AmbassadorsTab';
 import QrsTab from './QrsTab';
 import { slugify } from './util';
-import { TEAM_ROLE_ORDER, SPONSOR_TIER_ORDER } from '../../utils';
 
 const T = (path, label, type = 'text', extra = {}) => ({ path, label, type, ...extra });
 
 const FEST = [T('name', 'Fest name', 'text', { required: true }), T('tagline', 'Tagline'), T('startDate', 'Start', 'datetime'), T('endDate', 'End', 'datetime'), T('venue', 'Venue'),
-  T('aboutHtml', 'About content', 'rich'), T('heroImageUrl', 'Hero image', 'image'), T('contactEmail', 'Contact email', 'email'), T('contactPhone', 'Contact phone')];
+  T('aboutHtml', 'About content', 'rich'), T('heroImageUrl', 'Hero image', 'image'), T('contactEmail', 'General enquiries email', 'email'), T('contactPhone', 'General enquiries phone'),
+  T('sponsorship.email', 'Sponsorship email', 'email', { placeholder: 'sponsorship@example.org' }),
+  T('sponsorship.phones', 'Sponsorship phone numbers (one per line)', 'lines', { placeholder: 'One sponsorship number per line' }),
+  T('publicity.email', 'Publicity email', 'email', { placeholder: 'publicity@example.org' }),
+  T('publicity.phones', 'Publicity phone numbers (one per line)', 'lines', { placeholder: 'One publicity number per line' }),
+  T('additionalPhones', 'Additional contact numbers (one per line)', 'lines'),
+  T('instagramLinks', 'Instagram links (one full URL per line)', 'lines'),
+  T('mapUrl', 'Full campus map URL', 'url'), T('mapEmbedUrl', 'Embeddable campus map URL', 'url'),
+  T('trailerUrl', 'Gallery trailer (YouTube link)', 'url'), T('accommodationFormUrl', 'Accommodation Google Form responder link (clear to close registration)', 'url')];
 const EVENT = [T('name', 'Name', 'text', { required: true }), T('category', 'Category', 'text', { required: true }), T('description', 'Description', 'textarea'), T('rules', 'Rules', 'textarea'), T('imageUrl', 'Image', 'image'),
   T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'), T('venue', 'Venue'), T('prizePool', 'Prize pool (₹)', 'number'), T('prizeBreakdown', '', 'prizes'), T('registrationFee', 'Fee (₹)', 'number'),
-  T('teamSize.min', 'Team size min', 'number'), T('teamSize.max', 'Team size max', 'number'), T('registrationOpen', 'Registration open', 'checkbox'), T('contact.name', 'Contact name'), T('contact.phone', 'Contact phone')];
-const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('imageUrl', 'Image', 'image'), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
+  T('teamSize.min', 'Team size min', 'number'), T('teamSize.max', 'Team size max', 'number'), T('registrationUrl', 'Registration link', 'url'), T('registrationOpen', 'Registration open', 'checkbox'), T('contact.name', 'Event POC name'), T('contact.phone', 'Event POC phone')];
+const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('registrationUrl', 'Registration link', 'url'), T('imageUrl', 'Image', 'image'), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
   T('venue', 'Venue'), T('fee', 'Fee (₹)', 'number'), T('seatsTotal', 'Total seats', 'number'), T('seatsLeft', 'Seats left', 'number')];
-const TEAM = [T('name', 'Name', 'text', { required: true }), T('role', 'Role', 'select', { options: TEAM_ROLE_ORDER, required: true }), T('department', 'Department'), T('photoUrl', 'Photo', 'image'),
+const TEAM = [T('name', 'Name', 'text', { required: true }), T('role', 'Role', 'text', { required: true }), T('department', 'Department'), T('photoUrl', 'Photo', 'image'),
   T('email', 'Email', 'email'), T('linkedinUrl', 'LinkedIn URL', 'url'), T('order', 'Display order', 'number')];
-const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'select', { options: SPONSOR_TIER_ORDER, required: true }), T('logoUrl', 'Logo', 'image'), T('websiteUrl', 'Website', 'url')];
+const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'text', { required: true }), T('logoUrl', 'Logo', 'image'), T('websiteUrl', 'Website', 'url')];
 const MESS = [T('name', 'Name', 'text', { required: true }), T('description', 'Description', 'textarea'), T('price', 'Price (₹)', 'number'), T('imageUrl', 'Image', 'image')];
-const PAYMENT = [T('qrImageUrl', 'Payment QR image', 'image'), T('upiId', 'UPI ID', 'text', { required: true }), T('note', 'Note shown to users', 'textarea')];
+const PAYMENT = [T('qrImageUrl', 'Payment QR image', 'image'), T('upiId', 'UPI ID', 'text', { required: true }), T('note', 'Payment instructions (bank transfer and cheque details)', 'textarea')];
 const NOTICE = [
   T('title', 'Title', 'text', { required: true }),
   T('message', 'Message', 'textarea', { required: true }),
@@ -34,7 +43,7 @@ const NOTICE = [
   T('expiresAt', 'Expiry', 'datetime'),
 ];
 
-const TABS = [['fest', 'Fest Info'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['team', 'Team'], ['sponsors', 'Sponsors'], ['mess', 'Mess Options'], ['qrs', 'QRs'], ['payment', 'Payment QR'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
+const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['qrs', 'QRs'], ['payment', 'Payment QR'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
 
 export default function Admin() {
   const [params, setParams] = useSearchParams();
@@ -42,6 +51,10 @@ export default function Admin() {
   const panel = {
     fest: <SingleForm title="Fest info" load={api.getFest} save={api.admin.updateFest} remove={api.admin.deleteFest} fields={FEST}
       blank={{ name: '', tagline: '', startDate: '', endDate: '', venue: '', aboutHtml: '', heroImageUrl: '', contactEmail: '', contactPhone: '' }} />,
+    sections: <CrudTab title="Page section" load={api.getPageSections} resource={api.admin.pageSections}
+      fields={[T('page', 'Page', 'select', { options: ['/', '/about', '/events', '/workshops', '/gallery', '/merchandise', '/accommodations', '/sponsors', '/team', '/campus-ambassador', '/auth', '/qrs', '/profile'], required: true }),
+        T('title', 'Heading', 'text', { required: true }), T('body', 'Content', 'rich'), T('order', 'Display order', 'number')]}
+      blank={{ page: '/', title: '', body: '', order: 0 }} label={s => s.page + ' · ' + s.title} />,
     notices: <CrudTab
       title="Notice"
       load={api.admin.notices.list}
@@ -56,10 +69,14 @@ export default function Admin() {
       blank={{ title: '', description: '', imageUrl: '', speaker: '', startTime: '', endTime: '', venue: '', fee: 0, seatsTotal: 0, seatsLeft: 0 }} />,
     team: <CrudTab title="Team member" load={api.getTeam} resource={api.admin.team} fields={TEAM} label={x => `${x.name} (${x.role})`} initialId={id}
       blank={{ name: '', role: 'Member', department: '', photoUrl: '', email: '', linkedinUrl: '', order: 1 }} />,
+    gallery: <CrudTab title="Gallery photo" load={api.getGallery} resource={api.admin.gallery}
+      fields={[T('caption', 'Caption', 'text', { required: true }), T('imageUrl', 'Photo', 'image')]}
+      label={photo => photo.caption} blank={{ caption: '', imageUrl: '' }} />,
     sponsors: <CrudTab title="Sponsor" load={api.getSponsors} resource={api.admin.sponsors} fields={SPONSOR} label={x => `${x.name} (${x.tier})`} initialId={id}
       blank={{ name: '', tier: 'Silver', logoUrl: '', websiteUrl: '' }} />,
     mess: <CrudTab title="Mess option" load={api.getMessOptions} resource={api.admin.messOptions} fields={MESS} label={x => x.name} blank={{ name: '', description: '', price: 0, imageUrl: '' }} />,
     qrs: <QrsTab />,
+    merchandise: <MerchandiseTab />,
     payment: <SingleForm title="Payment QR & UPI" load={api.getPaymentInfo} save={api.admin.updatePayment} remove={api.admin.deletePayment} fields={PAYMENT}
       blank={{ qrImageUrl: '', upiId: '', note: '' }} />,
     register: <RegisterPerson />,
@@ -68,13 +85,12 @@ export default function Admin() {
   }[tab];
 
   return (
-    <section className="page">
-      <h1 className="page-title">Admin</h1>
+    <DestinationPage world="admin" title="Admin" compact>
       <p className="muted">UI is hidden for non-admins, but permissions are enforced by the server.</p>
       <div className="chips admin-tabs" role="tablist" aria-label="Admin sections">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setParams({ tab: k })}>{l}</button>)}
       </div>
       <div key={tab + (id || '')} role="tabpanel">{panel}</div>
-    </section>
+    </DestinationPage>
   );
 }

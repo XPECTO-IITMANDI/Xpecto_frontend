@@ -1,0 +1,12 @@
+Model Information:
+* title:	Gravity Warp
+* source:	https://sketchfab.com/3d-models/gravity-warp-0a4b9af163ea4b6dafe785ea592441ac
+* author:	Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Gravity Warp" (https://sketchfab.com/3d-models/gravity-warp-0a4b9af163ea4b6dafe785ea592441ac) by Tycho Magnetic Anomaly (https://sketchfab.com/Tycho_Magnetic_Anomaly) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Adaptation for XPECTO'2027: sampled the first six surfaces as a quantized point cloud, recolored and animated at runtime.

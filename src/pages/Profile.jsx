@@ -1,3 +1,4 @@
+import DestinationPage from '../components/DestinationPage';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
@@ -88,8 +89,7 @@ export default function Profile() {
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <section className="page">
-      <h1 className="page-title page-head">My Profile</h1>
+    <DestinationPage world="account" title="My profile" compact>
 
       <div className="fcard"><div className="fcard-in">
         <dl className="profile-details">
@@ -114,6 +114,6 @@ export default function Profile() {
       <div className="profile-logout">
         <button type="button" className="btn-slash" onClick={signOut} disabled={leaving}>{leaving ? 'Logging out…' : 'Logout'}</button>
       </div>
-    </section>
+    </DestinationPage>
   );
 }

@@ -1,3 +1,4 @@
+import { normalizeContacts } from './contacts';
 import axios from 'axios';
 import { canonical, sameId } from './utils';
 
@@ -39,7 +40,13 @@ const toList = v => Array.isArray(v) ? v : [v?.items, v?.data, v?.results, v?.re
 const toObject = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const str = v => v == null ? '' : String(v);
 const num = (v, d = 0) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? n : d; };
-const iso = v => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toISOString() : ''; };
+const iso = value => {
+  const raw = value?.$date ?? value;
+  const timestamp = raw?.$numberLong != null ? Number(raw.$numberLong) : raw;
+  if (timestamp == null || timestamp === '') return '';
+  const date = new Date(timestamp);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : '';
+};
 const nullableStr = v => v ? String(v) : null;
 const entityId = o => o.id ?? o._id;
 
@@ -65,7 +72,7 @@ const unwrapReg = v => toObject(v?.registration ?? v);
 const unwrapAdmins = v => Array.isArray(v?.admins) ? v.admins : toList(v);
 
 const normUser = u => { const o = toObject(u); return { ...o, id: o.id, name: str(o.name), email: str(o.email), phone: str(o.phone), college: str(o.college), state: str(o.state), role: o.role === 'admin' ? 'admin' : 'user' }; };
-const normFest = f => { const o = toObject(f); return { ...o, name: str(o.name), tagline: str(o.tagline), startDate: iso(o.startDate), endDate: iso(o.endDate), venue: str(o.venue), aboutHtml: str(o.aboutHtml), heroImageUrl: str(o.heroImageUrl), contactEmail: str(o.contactEmail), contactPhone: str(o.contactPhone) }; };
+const normFest = f => { const o = toObject(f); return { ...o, name: str(o.name), tagline: str(o.tagline), startDate: iso(o.startDate), endDate: iso(o.endDate), venue: str(o.venue), aboutHtml: str(o.aboutHtml), heroImageUrl: str(o.heroImageUrl), ...normalizeContacts(o) }; };
 const normEvent = e => {
   const o = toObject(e), c = toObject(o.contact);
   return { ...o, id: entityId(o), slug: str(o.slug), name: str(o.name), category: str(o.category), description: str(o.description), rules: str(o.rules), imageUrl: str(o.imageUrl),
@@ -119,6 +126,9 @@ const api = {
   getEvent:       id => http.get(`/api/events/${id}`).then(normEvent),
   getWorkshops:   () => http.get('/api/workshops').then(mapList(normWorkshop)),
   getTeam:        () => http.get('/api/team').then(v => mapList(normMember)(v).sort(byOrder)),
+  getGallery: () => http.get('/api/gallery').then(toList),
+  getPageSections: () => http.get('/api/page-sections'),
+  getMerchandise: () => http.get('/api/merchandise'),
   getSponsors:    () => http.get('/api/sponsors').then(mapList(normSponsor)),
   getMessOptions: () => http.get('/api/messoptions').then(mapList(normMess)),
   getPaymentInfo: () => http.get('/api/payment-info').then(v => normPayment(unwrapPayment(v))).catch(e => { if (e.status === 404) return null; throw e; }),
@@ -140,11 +150,18 @@ const api = {
   createAccommodationRegistration: form => http.post('/api/accommodation/registrations', form).then(v => normReg(unwrapReg(v))),
   myAccommodationRegistrations:    ()   => http.get('/api/accommodation/registrations/me').then(mapList(normReg)),
 
-  applyCampusAmbassador: body => http.post('/api/campus-ambassadors', body).then(normAmbassador),
+  applyCampusAmbassador: body => http.post('/api/campus-ambassadors', body).then(v => normAmbassador(v.ambassador ?? v)),
 
   admin: {
-    updateFest:    b        => http.put('/api/admin/fest', b).then(v => normFest(unwrapFest(v))),
-    deleteFest:    ()        => http.delete('/api/admin/fest'),
+    updateFest: async body => {
+      const result = await http.put('/api/admin/fest', body);
+      window.dispatchEvent(new Event('fest-info-updated'));
+      return normFest(unwrapFest(result));
+    },
+    deleteFest: async () => {
+      await http.delete('/api/admin/fest');
+      window.dispatchEvent(new Event('fest-info-updated'));
+    },
     updatePayment: b        => http.put('/api/admin/payment-info', b).then(v => normPayment(unwrapPayment(v))),
     deletePayment: ()        => http.delete('/api/admin/payment-info'),
 
@@ -162,6 +179,20 @@ const api = {
       create: b       => http.post('/api/admin/team', b).then(v => normMember(unwrapTeam(v))),
       update: (id, b) => http.put(`/api/admin/team/${id}`, b).then(v => normMember(unwrapTeam(v))),
       remove: id      => http.delete(`/api/admin/team/${id}`),
+    },
+    pageSections: {
+      create: body => http.post('/api/admin/page-sections', body),
+      update: (id, body) => http.put('/api/admin/page-sections/' + id, body),
+      remove: id => http.delete('/api/admin/page-sections/' + id),
+    },
+    merchandise: {
+      save: (slot, item) => http.put('/api/admin/merchandise/' + slot, item),
+      remove: slot => http.delete('/api/admin/merchandise/' + slot),
+    },
+    gallery: {
+      create: body => http.post('/api/admin/gallery', body),
+      update: (id, body) => http.put(`/api/admin/gallery/${id}`, body),
+      remove: id => http.delete(`/api/admin/gallery/${id}`),
     },
     sponsors: {
       create: b       => http.post('/api/admin/sponsors', b).then(v => normSponsor(unwrapSponsor(v))),

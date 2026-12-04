@@ -1,26 +1,27 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" href="data:," />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#07060f" />
-  <meta name="description" content="XPECTO'27, the annual techno-management fest of IIT Mandi. Explore events, workshops, competitions and campus activities." />
+  <meta name="description" content="XPECTO, the annual techno-management fest of IIT Mandi. Explore events, workshops, competitions and campus activities." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <title>XPECTO'27 | Techfest of IIT Mandi</title>
+  <title>XPECTO | Techfest of IIT Mandi</title>
   <link rel="canonical" href="https://www.xpecto.org/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="XPECTO" />
-  <meta property="og:title" content="XPECTO'27 | Techfest of IIT Mandi" />
-  <meta property="og:description" content="Discover XPECTO'27 at IIT Mandi: competitions, workshops, events and fest registrations." />
+  <meta property="og:title" content="XPECTO | Techfest of IIT Mandi" />
+  <meta property="og:description" content="Discover XPECTO at IIT Mandi: competitions, workshops, events and fest registrations." />
   <meta property="og:url" content="https://www.xpecto.org/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="XPECTO'27 | Techfest of IIT Mandi" />
-  <meta name="twitter:description" content="Discover XPECTO'27 at IIT Mandi: competitions, workshops, events and fest registrations." />
+  <meta name="twitter:title" content="XPECTO | Techfest of IIT Mandi" />
+  <meta name="twitter:description" content="Discover XPECTO at IIT Mandi: competitions, workshops, events and fest registrations." />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Event",
-      "name": "XPECTO'27",
+      "name": "XPECTO",
       "description": "The annual techno-management fest of IIT Mandi.",
       "eventStatus": "https://schema.org/EventScheduled",
       "organizer": {
@@ -31,11 +32,187 @@
       "url": "https://www.xpecto.org/"
     }
   </script>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-  <link rel="shortcut icon" href="/favicon.svg?v=2" />
+  <script>
+    if (location.pathname === '/' || location.pathname === '/about') {
+      const cover = document.createElement('link');
+      cover.rel = 'preload';
+      cover.as = 'image';
+      cover.href = '/festival-core-preview.webp';
+      cover.fetchPriority = 'high';
+      document.head.append(cover);
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+
+  <style>
+    #dimension-intro:not([open]) { display:none; }
+    #dimension-intro[open] {
+      position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box;
+      margin:0; padding:0; border:0; overflow:hidden; isolation:isolate; background:#060811; color:#fff;
+    }
+    #dimension-intro::backdrop { background:transparent; }
+    html:has(#dimension-intro[open]) { overflow:hidden; }
+    .intro-space,.intro-brand { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+    .intro-space { background:#090b15 url('/intro-orbit.jpg') center/cover no-repeat; }
+    .intro-space::before {
+      content:''; position:absolute; left:50%; top:48%; width:min(33vw,34vh); aspect-ratio:1; border-radius:50%;
+      transform:translate(-50%,-50%); background:radial-gradient(circle at 32% 28%,#15112215,#080811af 60%,#07050bd9 79%),url('/galaxy-cover.jpg') 68% center/210%;
+      box-shadow:inset 2px 2px 6px #dfcfff77,-3px -1px 22px #aa90ce44,0 14px 46px #05040f;
+    }
+    .intro-craft {
+      position:absolute; left:50%; top:48%; width:min(36vw,43vh); aspect-ratio:1.55;
+      pointer-events:none; transform:translate(-170%,-90%) scale(.2);
+    }
+    .intro-flight,.intro-saucer { filter:grayscale(1); position:absolute; inset:0; width:100%; height:100%; }
+    .intro-saucer { background:url('/intro-ufo-silver.png') center/contain no-repeat; }
+    .intro-flight[data-ready] + .intro-saucer { visibility:hidden; }
+    .intro-brand {
+      display:grid; place-items:center; text-align:center; opacity:0; background:
+        radial-gradient(ellipse at 0% 53%,#372d51 0,transparent 37%),
+        radial-gradient(ellipse at 100% 53%,#382c4b 0,transparent 37%),#080810;
+    }
+    .intro-brand::before,.intro-brand::after {
+      content:''; position:absolute; width:clamp(12rem,43vw,46rem); aspect-ratio:1; top:50%; left:0;
+      transform:translate(-65%,-50%) rotate(-16deg); border-radius:50%;
+      background:radial-gradient(circle at 21% 39%,#0a0910b0 22%,#16101d80 65%,#ab8fc533 94%),url('/galaxy-cover.jpg') 70% 50%/235%;
+      box-shadow:2px 0 2px #c7acdb88,4px 0 32px #9d6cb54d;
+    }
+    .intro-brand::after { left:auto; right:0; transform:translate(65%,-50%) scaleX(-1) rotate(-16deg); }
+    .dimension-heading { position:relative; z-index:1; max-width:96vw; }
+    .dimension-heading p { margin:0; color:#d2c9db; font:400 clamp(.94rem,1.7vw,1.4rem)/1.4 system-ui,sans-serif; }
+    .dimension-heading .intro-institute { font:600 clamp(.75rem,1.1vw,1rem)/1.3 system-ui,sans-serif; letter-spacing:.46em; text-indent:.46em; color:#c5b5d2; }
+    #dimension-intro #intro-festival-title { margin:.22em 0 .26em; color:#fffaf3; font:900 clamp(2.2rem,8.15vw,9.5rem)/.99 'Orbitron','Arial Black',system-ui,sans-serif; letter-spacing:-.055em; text-shadow:0 3px 22px #040308; white-space:nowrap; }
+    #dimension-intro .intro-skip { position:absolute; height:44px; z-index:3; top:auto; right:max(1.1rem,env(safe-area-inset-right)); bottom:max(1.15rem,env(safe-area-inset-bottom));
+      padding:.55rem 1.2rem; color:#fff4e7; border:1px solid #b5a6bd80; border-radius:4px; font:500 .85rem/1.2 system-ui,sans-serif; background:#10121cce; cursor:pointer; }
+    .intro-skip:focus-visible { outline:2px solid #e3c7aa; outline-offset:3px; }
+    #dimension-intro[data-animate] .intro-space { animation:intro-drift var(--flyby-time) ease-in-out both; }
+    #dimension-intro[data-title] .intro-brand { opacity:1; }
+    #dimension-intro[data-animate] .intro-brand { transition:opacity .55s ease-out; }
+    #dimension-intro[data-animate][data-title] .dimension-heading { animation:brand-settle .72s cubic-bezier(.2,.72,.25,1) both; }
+    #dimension-intro[open][data-animate][data-leaving] { animation:brand-handoff var(--handoff-time) ease-in both; }
+    @keyframes intro-drift { to { transform:scale(1.07); } }
+    @media (prefers-reduced-motion:no-preference) {
+      #dimension-intro[data-animate][data-title] #intro-festival-title {
+        position:relative;
+        animation:intro-type-glitch 1.65s steps(1,end) .12s both;
+      }
+      .intro-tear { position:absolute; inset:0; pointer-events:none; opacity:0; }
+      .intro-tear.cyan { color:#54faff; --split:-.115em; }
+      .intro-tear.pink { color:#ff57ca; --split:.13em; }
+      [data-animate][data-title] .intro-tear { animation:intro-slice 1.45s steps(1,end) .17s both; }
+      [data-animate][data-title] .intro-tear.pink { animation-direction:reverse; animation-delay:.24s; }
+      @keyframes intro-slice {
+        0%,100% { opacity:0; }
+        7%,48% { opacity:1; clip-path:inset(13% 0 59%); transform:translateX(var(--split)) skewX(-9deg); }
+        23%,69% { opacity:1; clip-path:inset(57% 0 20%); transform:translateX(calc(-1 * var(--split))) skewX(6deg); }
+        39%,83% { opacity:.95; clip-path:inset(36% 0 49%); transform:translateX(calc(1.45 * var(--split))); }
+      }
+      @keyframes intro-type-glitch {
+        0%,100% { transform:none; }
+        14%,52% { transform:skewX(-4deg); text-shadow:-.045em 0 #42ecff,.05em 0 #ea54cc; }
+        34%,76% { transform:skewX(2deg); text-shadow:.028em 0 #42ecff,-.034em 0 #ea54cc; }
+        90% { transform:none; text-shadow:-.012em 0 #68edff,.012em 0 #cf80ed; }
+      }
+    }
+    @media (prefers-reduced-motion:reduce) { .intro-tear { display:none; } }
+    @keyframes brand-settle { from { opacity:0; transform:translateY(.45rem) scale(.97); } to { opacity:1; transform:none; } }
+    @keyframes brand-handoff { to { opacity:0; transform:scale(1.035); } }
+  </style>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+<body>
+  <dialog id="dimension-intro" aria-labelledby="intro-festival-title">
+    <div class="intro-space" aria-hidden="true"></div>
+    <div class="intro-craft" aria-hidden="true"><canvas class="intro-flight"></canvas><div class="intro-saucer"></div></div>
+    <div class="intro-brand">
+      <div class="dimension-heading"><p class="intro-institute">IIT MANDI</p><h1 id="intro-festival-title">XPECTO<span aria-hidden="true" class="intro-tear cyan">XPECTO</span><span aria-hidden="true" class="intro-tear pink">XPECTO</span></h1><p id="intro-tagline"></p></div>
+    </div>
+    <button class="intro-skip" type="button" autofocus>Skip intro</button>
+  </dialog>
+  <script>
+    (() => {
+      if (location.pathname !== '/' || location.hash) return;
+
+      // The router reads this on its first render, while the introduction is still on top.
+      history.replaceState(history.state, '', '/' + location.search + '#flight');
+      document.documentElement.classList.add('bd-deep-link');
+
+      const intro = document.getElementById('dimension-intro');
+      if (!intro.showModal) return;
+
+      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const flyby = animate ? 4800 : 0;
+      const titleHold = animate ? 2450 : 1400;
+      const handoff = animate ? 650 : 0;
+      intro.style.setProperty('--flyby-time', flyby + 'ms');
+      intro.style.setProperty('--handoff-time', handoff + 'ms');
+      intro.dataset.startedAt = String(performance.now());
+      intro.dataset.durationMs = String(flyby);
+      intro.toggleAttribute('data-animate', animate);
+      intro.toggleAttribute('data-title', !animate);
+      intro.showModal();
+
+      // One projected orbit moves both the immediate sprite and the loaded 3D model.
+      let flightAnimation;
+      if (animate) {
+        const smooth = value => {
+          const t = Math.max(0, Math.min(1, value));
+          return t * t * (3 - 2 * t);
+        };
+        const path = Array.from({ length:111 }, (_, index) => {
+          const t = index / 110;
+          const angle = -2.65 + t * 2 * Math.PI * 1.23;
+          const side = Math.cos(angle), depth = Math.sin(angle);
+          const incoming = 1 - smooth(t / .16), outgoing = smooth((t - .82) / .18);
+          const x = 34 * side - 32 * incoming + 53 * outgoing;
+          const y = 20 * depth - 6 * side - 7 * incoming - 6 * outgoing;
+          const scale = (.73 + .31 * depth) * (1 - .66 * incoming + .72 * outgoing);
+          const bank = -14 * side + 5 * depth - 10 * outgoing;
+          return { transform:`translate(-50%,-50%) translate(${x}vw,${y}vh) rotate(${bank}deg) scale(${scale})` };
+        });
+        flightAnimation = intro.querySelector('.intro-craft').animate(path, {duration:flyby, fill:'both'});
+      }
+      const controls = new AbortController();
+      const options = { signal: controls.signal };
+      const timers = [];
+      function finish() {
+        if (intro.open) intro.close();
+      }
+      function leaveForFlight() {
+        finish();
+        if (location.hash !== '#flight') return;
+        const target = document.querySelector('.bd-flight-loading button, .bd-flight .bd-canvas');
+        target?.focus({preventScroll:true});
+      }
+      intro.addEventListener('close', () => {
+        flightAnimation?.cancel();
+        timers.forEach(clearTimeout);
+        controls.abort();
+      }, { once:true });
+      function skip() {
+        intro.dataset.skipped = 'true';
+        leaveForFlight();
+      }
+      intro.querySelector('.intro-skip').addEventListener('click', skip, options);
+      intro.addEventListener('cancel', event => { event.preventDefault(); skip(); }, options);
+      window.addEventListener('pagehide', finish, options);
+      window.addEventListener('popstate', finish, options);
+      window.addEventListener('hashchange', finish, options);
+      function showTitle() {
+        intro.setAttribute('data-title', '');
+        // Give the wordmark its full reading time even if scene setup delayed the flyby.
+        timers.push(setTimeout(() => {
+          if (!animate) { leaveForFlight(); return; }
+          intro.setAttribute('data-leaving', '');
+          timers.push(setTimeout(leaveForFlight, handoff));
+        }, titleHold));
+      }
+      if (animate) timers.push(setTimeout(showTitle, flyby));
+      else showTitle();
+    })();
+  </script>
+
+  <div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
 </html>

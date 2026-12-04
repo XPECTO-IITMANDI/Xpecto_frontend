@@ -1,0 +1,15 @@
+export const destinationModules = {
+  '/merchandise': () => import('./pages/Merchandise'),
+  '/gallery': () => import('./pages/Gallery'),
+  '/events': () => import('./pages/Events'),
+  '/workshops': () => import('./pages/Workshops'),
+  '/qrs': () => import('./pages/Accommodation'),
+  '/accommodations': () => import('./pages/StayPreview'),
+  '/auth': () => import('./pages/Auth'),
+  '/sponsors': () => import('./pages/Sponsors'),
+  '/team': () => import('./pages/Team'),
+  '/campus-ambassador': () => import('./pages/CampusAmbassador'),
+  '/profile': () => import('./pages/Profile'),
+  '/admin': () => import('./pages/admin/Admin'),
+  '/about': () => import('./pages/About'),
+};

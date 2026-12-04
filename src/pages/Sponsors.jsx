@@ -1,100 +1,93 @@
-import { useMemo } from 'react';
+import { useFestival } from '../context/FestivalContext';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../api';
+import DestinationPage from '../components/DestinationPage';
+import ErrorState from '../components/ErrorState';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../hooks/useAsync';
-import ErrorState from '../components/ErrorState';
-import GlitchText from '../components/GlitchText';
 import { compareByPreferredOrder, SPONSOR_TIER_ORDER } from '../utils';
+import '../styles/sponsors.css';
+
+// Earlier sample records store a neon nameplate as their logo. Use the same
+// plain-text treatment as a missing logo, so the old frame doesn't reappear.
+const sampleFrame = encodeURIComponent('M8 18 L18 8 M272 62 L262 72');
+
+function sponsorWebsite(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || /^(www\.)?example\.com$/i.test(url.hostname)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function SponsorTile({ sponsor, featured }) {
+  const { logoUrl, name } = sponsor;
+  const [failedUrl, setFailedUrl] = useState(null);
+  const hasLogo = logoUrl && logoUrl !== failedUrl &&
+    !(logoUrl.startsWith('data:image/svg+xml;utf8,') && logoUrl.includes(sampleFrame));
+  const website = sponsorWebsite(sponsor.websiteUrl);
+  const content = <>
+    {hasLogo ? <img className="sponsor-brand-logo" src={logoUrl} alt={name}
+      loading={featured ? 'eager' : 'lazy'} decoding="async" onError={() => setFailedUrl(logoUrl)} /> :
+      <span className="sponsor-brand-name">{name}</span>}
+    {website && <span className="sponsor-outbound" aria-hidden="true">↗</span>}
+  </>;
+
+  return <li className="sponsor-cell">
+    {website ? <a className="sponsor-brand" href={website} target="_blank" rel="noopener noreferrer"
+      aria-label={`Visit ${name} website (opens in a new tab)`}>{content}</a> :
+      <div className="sponsor-brand">{content}</div>}
+  </li>;
+}
+
+function tierLabel(tier, count) {
+  if (tier === 'Partner') return count === 1 ? 'Partner' : 'Partners';
+  if (!SPONSOR_TIER_ORDER.includes(tier)) return tier;
+  return tier + (count === 1 ? ' sponsor' : ' sponsors');
+}
 
 export default function Sponsors() {
   const { data, error, reload } = useAsync(api.getSponsors, []);
   const { isAdmin } = useAuth();
+  const { data: fest } = useFestival();
   const groups = useMemo(() => {
     const grouped = new Map();
     for (const sponsor of data || []) {
-      const tier = sponsor.tier.trim() || 'Uncategorized';
+      const rawTier = sponsor.tier.trim();
+      const tier = SPONSOR_TIER_ORDER.find(item => item.toLowerCase() === rawTier.toLowerCase()) || rawTier || 'Other sponsors';
       if (!grouped.has(tier)) grouped.set(tier, []);
       grouped.get(tier).push(sponsor);
     }
     return [...grouped.entries()].sort(([a], [b]) => compareByPreferredOrder(SPONSOR_TIER_ORDER, a, b));
   }, [data]);
 
-  if (error) {
-    return (
-      <section className="page st-page-enter">
-        <ErrorState message={error.message} onRetry={reload} />
-      </section>
-    );
-  }
-
-  if (!data) {
-    return (
-      <section className="page st-page-enter st-sponsors">
-        <h1 className="st-page-title">
-          <GlitchText text="SPONSORS" tag="span" />
-        </h1>
-        <div className="grid-cards" aria-busy="true">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="skeleton" style={{ height: 160 }} />
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  const tierClass = tier => {
-    const normalized = String(tier).trim().toLowerCase();
-    return ['title', 'diamond', 'gold', 'silver', 'bronze', 'partner'].includes(normalized)
-      ? `st-sponsor-tier-${normalized}`
-      : 'st-sponsor-tier-partner';
-  };
-
   return (
-    <section className="page st-page-enter st-sponsors">
-      {isAdmin && (
-        <Link
-          to="/admin?tab=sponsors"
-          className="edit-pencil static"
-          aria-label="Edit sponsors"
-        >
-          ✎
-        </Link>
-      )}
-
-      <div className="st-sponsor-heading">
-        <h1 className="st-page-title">
-          <GlitchText text="SPONSORS & PARTNERS" tag="span" />
-        </h1>
-      </div>
-
-      {groups.length === 0 ? <p>No sponsors yet.</p> : groups.map(([tier, sponsors]) => (
-        <section className={`st-sponsor-group ${tierClass(tier)}`} key={tier}>
-          <h2 className="st-sponsor-group-title">{tier}</h2>
-          <div className="st-sponsor-grid">
-            {sponsors.map((sponsor) => (
-              <a
-                key={sponsor.id}
-                className="st-sponsor-card"
-                href={sponsor.websiteUrl || undefined}
-                target={sponsor.websiteUrl ? '_blank' : undefined}
-                rel={sponsor.websiteUrl ? 'noreferrer noopener' : undefined}
-              >
-                <span className="st-sponsor-card-name">{sponsor.name}</span>
-                {sponsor.logoUrl && (
-                  <img
-                    src={sponsor.logoUrl}
-                    alt={`${sponsor.name} logo`}
-                    loading="lazy"
-                    decoding="async"
-                    className="st-sponsor-card-logo"
-                  />
-                )}
-              </a>
+    <DestinationPage world="sponsors" eyebrow={[fest?.name, fest?.venue].filter(Boolean).join(" · ")}>
+      {isAdmin && <Link to="/admin?tab=sponsors" className="edit-pencil static" aria-label="Edit sponsors">✎</Link>}
+      {error ? <ErrorState message={error.message} onRetry={reload} /> :
+        !data ? <div className="sponsor-loading" aria-busy="true" aria-label="Loading sponsors">
+          <div className="skeleton" /><div className="skeleton" />
+        </div> : !groups.length ? <p>Sponsors will be announced here.</p> : <>
+          {groups.length > 1 && <nav className="sponsor-tier-nav" aria-label="Sponsorship tiers">
+            {groups.map(([tier], index) => <a key={tier} href={`#sponsor-tier-${index + 1}`}>{tier}</a>)}
+          </nav>}
+          <div className="sponsor-directory">
+            {groups.map(([tier, sponsors], index) => (
+              <section key={tier} className="sponsor-tier-section" data-tier={tier}
+                aria-labelledby={`sponsor-tier-${index + 1}`}>
+                <h2 id={`sponsor-tier-${index + 1}`} className="sponsor-tier-title">{tierLabel(tier, sponsors.length)}</h2>
+                <ul className="sponsor-wall">
+                  {sponsors.map(sponsor => <SponsorTile key={sponsor.id}
+                    sponsor={sponsor} featured={index === 0} />)}
+                </ul>
+              </section>
             ))}
           </div>
-        </section>
-      ))}
-    </section>
+        </>}
+    </DestinationPage>
   );
 }

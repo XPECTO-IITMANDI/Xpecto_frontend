@@ -46,7 +46,7 @@ function Prizes({ value, onChange }) {
 export default function Fields({ fields, value, set, onBusy }) {
   return fields.map(f => {
     const id = `af-${f.path}`, v = getPath(value, f.path) ?? '';
-    const common = { id, required: f.required };
+    const common = { id, required: f.required, placeholder: f.placeholder };
     return (
       <div key={f.path}>
         {f.type === 'image' ? <ImageField id={id} label={f.label} value={v} onChange={x => set(f.path, x)} onBusy={onBusy} />
@@ -57,6 +57,7 @@ export default function Fields({ fields, value, set, onBusy }) {
             <label htmlFor={id}>{f.label}</label>
             {f.type === 'rich' ? <RichText id={id} label={f.label} value={v} onChange={x => set(f.path, x)} />
             : f.type === 'textarea' ? <textarea {...common} rows={4} value={v} onChange={e => set(f.path, e.target.value)} />
+            : f.type === 'lines' ? <textarea {...common} rows={3} value={(v || []).join('\n')} onChange={e => set(f.path, e.target.value.split('\n'))} />
             : f.type === 'select' ? <select {...common} value={v} onChange={e => set(f.path, e.target.value)}>{(f.options.includes(v) || v === '' ? f.options : [v, ...f.options]).map(o => <option key={o}>{o}</option>)}</select>
             : f.type === 'datetime' ? <input {...common} type="datetime-local" value={toLocalInput(v)} onChange={e => set(f.path, fromLocalInput(e.target.value))} />
             : f.type === 'number' ? <input {...common} type="number" min="0" value={v} onChange={e => set(f.path, Number(e.target.value))} />
