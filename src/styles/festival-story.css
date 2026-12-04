@@ -83,6 +83,29 @@
 }
 .festival-story .st-section-heading::before,
 .festival-story .st-section-heading::after { display: none; }
+.festival-story .st-section-heading.about-display-heading {
+  --st-font-display: 'Orbitron', 'Space Grotesk', 'Rajdhani', sans-serif;
+  font: 400 clamp(2rem, 5.7vw, 6.1rem)/1 var(--st-font-display) !important;
+  color: #fff6e6;
+  letter-spacing: -.07em;
+  text-shadow: none;
+}
+.festival-story .st-section-heading.about-display-heading.event-highlights-heading {
+  font-size: clamp(1.26rem, 3.57vw, 3.85rem) !important;
+}
+.festival-story .st-section-heading.about-display-heading.destination-style-heading {
+  font: 600 clamp(1.45rem, 2.2vw, 2.1rem)/1.2 var(--st-font-display) !important;
+  color: #f6f5fc;
+  letter-spacing: -.045em;
+}
+.festival-story .st-section-heading.about-display-heading.destination-style-heading em {
+  color: inherit;
+  font-style: normal;
+}
+.festival-story .st-section-heading.about-display-heading em {
+  color: #efc395;
+  font-style: italic;
+}
 .festival-highlight-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
   gap: 1.25rem; margin-top: 1.5rem;

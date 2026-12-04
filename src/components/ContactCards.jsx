@@ -5,7 +5,7 @@ export default function ContactCards({ fest }) {
   const groups = contactGroups(fest);
   if (!groups.length) return null;
   return <section className="department-contacts" aria-label="Festival contacts">
-    <h2 className="st-section-heading">Get in touch</h2>
+    <h2 className="st-section-heading about-display-heading destination-style-heading">Get in <em>touch</em></h2>
     <div className="department-grid">{groups.map(({ label, email, phones }) =>
       <section key={label} className="department-card">
         <h3>{label}</h3>

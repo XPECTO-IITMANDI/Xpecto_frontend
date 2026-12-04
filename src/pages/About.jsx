@@ -211,8 +211,8 @@ export default function About({ embedded = false }) {
 
       {/* Event Highlights */}
       <div className={embedded ? "festival-highlights" : undefined} style={embedded ? undefined : { marginTop: '3.5rem' }}>
-        <h2 className="st-section-heading">
-          {embedded ? "Event highlights" : <GlitchText text="KEY HIGHLIGHTS" tag="span" />}
+        <h2 className={embedded ? "st-section-heading about-display-heading event-highlights-heading" : "st-section-heading"}>
+          {embedded ? <>Event <em>highlights</em></> : <GlitchText text="KEY HIGHLIGHTS" tag="span" />}
         </h2>
         {events.length === 0 ? (
           <p style={{ textAlign: 'center', opacity: 0.6 }}>No events announced yet. Check back soon.</p>
@@ -249,7 +249,9 @@ export default function About({ embedded = false }) {
       {/* Contact Line */}
       <ContactCards fest={fest} />
       {(fest.mapUrl || fest.mapEmbedUrl) && <section aria-labelledby="campus-map-heading" style={{marginBlock:"3rem"}}>
-        <h2 id="campus-map-heading" className="st-section-heading">Explore the IIT Mandi map</h2>
+        <h2 id="campus-map-heading" className="st-section-heading about-display-heading destination-style-heading">
+          Explore the IIT Mandi <em>map</em>
+        </h2>
         {fest.mapEmbedUrl && <iframe title="Campus map" src={fest.mapEmbedUrl} loading="lazy"
           style={{display:"block",width:"100%",height:"clamp(300px, 55vh, 560px)",border:0,marginBlock:"1rem"}} />}
         {fest.mapUrl && <a href={fest.mapUrl} target="_blank" rel="noreferrer">Open the full campus map ↗</a>}
