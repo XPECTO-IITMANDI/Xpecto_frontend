@@ -36,7 +36,6 @@ export async function loadUfo({ signal } = {}) {
     material.envMapIntensity = 1.25;
     material.metalness = .94;
     material.roughness = .35;
-    material.emissiveIntensity = .55;
     // Keep the engraved panel details and illuminated markings in the original maps.
     material.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader
@@ -44,10 +43,6 @@ export async function loadUfo({ signal } = {}) {
           #include <map_fragment>
           float panelTone = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
           diffuseColor.rgb = vec3(mix(0.20, 0.90, sqrt(panelTone)));
-        `)
-        .replace('#include <opaque_fragment>', `
-          outgoingLight = vec3(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)));
-          #include <opaque_fragment>
         `);
     };
   });
