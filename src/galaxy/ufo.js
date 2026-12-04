@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { disposeScene } from './disposeScene';
 
-const modelUrl = new URL('./assets/ufo-doodle.glb', import.meta.url).href;
+const modelPath = `${import.meta.env.BASE_URL}models/ufo/`;
+const modelUrl = `${modelPath}scene.gltf`;
 
 // A narrow luminous horizon gives the silver panels a reflection in open space.
 function studioReflection() {
@@ -24,8 +25,8 @@ function studioReflection() {
 
 export async function loadUfo({ signal } = {}) {
   const response = await fetch(modelUrl, {signal});
-  if (!response.ok) throw new Error('Unable to load UFO Doodle.');
-  const {scene:model} = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+  if (!response.ok) throw new Error('Unable to load UFO model.');
+  const {scene:model} = await new GLTFLoader().parseAsync(await response.text(), modelPath);
   if (signal?.aborted) { disposeScene(model); signal.throwIfAborted(); }
   const reflection = studioReflection();
   model.traverse(part => {
@@ -54,7 +55,7 @@ export async function loadUfo({ signal } = {}) {
   const size = bounds.getSize(new THREE.Vector3());
   const scale = 4.7 / Math.max(size.x,size.z);
   const holder = new THREE.Group();
-  holder.name = 'UFO Doodle';
+  holder.name = 'UFO';
   holder.add(model);
   model.position.sub(bounds.getCenter(new THREE.Vector3()));
   holder.scale.setScalar(scale);
