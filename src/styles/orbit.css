@@ -248,7 +248,7 @@
   .bd-header .bd-menu-trigger { min-width:42px; min-height:42px; padding:.55rem; }
   .bd-menu-trigger .menu-full-label { display:none; }
   .bd-menu-trigger .menu-short-label { position:static; display:inline; width:auto; height:auto; clip-path:none; }
-  .bd-menu {
+  .bd-header .bd-menu {
     position:fixed;
     top:calc(58px + env(safe-area-inset-top, 0px));
     right:calc(.65rem + env(safe-area-inset-right, 0px));
