@@ -248,7 +248,19 @@
   .bd-header .bd-menu-trigger { min-width:42px; min-height:42px; padding:.55rem; }
   .bd-menu-trigger .menu-full-label { display:none; }
   .bd-menu-trigger .menu-short-label { position:static; display:inline; width:auto; height:auto; clip-path:none; }
-  .bd-menu { position:fixed; inset:62px .65rem auto; width:auto; margin:auto; max-width:27rem; }
+  .bd-menu {
+    position:fixed;
+    top:calc(58px + env(safe-area-inset-top, 0px));
+    right:calc(.65rem + env(safe-area-inset-right, 0px));
+    bottom:calc(.65rem + env(safe-area-inset-bottom, 0px));
+    left:calc(.65rem + env(safe-area-inset-left, 0px));
+    width:auto;
+    max-width:27rem;
+    max-height:none;
+    margin:0 auto;
+    grid-template-columns:minmax(0,1fr);
+    align-content:start;
+  }
 }
 @media(max-width:370px) { .bd-menu-trigger .menu-short-label { display:none; } }
 @media(max-width:370px) { .bd-header-inner { padding-inline:.55rem; gap:.3rem; } .bd-brand { gap:.2rem; } }
