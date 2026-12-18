@@ -1,54 +1,63 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import DestinationPage from '../components/DestinationPage';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useFestival } from '../context/FestivalContext';
 import useAsync from '../hooks/useAsync';
 import useRegisterFlow from '../hooks/useRegisterFlow';
+import useResumeRegistration from '../hooks/useResumeRegistration';
 import PaymentModal from '../components/PaymentModal';
 import MessList from '../components/MessList';
 import ErrorState from '../components/ErrorState';
 import { fmtMoney, sameId } from '../utils';
 
 export default function Mess() {
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
+  const fest = useFestival();
   const opts = useAsync(api.getMessOptions, []);
   const mine = useAsync(() => user ? api.myMessRegistrations() : Promise.resolve([]), [user]);
-  const [params, setParams] = useSearchParams();
-  const [selected, setSelected] = useState(params.get('option') || '');
+  const [selected, setSelected] = useState('');
   const flow = useRegisterFlow();
   const chosen = opts.data?.find(o => sameId(o.id, selected));
-  const pay = () => flow.start({ id: chosen.id, name: chosen.name, amount: chosen.price }, `/mess?option=${chosen.id}&register=1`);
+  const current = mine.data?.find(r => r.status !== 'rejected');
+  const open = fest.data?.messOpen === true;
+  const pay = o => flow.start({ id: o.id, name: o.name, amount: o.price }, `/mess?register=${o.id}`);
 
-  // Back from login: option is preselected, reopen the modal
-  const { start } = flow;
-  useEffect(() => {
-    if (params.get('register') && chosen && user && !authLoading) { setParams({}, { replace: true }); start({ id: chosen.id, name: chosen.name, amount: chosen.price }, ''); }
-  }, [chosen, user, authLoading, params, setParams, start]);
+  // Back from login: preselect the option and reopen the form.
+  useResumeRegistration(!!(user && opts.data && mine.data && fest.data), id => {
+    const option = opts.data.find(o => sameId(o.id, id));
+    if (!option) return;
+    setSelected(option.id);
+    if (open && !current) pay(option);
+  });
 
   return (
-    <section className="page">
-      <h1 className="page-title page-head">Mess Registrations</h1>
-      {opts.error ? <ErrorState message={opts.error.message} onRetry={opts.reload} /> : !opts.data ? (
+    <DestinationPage world="mess" compact>
+      {opts.error || fest.error ? <ErrorState message={(opts.error || fest.error).message} onRetry={() => { opts.reload(); fest.reload(); }} /> : !opts.data || fest.loading ? (
         <div className="grid-cards" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 200 }} />)}</div>
-      ) : opts.data.length === 0 ? <p>Mess registration is not open yet.</p> : (
+      ) : current ? <p>You're registered for {current.messName}. Once approved, <Link to="/qrs">scan the QR at the mess</Link> for each meal.</p>
+      : !open || opts.data.length === 0 ? <p>Mess registration is not open yet.</p> : (
         <>
+          <p>One registration covers breakfast, lunch and dinner on every fest day.</p>
           <div className="grid-cards" role="radiogroup" aria-label="Choose a mess">
             {opts.data.map(o => (
               <button key={o.id} role="radio" aria-checked={sameId(selected, o.id)} className={`tilt-card mess-opt ${sameId(selected, o.id) ? 'sel' : ''}`} onClick={() => setSelected(o.id)}>
-                <span className="mess-in">{o.imageUrl && <img src={o.imageUrl} alt="" loading="lazy" decoding="async" className="mess-pic" />}<h3>{o.name}</h3><p>{o.description}</p><p className="mess-price"><b>{fmtMoney(o.price)}</b></p></span>
+                <span className="mess-in">{o.imageUrl && <img src={o.imageUrl} alt="" loading="lazy" decoding="async" className="mess-pic" />}<h3>{o.name}</h3><p>{o.description}</p><p className="mess-price"><b>{o.price ? fmtMoney(o.price) : 'Free'}</b></p></span>
               </button>
             ))}
           </div>
-          <p className="mt"><button className="btn-slash" disabled={!chosen} onClick={pay}>{chosen ? `Register for ${chosen.name}` : 'Select a mess to continue'}</button></p>
+          <p className="mt"><button className="btn-slash" disabled={!chosen || (user && !mine.data)} onClick={() => pay(chosen)}>{chosen ? `Register for ${chosen.name}` : 'Select a mess to continue'}</button></p>
         </>
       )}
 
-      <h2 className="sec-title">My mess registrations</h2>
-      <p className="muted">Once approved, your individual QR appears here and is also emailed to you.</p>
-      {!user ? <p>Log in to see your registrations.</p> : mine.error ? <ErrorState message={mine.error.message} onRetry={mine.reload} />
-        : !mine.data ? <div className="skeleton" style={{ height: 90 }} /> : mine.data.length === 0 ? <p>No mess registrations yet.</p> : <MessList items={mine.data} />}
+      {user && <>
+        <h2 className="sec-title">My mess registrations</h2>
+        {mine.error ? <ErrorState message={mine.error.message} onRetry={mine.reload} />
+          : !mine.data ? <div className="skeleton" style={{ height: 90 }} /> : mine.data.length === 0 ? <p>No mess registrations yet.</p> : <MessList items={mine.data} />}
+      </>}
 
       {flow.target && <PaymentModal kind="mess" target={flow.target} onClose={flow.close} onSuccess={mine.reload} />}
-    </section>
+    </DestinationPage>
   );
 }

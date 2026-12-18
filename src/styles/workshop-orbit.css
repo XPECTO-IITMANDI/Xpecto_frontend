@@ -2,6 +2,7 @@
   --ink:#96e2d3; --brass:#efc395;
   max-width:1380px; padding:clamp(1rem,3vw,2.8rem) var(--bd-gutter) 4rem;
 }
+.world-pronites { --brass:#ffd0b0; }
 .world-workshops.workshop-port > * { width:100%; }
 .forge-stage {
   position:relative; isolation:isolate; overflow:hidden; display:grid; align-items:center;

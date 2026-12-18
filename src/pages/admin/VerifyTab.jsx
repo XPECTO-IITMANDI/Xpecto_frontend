@@ -1,59 +1,99 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import '../../styles/qrs.css';
+import { useCallback, useState } from 'react';
 import api from '../../api';
 import StatusBadge from '../../components/StatusBadge';
+import { KIND_LABELS, MEALS, capitalize, fmtDate, fmtTime } from '../../utils';
 import { useAdminError } from './util';
 
-/** Desk check: enter the registration ID shown on the participant's ticket/QR.
- *  The server looks it up live, so a forged or edited QR image can't pass. */
+const when = c => `${fmtDate(c.at)}, ${fmtTime(c.at)}`;
+
+function Item({ item, today, meal, busy, onCheckIn, onUndo }) {
+  const mess = item.kind === 'mess';
+  const used = mess ? item.checkIns.find(c => c.day === today && c.meal === meal) : item.checkIns[0];
+  const approved = item.status === 'approved';
+  return <li className="manga-panel desk-item" data-state={!approved ? 'blocked' : used ? 'used' : 'ready'}>
+    <div>
+      <p className="qr-kind">{KIND_LABELS[item.kind] || item.kind}</p>
+      <h3>{item.name}</h3>
+      {item.teamName && <p>Team {item.teamName}</p>}
+      {item.teamMembers.length > 0 && <p>{item.teamMembers.join(', ')}</p>}
+      {item.visitDays > 0 && <p>{item.visitDays} day(s)</p>}
+      <p className="muted"><small>{item.amount > 0 && item.transactionId && `Txn ${item.transactionId} · `}₹{item.amount}</small></p>
+    </div>
+    <div className="desk-action">
+      {!approved ? <><StatusBadge status={item.status} />
+        <p>{item.status === 'pending' ? 'Not valid: payment is still awaiting approval.' : `Not valid${item.rejectionReason ? `: ${item.rejectionReason}` : '.'}`}</p></>
+        : used ? <><p className="desk-used"><b>Already used</b>{mess && ` for ${meal}`}<br />{when(used)}<br /><small>by {used.by}</small></p>
+          <button type="button" className="link-btn danger" disabled={busy} onClick={() => onUndo(used)}>Undo</button></>
+        : <button type="button" className="btn-slash" disabled={busy} onClick={() => onCheckIn(item)}>{mess ? `Use ${meal}` : 'Check in'}</button>}
+    </div>
+  </li>;
+}
+
+function savedMeal() {
+  try { const meal = localStorage.getItem('xpecto-desk-meal'); if (MEALS.includes(meal)) return meal; } catch { /* Storage is optional. */ }
+  return MEALS[0];
+}
+
+/** Backup for people who can't scan: find them by email or registration ID and check them in by hand. */
 export default function VerifyTab() {
-  const [params] = useSearchParams();
-  const [id, setId] = useState('');
-  const [res, setRes] = useState(null);
-  const [notFound, setNotFound] = useState(false);
+  const [code, setCode] = useState('');
+  const [meal, setMeal] = useState(savedMeal);
+  const [found, setFound] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const fail = useAdminError();
 
-  useEffect(() => {
-    const fromQr = params.get('verify');
-    if (fromQr) setId(fromQr);
-  }, [params]);
-
-  const check = async e => {
-    e.preventDefault();
-    if (!id.trim()) return;
-    setBusy(true); setRes(null); setNotFound(false);
+  const lookUp = useCallback(async value => {
+    if (!value.trim()) return;
+    setBusy(true); setFound(null); setNotice(null);
     try {
-      setRes(await api.admin.verifyRegistration(id));
+      setFound({ code: value, ...await api.admin.verify(value) });
     } catch (x) {
-      if (x.status === 404 || x.code === 'NOT_FOUND') setNotFound(true); else fail(x);
+      if (x.status === 404) setNotice({ bad: true, text: 'No registration or account found.' }); else fail(x);
     } finally { setBusy(false); }
+  }, [fail]);
+
+  const act = async work => {
+    setBusy(true); setNotice(null);
+    try {
+      setNotice(await work());
+      setFound({ code: found.code, ...await api.admin.verify(found.code) });
+    } catch (x) { fail(x); } finally { setBusy(false); }
+  };
+  const checkIn = item => act(async () => {
+    const { alreadyUsed, checkIn: c } = await api.admin.checkIn(item.id, item.kind === 'mess' ? meal : undefined);
+    const what = item.kind === 'mess' ? `${item.name}, ${meal}` : item.name;
+    return alreadyUsed ? { bad: true, text: `ALREADY USED: ${what}, ${when(c)}` } : { text: `Checked in: ${what}` };
+  });
+  const undo = used => {
+    if (window.confirm('Undo this check-in? They can then check in again.')) act(async () => { await api.admin.undoCheckIn(used.id); return { text: 'Check-in undone' }; });
+  };
+  const chooseMeal = value => {
+    setMeal(value); setNotice(null);
+    try { localStorage.setItem('xpecto-desk-meal', value); } catch { /* Optional preference. */ }
   };
 
-  const r = res?.registration, u = r?.user;
-  const what = r ? (r.kind === 'mess' ? `Mess: ${r.messName}` : r.targetName) : '';
-
   return (
-    <div>
+    <div className="desk">
       <h2>Desk verification</h2>
-      <p className="muted">Type or paste the registration ID from the ticket. Only an approved registration is valid.</p>
-      <form onSubmit={check} className="row">
-        <label>Registration ID <input value={id} onChange={e => setId(e.target.value)} placeholder="24-character ID" autoFocus /></label>
-        <button className="btn-slash" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
+      <p className="muted">For people who can't scan the check-in QR, such as with a dead phone. Find them, then check in what they are here for.</p>
+      <label className="desk-meal">Meal being served <select value={meal} onChange={e => chooseMeal(e.target.value)}>{MEALS.map(m => <option key={m} value={m}>{capitalize(m)}</option>)}</select></label>
+
+      <form onSubmit={e => { e.preventDefault(); lookUp(code); }} className="desk-manual">
+        <label htmlFor="desk-code">Account email or registration ID</label>
+        <input id="desk-code" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" />
+        <button className="btn-slash" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Look up'}</button>
       </form>
 
-      {notFound && <div className="manga-panel" role="alert"><b>✗ INVALID</b> — no registration with that ID.</div>}
-
-      {r && (
-        <div className="manga-panel" role="status">
-          <p style={{ fontSize: '1.4rem', margin: 0 }}><b>{res.valid ? '✓ VALID' : '✗ NOT VALID'}</b> <StatusBadge status={r.status} /></p>
-          {!res.valid && r.status === 'pending' && <p>Payment is still awaiting approval.</p>}
-          {!res.valid && r.status === 'rejected' && <p>This registration was rejected{r.rejectionReason ? `: ${r.rejectionReason}` : '.'}</p>}
-          <p><b>{u?.name || '—'}</b><br /><small>{u?.email}{u?.phone ? ` · ${u.phone}` : ''}{u?.college ? ` · ${u.college}` : ''}</small></p>
-          <p>{r.kind} — {what}{r.teamName ? ` (team ${r.teamName})` : ''}<br /><small>Txn {r.transactionId} · ₹{r.amount}</small></p>
-          <p className="muted"><small>Check the name against the participant's ID card.</small></p>
-        </div>
-      )}
+      {notice && <p className="desk-notice" data-bad={!!notice.bad} role="alert">{notice.text}</p>}
+      {found && <section aria-label="Participant">
+        <h3 className="desk-person">{found.user?.name || 'Account deleted'}</h3>
+        {found.user && <p>{[found.user.college, found.user.email, found.user.phone].filter(Boolean).join(' · ')}<br /><small className="muted">Check the name against the participant's ID card.</small></p>}
+        {found.items.length === 0 ? <p>This person has no registrations.</p> : <ul className="desk-items">
+          {found.items.map(item => <Item key={item.id} item={item} today={found.today} meal={meal} busy={busy} onCheckIn={checkIn} onUndo={undo} />)}
+        </ul>}
+      </section>}
     </div>
   );
 }

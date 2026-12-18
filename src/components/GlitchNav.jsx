@@ -38,6 +38,7 @@ export default function GlitchNav({ staticView = false }) {
         <NavLink end to="/about">About us</NavLink>
         <NavLink to="/events">Events</NavLink>
         <NavLink to="/workshops">Workshops</NavLink>
+        <NavLink to="/pronites">Pronites</NavLink>
         <NavLink to="/accommodations">Accommodations</NavLink>
         <NavLink to="/gallery">Gallery</NavLink>
         <NavLink to="/sponsors">Sponsors</NavLink>

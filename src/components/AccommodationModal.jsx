@@ -61,7 +61,7 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
       if (x.code === 'CONFLICT' && /transaction/i.test(x.message)) { setErrs({ txn: 'This transaction ID was already used. Check the ID in your payment app.' }); }
       else if (x.code === 'CONFLICT') setErrs({ banner: x.message });
       else if (x.code === 'FILE_TOO_LARGE') setErrs({ file: 'Proof is too large. Use an image under 5 MB.' });
-      else if (x.code === 'UNAUTHENTICATED') { toast.error('Session expired. Please log in again.'); navigate('/auth', { state: { from: '/accommodation' } }); }
+      else if (x.code === 'UNAUTHENTICATED') { toast.error('Session expired. Please log in again.'); navigate('/auth', { state: { from: '/accommodations?register=stay' } }); }
       else setErrs({ banner: x.message || 'Could not submit. Try again.' });
     } finally { setBusy(false); }
   };
@@ -69,15 +69,15 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
   const steps = ['Stay', 'Payment', 'Confirm'];
   return createPortal(
     <MotionConfig reducedMotion="user"><div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <motion.div className="manga-panel modal stay-modal" role="dialog" aria-modal="true" aria-labelledby="stay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <motion.div className="manga-panel modal stay-modal" role="dialog" aria-modal="true" aria-labelledby="book-stay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="modal-x" onClick={onClose} aria-label="Close">×</button>
-        <h2 id="stay-title" ref={head} tabIndex={-1}>{done ? 'Booking sent' : 'Book accommodation'}</h2>
+        <h2 id="book-stay-title" ref={head} tabIndex={-1}>{done ? 'Booking sent' : 'Book accommodation'}</h2>
 
         {done ? (
           <div className="pay-done">
             <p>Status: <StatusBadge status={done.status || 'pending'} /></p>
-            <p>An admin will verify your payment and approve your stay. You can track it on your profile.</p>
-            <Link to="/profile" className="btn-slash" onClick={onClose}>View my registrations</Link>
+            <p>An admin will verify your payment and approve your stay. Once approved, scan the organisers' QR on arrival to check in.</p>
+            <Link to="/qrs" className="btn-slash" onClick={onClose}>View my registrations</Link>
           </div>
         ) : (
           <>

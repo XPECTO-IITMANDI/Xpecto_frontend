@@ -3,6 +3,9 @@ export const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { 
 export const fmtMoney = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const dayMon = iso => iso ? { d: new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', timeZone: 'Asia/Kolkata' }), m: new Date(iso).toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).toUpperCase() } : { d: '--', m: '' };
 
+export const KIND_LABELS = { event: 'Event', workshop: 'Workshop', pronite: 'Pronite', mess: 'Mess', accommodation: 'Accommodation' };
+export const MEALS = ['breakfast', 'lunch', 'dinner'];
+
 export const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 export const capitalize = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 

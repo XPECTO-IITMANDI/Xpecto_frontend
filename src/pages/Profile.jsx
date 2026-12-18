@@ -81,7 +81,7 @@ export default function Profile() {
   };
 
   const regs = data ? data[0] : [], mess = data ? data[1] : [], stay = data ? data[2] : [];
-  const events = regs.filter(r => r.kind === 'event'), workshops = regs.filter(r => r.kind === 'workshop');
+  const events = regs.filter(r => r.kind === 'event'), pronites = regs.filter(r => r.kind === 'pronite'), workshops = regs.filter(r => r.kind === 'workshop');
   const payments = [
     ...regs.map(r => ({ id: r.id, name: r.targetName, createdAt: r.createdAt, amount: r.amount, transactionId: r.transactionId, status: r.status })),
     ...stay.map(r => ({ id: r.id, name: r.targetName || 'Accommodation', createdAt: r.createdAt, amount: r.amount, transactionId: r.transactionId, status: r.status })),
@@ -103,6 +103,8 @@ export default function Profile() {
       ) : (
         <>
           {regs.length + mess.length + stay.length === 0 && <div className="empty-note"><p>You haven't registered for anything yet.</p><Link to="/events" className="btn-slash">Browse events</Link></div>}
+          <p><Link to="/qrs" className="btn-slash">Scan to check in</Link></p>
+          <RegGroup title="Pronites" items={pronites} />
           <RegGroup title="Events" items={events} />
           <RegGroup title="Workshops" items={workshops} />
           <RegGroup title="Accommodation" items={stay} />
