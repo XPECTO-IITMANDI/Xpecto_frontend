@@ -1,16 +1,43 @@
 import DestinationPage from '../components/DestinationPage';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../hooks/useAsync';
+import Avatar from '../components/Avatar';
+import { ALLOWED } from '../components/ImageUpload';
 import StatusBadge from '../components/StatusBadge';
 import MessList from '../components/MessList';
 import ErrorState from '../components/ErrorState';
+import { shrinkPhoto } from '../lib/photo';
 import { capitalize, fmtDate, fmtMoney } from '../utils';
 
 const DETAILS = [['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'], ['Institution State', 'state'], ['Institution', 'college']];
+
+/** The user's photo, with a button to add or change it. */
+function ProfilePhoto() {
+  const { user, savePhoto } = useAuth();
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async e => {
+    const file = e.target.files[0];
+    e.target.value = ''; // so the same file can be picked again
+    if (!file) return;
+    setBusy(true);
+    try { await savePhoto(await shrinkPhoto(file)); toast.success('Photo saved'); }
+    catch (x) { toast.error(x.message); }
+    finally { setBusy(false); }
+  };
+  return <div className="profile-photo">
+    <Avatar name={user.name} photoUrl={user.photoUrl} />
+    <div>
+      <button type="button" className="btn-slash" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Saving…' : user.photoUrl ? 'Change photo' : 'Add your photo'}</button>
+      <input ref={input} type="file" accept={ALLOWED.join(',')} hidden onChange={pick} />
+      <p className="muted">Use a clear photo of your face. The organisers use it to recognise you at check-in.</p>
+    </div>
+  </div>;
+}
 
 function RegGroup({ title, items }) {
   if (!items.length) return null;
@@ -92,6 +119,7 @@ export default function Profile() {
     <DestinationPage world="account" title="My profile" compact>
 
       <div className="fcard"><div className="fcard-in">
+        <ProfilePhoto />
         <dl className="profile-details">
           {DETAILS.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{user[key] || '—'}</dd></div>)}
           {user.role === 'admin' && <div><dt>Role</dt><dd>Admin · <Link to="/admin">Open admin panel</Link></dd></div>}

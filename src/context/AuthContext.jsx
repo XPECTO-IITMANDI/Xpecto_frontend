@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async b => { const u = await api.login(b); setUser(u); return u; }, []);
   const signup = useCallback(async b => { const u = await api.signup(b); setUser(u); return u; }, []);
   const logout = useCallback(async () => { try { await api.logout(); } finally { setUser(null); } }, []);
-  const value = useMemo(() => ({ user, loading, isAdmin: user?.role === 'admin', login, signup, logout }), [user, loading, login, signup, logout]);
+  const savePhoto = useCallback(async file => { const photoUrl = await api.setPhoto(file); setUser(u => u && { ...u, photoUrl }); }, []);
+  const value = useMemo(() => ({ user, loading, isAdmin: user?.role === 'admin', login, signup, logout, savePhoto }), [user, loading, login, signup, logout, savePhoto]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }

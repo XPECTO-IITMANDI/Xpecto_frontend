@@ -29,7 +29,8 @@ Restart `npm run dev` after editing `.env`.
 3. All network code is in `src/api.js`; nothing else calls axios/fetch.
 4. Uploaded image URLs may be relative (`/static/uploads/a.jpg`); `api.js` prefixes them with `VITE_API_URL` on read and strips on write.
 5. Open point: the contract says both `/api/paymentinfo` and `/api/payment-info`. The frontend uses `/api/payment-info` (one line in `api.js`).
-6. `teamMembers` is sent as a JSON string of `[{ "name": "..." }]`. Agree on this shape with the backend.
+6. `POST /api/auth/signup` and `PUT /api/auth/photo` are multipart forms that carry the person's `photo` image. Users and `GET /api/admin/participants` return it as `photoUrl`.
+7. `teamMembers` is sent as a JSON string of `[{ "name": "..." }]`. Agree on this shape with the backend.
 
 The API should expose `GET /api/events`, `/api/workshops`, `/api/team`, `/api/sponsors`, and `/api/messoptions`, plus the matching admin create/update/delete endpoints already used by `src/api.js`. MongoDB documents may use either `id` or `_id`; the frontend normalizes both.
 

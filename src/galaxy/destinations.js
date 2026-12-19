@@ -12,6 +12,7 @@ export const destinations = [
   { id: 'gallery', title: 'Memory Orbit', section: 'Gallery', path: '/gallery', kind: 'planet', color: '#eab48c', position: [-96, 38, 4], radius: 10 },
   { id: 'merchandise', title: 'Outfit Station', section: 'Merchandise', path: '/merchandise', kind: 'station', color: '#a8d9cd', position: [-72, 12, -118], radius: 10 },
   { id: 'mess', title: 'Galley Station', section: 'Mess', path: '/mess', kind: 'station', color: '#f0c987', position: [-128, -10, -72], radius: 10 },
+  { id: 'map', title: 'Star Chart', section: 'Campus map', path: '/map', kind: 'planet', color: '#8fd3a8', position: [158, 34, -38], radius: 11 },
   { id: 'admin', title: 'Mission Control', section: 'Admin', path: '/admin', kind: 'station', color: '#f6b5ce', position: [-9, 47, -179], radius: 12 },
 ];
 

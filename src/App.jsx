@@ -36,6 +36,7 @@ function Seo({ pathname }) {
       '/workshops': ['Workshops | XPECTO', 'Discover workshops and hands-on learning sessions at XPECTO.'],
       '/pronites': ['Pronites | XPECTO', 'See the XPECTO pronite lineup at IIT Mandi and get your pass.'],
       '/mess': ['Mess | XPECTO', 'Register for meals at XPECTO, IIT Mandi.'],
+      '/map': ['Campus map | XPECTO', 'Find your way around campus and see where your registered XPECTO events are.'],
       '/qrs': ['Check in | XPECTO', 'Scan the QR shown by the organisers to check in to your events, meals and stay at XPECTO.'],
       '/sponsors': ['Sponsors | XPECTO', 'Meet the sponsors supporting XPECTO at IIT Mandi.'],
       '/team': ['Team | XPECTO', 'Meet the team behind XPECTO at IIT Mandi.'],

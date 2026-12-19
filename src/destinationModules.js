@@ -4,6 +4,7 @@ export const destinationModules = {
   '/events': () => import('./pages/Events'),
   '/workshops': () => import('./pages/Workshops'),
   '/qrs': () => import('./pages/Qrs'),
+  '/map': () => import('./pages/CampusMapPage'),
   '/pronites': () => import('./pages/Pronites'),
   '/mess': () => import('./pages/Mess'),
   '/accommodations': () => import('./pages/StayPreview'),

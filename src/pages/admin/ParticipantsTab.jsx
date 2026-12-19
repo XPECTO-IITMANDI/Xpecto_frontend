@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api';
 import useAsync from '../../hooks/useAsync';
+import Avatar from '../../components/Avatar';
 import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/StatusBadge';
 import { KIND_LABELS, fmtDate } from '../../utils';
@@ -73,13 +74,15 @@ export default function ParticipantsTab() {
           <div className="table-wrap">
             <table className="admin-table">
               <thead>
-                <tr><th>Participant</th><th>College</th><th>Registrations</th><th>Mess</th><th>Check-ins</th><th>Joined</th></tr>
+                <tr><th>Photo</th><th>Participant</th><th>College</th><th>Registrations</th><th>Mess</th><th>Check-ins</th><th>Joined</th></tr>
               </thead>
               <tbody>
                 {rows.map(p => {
                   const mess = activeMess(p);
                   return (
                     <tr key={p.id}>
+                      <td>{p.photoUrl ? <a className="avatar-link" href={p.photoUrl} target="_blank" rel="noreferrer" title="Open full size"><Avatar name={p.name} photoUrl={p.photoUrl} /></a>
+                        : <Avatar name={p.name} />}</td>
                       <td>
                         {p.name}{p.role === 'admin' && <small> (admin)</small>}
                         <br /><small>{p.email}</small>

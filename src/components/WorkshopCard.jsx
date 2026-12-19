@@ -29,7 +29,7 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
       <h3>{title}</h3>
       {speaker && <p>{label.by} <strong>{speaker}</strong></p>}
       {startTime && <p className="workshop-time">{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
-      {venue && <p>{venue}</p>}
+      {venue && <p>{venue} · <Link to={`/map?venue=${encodeURIComponent(venue)}`}>Map</Link></p>}
       {description && <details><summary>{label.details}</summary><p>{description}</p></details>}
     </div>
     <footer className="workshop-booking">

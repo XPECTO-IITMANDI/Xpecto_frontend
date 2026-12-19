@@ -40,7 +40,7 @@ export default function EventDetail() {
         <div className="event-detail-heading">
           {e.category && <p className="event-category">{e.category}</p>}
           <h1 className="rift-detail-title">{e.name}</h1>
-          {e.venue && <p className="event-venue">{e.venue}</p>}
+          {e.venue && <p className="event-venue">{e.venue} · <Link to={`/map?venue=${encodeURIComponent(e.venue)}`}>Show on map</Link></p>}
         </div>
       </header>
       <div className="event-booking-bar">
