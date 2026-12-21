@@ -153,6 +153,22 @@
 .cockpit .bd-target-panel :is(.cockpit-touch-guide,.cockpit-laptop-guide) {
   margin:.4rem 0 .7rem; color:#cee2ef; font:500 .84rem/1.45 var(--bd-font);
 }
+.cockpit-target-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.cockpit-target-heading h1 { margin:.25rem 0 .1rem; }
+.cockpit-panel-toggle {
+  display:none;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:.35rem .55rem;
+  border:1px solid #799cb255;
+  border-radius:3px;
+  background:#0c1622f2;
+  color:#e1eefb;
+  font:600 .72rem/1 var(--bd-font);
+}
+.cockpit-touch-guide .touch-guide-compact { display:none; }
 .cockpit-laptop-guide kbd { color:#fff5da; font:600 .8rem var(--bd-mono); }
 .cockpit-touch-guide,.bd-dialog .controls-touch { display:none; }
 
@@ -279,3 +295,80 @@
 .cockpit .cockpit-entry { flex-direction:column; gap:.2rem; padding:.55rem 1.35rem; }
 .cockpit-entry strong { color:#faf6ed; text-transform:uppercase; font:650 clamp(1.1rem,2vw,1.65rem)/1 var(--bd-font); letter-spacing:.12em; }
 .cockpit-entry span { color:#c8dedf; font:500 .76rem/1.4 var(--bd-font); }
+
+@media (max-width:480px) and (orientation:portrait) {
+  .cockpit .bd-flight-top {
+    top:max(.45rem,env(safe-area-inset-top));
+    left:max(.45rem,env(safe-area-inset-left));
+    right:max(.45rem,env(safe-area-inset-right));
+    gap:.35rem;
+  }
+  .cockpit .bd-flight-top .bd-hud-btn { padding:.4rem .5rem; font-size:.75rem; }
+  .cockpit .bd-flight-top .bd-quality { gap:.25rem; padding:.25rem .35rem; font-size:.7rem; }
+  .cockpit .bd-flight-top .bd-quality select { padding:.15rem; font-size:.7rem; }
+  .cockpit .bd-hud {
+    left:max(.45rem,env(safe-area-inset-left));
+    right:max(.45rem,env(safe-area-inset-right));
+    bottom:calc(max(.45rem,env(safe-area-inset-bottom)) + 96px);
+    gap:.35rem;
+  }
+  .cockpit.bd-flight .bd-target-panel {
+    flex:1 1 0;
+    min-width:0;
+    max-width:none;
+    padding:.5rem .55rem;
+  }
+  .cockpit.bd-flight .bd-target-panel h1 { font-size:clamp(1.05rem,4.2vw,1.3rem); }
+  .cockpit.bd-flight .bd-target-panel .flight-range { margin:.2rem 0 .4rem; font-size:.65rem; }
+  .cockpit .bd-target-panel .bd-eyebrow { gap:.3rem; font-size:.63rem; }
+  .cockpit .bd-target-panel .cockpit-touch-guide {
+    margin:.2rem 0 .4rem;
+    font-size:clamp(.65rem,2.9vw,.72rem);
+    line-height:1.3;
+  }
+  .cockpit-touch-guide .touch-guide-full { display:none; }
+  .cockpit-touch-guide .touch-guide-compact { display:inline; }
+  .cockpit .bd-target-panel .bd-hud-actions { gap:.25rem; }
+  .cockpit .bd-hud-actions .bd-btn { gap:.3rem; padding:.35rem .45rem; font-size:.68rem; }
+  .cockpit.bd-flight .bd-instruments { align-self:flex-end; gap:.15rem; padding:.3rem; }
+  .cockpit-speed { width:2.8rem; }
+  .cockpit.bd-flight .cockpit-speed strong { font-size:.95rem; }
+  .cockpit.bd-flight .cockpit-speed small { font-size:.48rem; }
+}
+
+@media (pointer:coarse) and (max-width:480px) and (orientation:portrait) {
+  .cockpit .bd-touch {
+    left:max(.45rem,env(safe-area-inset-left));
+    right:max(.45rem,env(safe-area-inset-right));
+    bottom:max(.45rem,env(safe-area-inset-bottom));
+    gap:.45rem;
+  }
+  .cockpit .bd-joystick { width:64px; height:64px; }
+  .cockpit .bd-joystick span { width:26px; height:26px; }
+  .touch-thrusters { grid-template-columns:repeat(2,minmax(44px,1fr)); gap:3px; }
+  .touch-thrusters button,.cockpit .bd-boost { min-height:44px; font-size:.72rem; }
+  .cockpit .bd-boost { width:46px; height:46px; }
+}
+@media (max-width:760px), (max-height:520px) {
+  .cockpit .cockpit-panel-toggle { display:inline-flex; }
+  .cockpit .bd-hud.is-minimized {
+    bottom:calc(max(.45rem,env(safe-area-inset-bottom)) + 68px);
+    justify-content:flex-start;
+  }
+  .cockpit.bd-flight .bd-hud.is-minimized .bd-target-panel {
+    flex:0 1 auto;
+    width:max-content;
+    max-width:calc(100vw - 1rem);
+    padding:.35rem .5rem;
+  }
+  .cockpit .bd-hud.is-minimized .cockpit-target-details,
+  .cockpit .bd-hud.is-minimized .bd-instruments { display:none; }
+  .cockpit .bd-hud.is-minimized .cockpit-target-heading { align-items:center; gap:.6rem; }
+  .cockpit .bd-hud.is-minimized .cockpit-target-heading h1 {
+    max-width:calc(100vw - 9rem);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:1rem;
+  }
+}

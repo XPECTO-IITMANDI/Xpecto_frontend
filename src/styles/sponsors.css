@@ -113,6 +113,38 @@
 
 .sponsor-tier-section {
   --tile-gap: clamp(8px, 1vw, 12px);
+  --tile-max-width: 12rem;
+  --tile-mobile-width: 50%;
+}
+
+.sponsor-tier-section[data-tier="Title"] {
+  --tile-max-width: 24rem;
+  --tile-mobile-width: 100%;
+}
+
+.sponsor-tier-section[data-tier="Diamond"] {
+  --tile-max-width: 21rem;
+  --tile-mobile-width: 92%;
+}
+
+.sponsor-tier-section[data-tier="Gold"] {
+  --tile-max-width: 18rem;
+  --tile-mobile-width: 84%;
+}
+
+.sponsor-tier-section[data-tier="Silver"] {
+  --tile-max-width: 15rem;
+  --tile-mobile-width: 76%;
+}
+
+.sponsor-tier-section[data-tier="Bronze"] {
+  --tile-max-width: 13.5rem;
+  --tile-mobile-width: 68%;
+}
+
+.sponsor-tier-section[data-tier="Partner"] {
+  --tile-max-width: 12rem;
+  --tile-mobile-width: 60%;
 }
 
 .world-sponsors .sponsor-tier-title {
@@ -144,7 +176,7 @@
 }
 
 .sponsor-cell {
-  flex: 0 0 min(12rem, calc((100% - var(--tile-gap)) / 2));
+  flex: 0 0 min(var(--tile-max-width), calc((100% - var(--tile-gap)) / 2));
   min-width: 0;
   aspect-ratio: 16 / 9;
   margin: 0;
@@ -200,4 +232,6 @@
   .world-sponsors .rift-header { min-height: 12rem; align-items: end; }
   .world-sponsors .rift-scene i, .world-sponsors .rift-scene b { left: 81%; top: 29%; }
   .world-sponsors .rift-scene::after { background: linear-gradient(12deg, #091321 6%, transparent 82%); }
+  .sponsor-wall { justify-content: center; }
+  .sponsor-cell { flex-basis: min(var(--tile-max-width), var(--tile-mobile-width)); }
 }

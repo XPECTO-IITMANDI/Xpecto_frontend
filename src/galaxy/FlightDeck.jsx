@@ -14,6 +14,7 @@ function savedQuality() {
 }
 
 const bearings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const compactFlightScreen = '(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 520px)';
 
 function HeadingTape({ heading }) {
   const firstTick = Math.floor(heading / 15) - 4;
@@ -42,7 +43,8 @@ function Joystick({ engine }) {
     let x = (e.clientX-rect.left-radius)/radius, y = (e.clientY-rect.top-radius)/radius;
     const length = Math.max(1,Math.hypot(x,y));
     x /= length; y /= length;
-    knob.current.style.transform = 'translate('+x*24+'px,'+y*24+'px)';
+    const travel = Math.max(0, radius - knob.current.offsetWidth / 2 - 4);
+    knob.current.style.transform = 'translate('+x*travel+'px,'+y*travel+'px)';
     engine.current?.setStick(x,y);
   }
   function release(e) {
@@ -97,6 +99,13 @@ export default function FlightDeck({ places, course, prepared, paused, motionEna
   const [stage, setStage] = useState('loading');
   const [entryCue, setEntryCue] = useState(true);
   const [entering, setEntering] = useState(false);
+  const [hudMinimized, setHudMinimized] = useState(() => matchMedia(compactFlightScreen).matches);
+  useEffect(() => {
+    const media = matchMedia(compactFlightScreen);
+    const update = event => setHudMinimized(event.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     if (stage !== 'ready' || paused || entering || !entryCue) return;
     const timer = setTimeout(() => setEntryCue(false), 2900);
@@ -207,20 +216,33 @@ export default function FlightDeck({ places, course, prepared, paused, motionEna
       {entryCue && !landing && !paused && <div className="cockpit-entry" role="status">
         <strong>Core arena</strong><span>Fly close to a destination to land automatically.</span>
       </div>}
-      <div className="bd-hud">
+      <div className={'bd-hud' + (hudMinimized ? ' is-minimized' : '')}>
         <div className="bd-target-panel">
-          <div className="bd-eyebrow"><Icon name="target" size={15}/>{landing ? (hud.landed ? 'Landed' : 'Landing') : (hud.mode === 'auto' ? 'Autopilot' : 'Flight target')}</div>
-          <h1>{target.section}</h1>
-          {!landing && <p className="flight-range">{hud.distance} units to destination</p>}
-          {!landing && <>
-            <p className="cockpit-touch-guide">Push the stick up or down to fly forward or reverse. Hold Left, Right, Up or Down to slide, climb or descend. Drag to aim.</p>
-            <p className="cockpit-laptop-guide"><kbd>W/S</kbd> forward/back · <kbd>Q/E</kbd> slide left/right · <kbd>PgUp/PgDn</kbd> climb/descend · drag to aim</p>
-          </>}
-          <div className="bd-hud-actions">
-            {landing ? <Link to={target.path} className="bd-btn bd-primary">Skip landing</Link> :
-              <button className="bd-btn bd-primary" onClick={action}><Icon name="flight" size={16}/>{hud.mode === 'auto' ? 'Take control' : (hud.distance <= 15 ? 'Land here' : 'Autopilot')}</button>}
-            {hud.mode === 'auto' && <Link to={target.path} className="bd-hud-btn">Skip flight</Link>}
-            {!landing && <button className="bd-hud-btn" onClick={onChart}><Icon name="chart" size={17}/>Star chart</button>}
+          <div className="cockpit-target-heading">
+            <div>
+              <div className="bd-eyebrow"><Icon name="target" size={15}/>{landing ? (hud.landed ? 'Landed' : 'Landing') : (hud.mode === 'auto' ? 'Autopilot' : 'Flight target')}</div>
+              <h1>{target.section}</h1>
+            </div>
+            <button type="button" className="cockpit-panel-toggle"
+              aria-label={hudMinimized ? 'Show flight details' : 'Minimize flight details'}
+              aria-expanded={!hudMinimized} aria-controls="cockpit-target-details"
+              onClick={() => setHudMinimized(value => !value)}>{hudMinimized ? 'Details' : 'Hide'}</button>
+          </div>
+          <div className="cockpit-target-details" id="cockpit-target-details">
+            {!landing && <p className="flight-range">{hud.distance} units to destination</p>}
+            {!landing && <>
+              <p className="cockpit-touch-guide">
+                <span className="touch-guide-full">Push the stick up or down to fly forward or reverse. Hold Left, Right, Up or Down to slide, climb or descend. Drag to aim.</span>
+                <span className="touch-guide-compact">Stick: steer. Direction buttons: slide or climb. Drag to aim.</span>
+              </p>
+              <p className="cockpit-laptop-guide"><kbd>W/S</kbd> forward/back · <kbd>Q/E</kbd> slide left/right · <kbd>PgUp/PgDn</kbd> climb/descend · drag to aim</p>
+            </>}
+            <div className="bd-hud-actions">
+              {landing ? <Link to={target.path} className="bd-btn bd-primary">Skip landing</Link> :
+                <button className="bd-btn bd-primary" onClick={action}><Icon name="flight" size={16}/>{hud.mode === 'auto' ? 'Take control' : (hud.distance <= 15 ? 'Land here' : 'Autopilot')}</button>}
+              {hud.mode === 'auto' && <Link to={target.path} className="bd-hud-btn">Skip flight</Link>}
+              {!landing && <button className="bd-hud-btn" onClick={onChart}><Icon name="chart" size={17}/>Star chart</button>}
+            </div>
           </div>
         </div>
         <div className="bd-instruments">

@@ -5,8 +5,8 @@ export const MAX_BYTES = 5 * 1024 * 1024;
 /** Returns an error message, or '' when the file is valid (PNG/JPG/WEBP, max 5 MB). */
 export const validateImage = f => !f ? 'Choose an image.' : !ALLOWED.includes(f.type) ? 'Only PNG, JPG or WEBP images are allowed.' : f.size > MAX_BYTES ? 'Image must be 5 MB or smaller.' : '';
 
-/** File input with validation + preview. Calls onChange(file) with a valid file, or null. `prepare` can convert the picked file first. */
-export default function ImageUpload({ id = 'image-upload', label = 'Image', hint, onChange, error, prepare }) {
+/** File input with validation + preview. Calls onChange(file) with a valid file, or null. */
+export default function ImageUpload({ id = 'image-upload', label = 'Image', onChange, error, hint }) {
   const [preview, setPreview] = useState(null);
   const [localErr, setLocalErr] = useState('');
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -19,10 +19,11 @@ export default function ImageUpload({ id = 'image-upload', label = 'Image', hint
     setLocalErr(''); setPreview(URL.createObjectURL(f)); onChange(f);
   };
   const msg = localErr || error;
+  const describedBy = [hint && `${id}-hint`, msg && `${id}-err`].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="file" accept={ALLOWED.join(',')} onChange={pick} aria-invalid={!!msg} aria-describedby={msg ? `${id}-err` : hint ? `${id}-hint` : undefined} />
+      <input id={id} type="file" accept={ALLOWED.join(',')} onChange={pick} aria-invalid={!!msg} aria-describedby={describedBy} />
       {hint && <small id={`${id}-hint`} className="muted">{hint}</small>}
       {preview && <img className="upload-preview" src={preview} alt="Selected file preview" />}
       {msg && <span id={`${id}-err`} className="err" role="alert">{msg}</span>}
