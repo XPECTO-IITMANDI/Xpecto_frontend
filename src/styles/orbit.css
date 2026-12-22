@@ -242,7 +242,7 @@
 .bd-header .motion-switch { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.55rem .7rem; min-height:38px; border:1px solid #4b455e; border-radius:.5rem; background:#171422; color:#efe9ff; white-space:nowrap; cursor:pointer; }
 .bd-header .motion-switch svg { flex:none; }
 @media(max-width:1150px) { .motion-switch span { display:none; } .bd-header .motion-switch { width:40px; } }
-@media(max-width:1020px) { .bd-nav { display:none; } }
+@media(max-width:1140px) { .bd-nav { display:none; } }
 @media(max-width:600px) {
   .bd-header-actions { gap:.4rem; }
   .bd-header .bd-menu-trigger { min-width:42px; min-height:42px; padding:.55rem; }

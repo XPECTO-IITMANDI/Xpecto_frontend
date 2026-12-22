@@ -1,9 +1,11 @@
 import DestinationPage from '../components/DestinationPage';
+import ImageUpload from '../components/ImageUpload';
 import { useState, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
+import { shrinkPhoto } from '../lib/photo';
 import { INDIA_STATES, INSTITUTIONS_BY_STATE } from '../data/institutions';
 
 const FIELDS = {
@@ -16,7 +18,7 @@ const MODES = { login: ['email', 'password'], signup: ['name', 'email', 'passwor
 const empty = { name: '', email: '', password: '', phone: '', state: '', college: '' };
 
 /** Returns { field: message } for the fields shown in this mode. */
-function validate(mode, v, otherInstitution) {
+function validate(mode, v, otherInstitution, photo) {
   const e = {};
   if (MODES[mode].includes('name') && v.name.trim().length < 2) e.name = 'Enter your full name.';
   if (!/^\S+@\S+\.\S+$/.test(v.email)) e.email = 'Enter a valid email address.';
@@ -25,6 +27,7 @@ function validate(mode, v, otherInstitution) {
     if (!/^(?:\+?[1-9]\d{0,2})?\d{10}$/.test(v.phone.replace(/[\s-]/g, ''))) e.phone = 'Enter a 10-digit phone number, with an optional country code.';
     if (!v.state) e.state = 'Select your institution state.';
     if (!v.college.trim() || v.college === '__other__' && !otherInstitution.trim()) e.college = 'Enter your college.';
+    if (!photo) e.photo = 'Add a photo of yourself.';
   }
   return e;
 }
@@ -40,6 +43,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [otherInstitution, setOtherInstitution] = useState('');
+  const [photo, setPhoto] = useState(null);
   const [otp, setOtp] = useState('');
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -49,6 +53,7 @@ export default function Auth() {
 
   const switchMode = m => {
     setMode(m);
+    setPhoto(null);
     setResetMode(false);
     setResetSent(false);
     setOtp('');
@@ -81,7 +86,7 @@ export default function Auth() {
       }
     }
     if (!resetMode) {
-      const e = validate(mode, v, otherInstitution); setErrs(e);
+      const e = validate(mode, v, otherInstitution, photo); setErrs(e);
       if (Object.keys(e).length) return;
     } else {
       setErrs({});
@@ -109,6 +114,7 @@ export default function Auth() {
         phone: v.phone.replace(/[\s-]/g, ''),
         state: v.state,
         college: (v.college === '__other__' ? otherInstitution : v.college).trim(),
+        photo,
       });
         toast.success('Account created!');
         navigate(from, { replace: true });
@@ -216,6 +222,8 @@ export default function Auth() {
               {errs[k] && <span id={`e-${k}`} className="err" role="alert">{errs[k]}</span>}
             </div>
           ))}
+          {mode === 'signup' && <ImageUpload id="f-photo" label="Your photo" hint="Use a clear photo of your face. The organisers use it to recognise you at check-in."
+            prepare={shrinkPhoto} onChange={f => { setPhoto(f); setErrs(e => ({ ...e, photo: '' })); }} error={errs.photo} />}
           </>
           )}
           {!resetMode && mode === 'login' && (

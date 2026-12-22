@@ -23,7 +23,7 @@ class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-const ASSET_KEYS = ['imageUrl', 'photoUrl', 'logoUrl', 'qrImageUrl', 'heroImageUrl', 'screenshotUrl', 'confirmationQrUrl', 'url'];
+const ASSET_KEYS = ['imageUrl', 'photoUrl', 'logoUrl', 'qrImageUrl', 'heroImageUrl', 'screenshotUrl', 'url'];
 const mapAssets = (v, fn) => Array.isArray(v) ? v.map(x => mapAssets(x, fn)) : v && typeof v === 'object'
   ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ASSET_KEYS.includes(k) && typeof x === 'string' ? fn(x) : mapAssets(x, fn)])) : v;
 
@@ -47,7 +47,6 @@ const iso = value => {
   const date = new Date(timestamp);
   return Number.isFinite(date.getTime()) ? date.toISOString() : '';
 };
-const nullableStr = v => v ? String(v) : null;
 const entityId = o => o.id ?? o._id;
 
 const normPrizes = v => (Array.isArray(v) ? v : Object.entries(toObject(v)).map(([position, amount]) => ({ position, amount })))
@@ -71,7 +70,7 @@ const unwrapMess = v => toObject(v?.mess ?? v);
 const unwrapReg = v => toObject(v?.registration ?? v);
 const unwrapAdmins = v => Array.isArray(v?.admins) ? v.admins : toList(v);
 
-const normUser = u => { const o = toObject(u); return { ...o, id: o.id, name: str(o.name), email: str(o.email), phone: str(o.phone), college: str(o.college), state: str(o.state), role: o.role === 'admin' ? 'admin' : 'user' }; };
+const normUser = u => { const o = toObject(u); return { ...o, id: o.id, name: str(o.name), email: str(o.email), phone: str(o.phone), college: str(o.college), state: str(o.state), photoUrl: str(o.photoUrl), role: o.role === 'admin' ? 'admin' : 'user' }; };
 const normFest = f => { const o = toObject(f); return { ...o, name: str(o.name), tagline: str(o.tagline), startDate: iso(o.startDate), endDate: iso(o.endDate), venue: str(o.venue), aboutHtml: str(o.aboutHtml), heroImageUrl: str(o.heroImageUrl), ...normalizeContacts(o) }; };
 const normEvent = e => {
   const o = toObject(e), c = toObject(o.contact);
@@ -87,11 +86,13 @@ const normWorkshop = w => {
 const normMember = m => { const o = toObject(m); return { ...o, id: entityId(o), name: str(o.name), role: str(o.role), department: str(o.department), photoUrl: str(o.photoUrl), email: str(o.email), linkedinUrl: str(o.linkedinUrl), order: num(o.order, 9999) }; };
 const normSponsor = s => { const o = toObject(s); return { ...o, id: entityId(o), name: str(o.name), tier: str(o.tier), logoUrl: str(o.logoUrl), websiteUrl: str(o.websiteUrl) }; };
 const normMess = m => { const o = toObject(m); return { ...o, id: str(entityId(o)), name: str(o.name), description: str(o.description), price: num(o.price), imageUrl: str(o.imageUrl) }; };
+const normPlace = p => { const o = toObject(p); return { id: str(o.id), name: str(o.name), category: str(o.category), description: str(o.description),
+  lat: num(o.lat, NaN), lng: num(o.lng, NaN), aliases: Array.isArray(o.aliases) ? o.aliases.map(String) : [] }; };
 const normPayment = p => { const o = toObject(p); return { ...o, qrImageUrl: str(o.qrImageUrl), upiId: str(o.upiId), note: str(o.note) }; };
 const STATUSES = ['pending', 'approved', 'rejected'];
 const normReg = r => {
   const o = toObject(r), target = toObject(o.target);
-  return { ...o, id: o.id, kind: ['workshop', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || target.name || target.title), transactionId: str(o.transactionId),
+  return { ...o, id: o.id, kind: ['workshop', 'pronite', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || target.name || target.title), transactionId: str(o.transactionId),
     screenshotUrl: str(o.screenshotUrl), status: canonical(o.status, STATUSES, 'pending'), amount: num(o.amount), createdAt: iso(o.createdAt), teamName: str(o.teamName),
     participantName: str(o.participantName || o.user?.name), participantEmail: str(o.participantEmail || o.user?.email), participantPhone: str(o.participantPhone || o.user?.phone),
     college: str(o.college || o.user?.college), visitDays: num(o.visitDays), competitions: Array.isArray(o.competitions) ? o.competitions.map(String) : [], competitionNames: Array.isArray(o.competitionNames) ? o.competitionNames.map(String) : [], paymentMethod: str(o.paymentMethod), rejectionReason: str(o.rejectionReason), user: o.user ? normUser(o.user) : null };
@@ -100,7 +101,7 @@ const normMessReg = r => {
   const o = toObject(r), opt = toObject(o.messOption);
   const optionId = str(typeof o.messOption === 'object' ? opt.id : o.messOption);
   return { ...o, id: o.id, messOption: optionId, messName: str(opt.name || o.messName), transactionId: str(o.transactionId), screenshotUrl: str(o.screenshotUrl), status: canonical(o.status, STATUSES, 'pending'),
-    amount: num(o.amount), createdAt: iso(o.createdAt), confirmationQrUrl: nullableStr(o.confirmationQrUrl), user: o.user ? normUser(o.user) : null };
+    amount: num(o.amount), createdAt: iso(o.createdAt), user: o.user ? normUser(o.user) : null };
 };
 const normAdmins = v => unwrapAdmins(v).map(a => typeof a === 'string' ? a : a?.email).filter(Boolean).map(String);
 const normAmbassador = a => {
@@ -110,14 +111,16 @@ const normAmbassador = a => {
     motivation: str(o.motivation), reach: str(o.reach), status: canonical(o.status, ['pending', 'approved', 'rejected'], 'pending'), createdAt: iso(o.createdAt) };
 };
 
+const toForm = fields => { const f = new FormData(); Object.entries(fields).forEach(([k, v]) => f.append(k, v)); return f; };
 const mapList = fn => v => toList(v).map(fn);
 const byOrder = (a, b) => a.order - b.order;
 
 const api = {
-  signup: b => http.post('/api/auth/signup', b).then(v => normUser(unwrapUser(v))),
+  signup: b => http.post('/api/auth/signup', toForm(b)).then(v => normUser(unwrapUser(v))),
   login:  b => http.post('/api/auth/login', b).then(v => normUser(unwrapUser(v))),
   logout: () => http.post('/api/auth/logout'),
   me:     () => http.get('/api/auth/me').then(v => normUser(unwrapUser(v))),
+  setPhoto: photo => http.put('/api/auth/photo', toForm({ photo })).then(v => str(v?.photoUrl)),
   forgotPassword: email => http.post('/api/auth/forgot-password', { email }),
   resetPassword: b => http.post('/api/auth/reset-password', b),
 
@@ -125,20 +128,21 @@ const api = {
   getEvents:      () => http.get('/api/events').then(mapList(normEvent)),
   getEvent:       id => http.get(`/api/events/${id}`).then(normEvent),
   getWorkshops:   () => http.get('/api/workshops').then(mapList(normWorkshop)),
+  getPronites:    () => http.get('/api/pronites').then(mapList(normWorkshop)),
   getTeam:        () => http.get('/api/team').then(v => mapList(normMember)(v).sort(byOrder)),
   getGallery: () => http.get('/api/gallery').then(toList),
   getPageSections: () => http.get('/api/page-sections'),
   getMerchandise: () => http.get('/api/merchandise'),
   getSponsors:    () => http.get('/api/sponsors').then(mapList(normSponsor)),
   getMessOptions: () => http.get('/api/messoptions').then(mapList(normMess)),
+  getPlaces:      () => http.get('/api/places').then(v => toList(v?.places).map(normPlace)),
   getPaymentInfo: () => http.get('/api/payment-info').then(v => normPayment(unwrapPayment(v))).catch(e => { if (e.status === 404) return null; throw e; }),
   getNotices:     () => http.get('/api/notices').then(v => toList(v?.notices).map(n => ({
     id: str(n.id), title: str(n.title), message: str(n.message), link: str(n.link),
     priority: num(n.priority), createdAt: str(n.createdAt),
   }))),
-  myQrs:          () => http.get('/api/auth/qrs/me').then(v => toList(v?.qrs).map(q => ({
-    id: str(q.id), kind: str(q.kind), label: str(q.label), qrUrl: str(q.qrUrl),
-  }))),
+  myCheckIns:     () => http.get('/api/auth/check-ins/me').then(v => ({ items: toList(v), today: v?.today || null })),
+  checkIn:        code => http.post('/api/auth/check-ins', { code }),
 
   createRegistration: form => http.post('/api/registrations', form).then(v => normReg(unwrapReg(v))),
   myRegistrations:    ()   => http.get('/api/registrations/me').then(mapList(normReg)),
@@ -169,6 +173,11 @@ const api = {
       create: b       => http.post('/api/admin/events', b).then(v => normEvent(unwrapEvent(v))),
       update: (id, b) => http.put(`/api/admin/events/${id}`, b).then(v => normEvent(unwrapEvent(v))),
       remove: id      => http.delete(`/api/admin/events/${id}`),
+    },
+    pronites: {
+      create: b       => http.post('/api/admin/pronites', b).then(normWorkshop),
+      update: (id, b) => http.put(`/api/admin/pronites/${id}`, b).then(normWorkshop),
+      remove: id      => http.delete(`/api/admin/pronites/${id}`),
     },
     workshops: {
       create: b       => http.post('/api/admin/workshops', b).then(v => normWorkshop(unwrapWorkshop(v))),
@@ -215,21 +224,24 @@ const api = {
     decide:    (id, action, reason) => http.post(`/api/admin/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
 
     messRegistrations: params => http.get('/api/admin/mess/registrations', { params }).then(mapList(normMessReg)),
+    assignMess: (participantEmail, messOption) => http.post('/api/admin/mess/registrations', { participantEmail, messOption }),
+    participants: () => http.get('/api/admin/participants').then(v => toList(v?.participants)),
     decideMess: (id, action, reason) => http.post(`/api/admin/mess/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
 
-    verifyRegistration: id => http.get(`/api/admin/registrations/${encodeURIComponent(id.trim().replace(/^#/, ''))}/verify`),
+    checkInStation: params => http.get('/api/admin/check-in-station', { params }),
+    verify:      code => http.get(`/api/admin/verify/${encodeURIComponent(code.trim())}`),
+    checkIn:     (registrationId, meal) => http.post('/api/admin/check-ins', { registrationId, meal }),
+    undoCheckIn: id => http.delete(`/api/admin/check-ins/${id}`),
 
     admins:      ()      => http.get('/api/admin/admins').then(normAdmins),
     addAdmin:    email   => http.post('/api/admin/admins', { email }),
     removeAdmin: email   => http.delete(`/api/admin/admins/${encodeURIComponent(email)}`),
 
     exportCsvUrl: () => `${BASE}/api/admin/registrations/export.csv`,
-    qrs: {
-      list: () => http.get('/api/admin/qrs').then(v => toList(v?.qrs).map(q => ({
-        id: str(q.id), email: str(q.email), kind: str(q.kind), label: str(q.label), qrUrl: str(q.qrUrl),
-      }))),
-      create: body => http.post('/api/admin/qrs', body),
-      remove: id => http.delete(`/api/admin/qrs/${encodeURIComponent(id)}`),
+    places: {
+      create: b       => http.post('/api/admin/places', b),
+      update: (id, b) => http.put(`/api/admin/places/${id}`, b),
+      remove: id      => http.delete(`/api/admin/places/${id}`),
     },
     notices: {
       list: () => http.get('/api/admin/notices').then(v => toList(v?.notices).map(n => ({

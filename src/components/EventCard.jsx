@@ -29,7 +29,7 @@ export default function EventCard({ event, index = 0 }) {
     </div>
     <div className="ticket-actions">
       <Link to={`/events/${id}`}>Explore</Link>
-      {registrationOpen && event.registrationUrl ? <a href={event.registrationUrl}>Register</a> : <button disabled>{registrationOpen ? "Link coming soon" : "Closed"}</button>}
+      {!registrationOpen ? <button disabled>Closed</button> : event.registrationUrl ? <a href={event.registrationUrl}>Register</a> : <Link to={`/events/${id}?register=${id}`}>Register</Link>}
     </div>
   </article>;
 }

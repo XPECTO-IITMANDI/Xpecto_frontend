@@ -13,6 +13,7 @@ const KINDS = [
   ["", "All"],
   ["event", "Events"],
   ["workshop", "Workshops"],
+  ["pronite", "Pronites"],
   ["accommodation", "Accommodation"],
 ];
 
@@ -73,10 +74,12 @@ export default function RegTable({ mess = false }) {
       Promise.all([
         api.getEvents(),
         api.getWorkshops(),
+        api.getPronites(),
         api.getMessOptions(),
-      ]).then(([events, workshops, messOptions]) => ({
+      ]).then(([events, workshops, pronites, messOptions]) => ({
         events,
         workshops,
+        pronites,
         messOptions,
       })),
     [],
@@ -101,7 +104,9 @@ export default function RegTable({ mess = false }) {
       ? targets.data?.events
       : f.kind === "workshop"
         ? targets.data?.workshops
-        : [];
+        : f.kind === "pronite"
+          ? targets.data?.pronites
+          : [];
 
   const rows = (data || []).filter(
     (r) =>
@@ -125,6 +130,7 @@ export default function RegTable({ mess = false }) {
       reload();
     } catch (x) {
       fail(x);
+      if (x.code === "CONFLICT") reload(); // another admin decided it first
     }
   };
 

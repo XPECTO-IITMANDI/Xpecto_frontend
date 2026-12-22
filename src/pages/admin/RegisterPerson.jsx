@@ -4,6 +4,7 @@ import api from '../../api';
 import useAsync from '../../hooks/useAsync';
 import ErrorState from '../../components/ErrorState';
 import { useAdminError } from './util';
+import AssignMess from './AssignMess';
 
 const empty = { participantName: '', participantEmail: '', participantPhone: '', college: '', visitDays: 1, competitions: [] };
 
@@ -71,6 +72,7 @@ export default function RegisterPerson() {
           {saved && <p role="status">Registered {saved.participantName} for {saved.competitions.length} competition(s).</p>}
         </form>
       )}
+      <AssignMess />
     </div>
   );
 }

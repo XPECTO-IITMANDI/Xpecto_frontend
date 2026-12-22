@@ -13,23 +13,19 @@ npm run build && npm run preview
 ## Environment variables
 | Var | Meaning |
 |---|---|
-| `VITE_USE_MOCK` | Set to `true` only for local mock data. Defaults to live API mode. |
-| `VITE_API_URL` | Backend base URL, e.g. `http://127.0.0.1:3000`. Routes live under `/api`. |
+| `VITE_API_URL` | Backend base URL in production. Routes live under `/api`. Leave it **empty** in development: the dev server forwards `/api` and `/uploads` to the backend, so the login cookie works. |
+| `VITE_PROXY_TARGET` | Where the dev server forwards to. Defaults to `http://localhost:3000`. |
 
 Restart `npm run dev` after editing `.env`.
 
-## Optional mock mode
-- Log in with **any** email/password. `b25347@students.iitmandi.ac.in` becomes admin and shows the Admin link.
-- Transaction ID `DUPLICATE123` always returns 409 `DUPLICATE_TRANSACTION`. Registering twice for the same event returns `ALREADY_REGISTERED`.
-- Data resets on reload (login persists via localStorage).
-
 ## Connecting a MongoDB-backed API
-1. Set `VITE_USE_MOCK=false` and `VITE_API_URL=<backend URL>`.
+1. In production, set `VITE_API_URL=<backend URL>` before building.
 2. Backend must allow CORS for the frontend origin **with credentials** and use an httpOnly session cookie (`SameSite=None; Secure` if the origins are on different sites).
 3. All network code is in `src/api.js`; nothing else calls axios/fetch.
 4. Uploaded image URLs may be relative (`/static/uploads/a.jpg`); `api.js` prefixes them with `VITE_API_URL` on read and strips on write.
 5. Open point: the contract says both `/api/paymentinfo` and `/api/payment-info`. The frontend uses `/api/payment-info` (one line in `api.js`).
-6. `teamMembers` is sent as a JSON string of `[{ "name": "..." }]`. Agree on this shape with the backend.
+6. `POST /api/auth/signup` and `PUT /api/auth/photo` are multipart forms that carry the person's `photo` image. Users and `GET /api/admin/participants` return it as `photoUrl`.
+7. `teamMembers` is sent as a JSON string of `[{ "name": "..." }]`. Agree on this shape with the backend.
 
 The API should expose `GET /api/events`, `/api/workshops`, `/api/team`, `/api/sponsors`, and `/api/messoptions`, plus the matching admin create/update/delete endpoints already used by `src/api.js`. MongoDB documents may use either `id` or `_id`; the frontend normalizes both.
 
@@ -41,37 +37,23 @@ Campus Ambassador endpoints:
 - `PATCH /api/admin/campus-ambassadors/:id` accepts `{ "status": "approved" | "rejected" }`.
 - MongoDB documents should include `status`, `createdAt`, and timestamps, and should be protected by admin authorization on the admin endpoints.
 
-## Optional Express mock server
-```bash
-npm run mock-server      # http://127.0.0.1:3000, in-memory, implements the full contract
-```
-Set `VITE_USE_MOCK=false`, `VITE_API_URL=http://127.0.0.1:3000`. Dev only; CORS is limited to `http://localhost:5173`.
-
 ## Replacing assets
-- **Intro + site background image:** replace `src/assets/hands.jpg` (landscape, ~1080x732 or larger, human hand on the left, robot hand on the right, fingertips meeting at the horizontal centre, about 41% from the top). The intro splits this one photo into two halves that slide together; the same file is the dimmed site-wide background (`.site-bg` in `animations.css`).
-- **Team photos:** upload via Admin > Team (stored by the server), or set `photoUrl` in `src/mock/team.json` (use files in `public/`, e.g. `/team/asha.jpg`).
-- **Hero / event / sponsor images:** Admin tabs, or the matching `src/mock/*.json` in mock mode.
+- **Team photos, event and sponsor images:** upload them in the Admin tabs (stored by the server).
 
-## Redesign layer
-`src/styles/redesign.css` (loaded last) holds the immersive look: floating HUD header (`Navbar.jsx`), side dock (`SideDock.jsx`, screens >= 1400px), framed panels, section titles and the layered cinematic background (`ParallaxBackground.jsx`).
+## Look and layout
+- **Background:** `components/GalaxyBackground.jsx`, a star shader behind every page (by React Bits, see `public/react-bits-license.txt`).
+- **Header and footer:** `components/GlitchNav.jsx` and `components/FestivalFooter.jsx`.
+- **Home page flight:** the three.js scenes in `src/galaxy/`. Model credits are in `public/*-credits.txt`; keep them.
+- **Styles:** `src/main.jsx` loads the shared stylesheets in order, so later files override earlier ones.
 
 ## Page composition
 Hero, stats, About text, sponsor names, contact and team portraits sit directly on the scene; important items (events, workshops, highlights, auth, sponsor titles) use the gold frame (`src/assets/frame.webp`, cut from the supplied reference) for events/auth; workshops, sponsors and highlights are open, box-free layouts. Plain boxed panels remain only in the admin area.
 
 ## Structure
-`src/api.js` (only network layer) · `context/AuthContext.jsx` · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `hooks/` · `mock/` · `styles/` · `mock-server/`.
+`src/api.js` (only network layer) · `context/AuthContext.jsx` · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `galaxy/` (3D home page) · `hooks/` · `lib/` · `styles/`.
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
-- Intro (hands meet, light burst, "XPECTO'YY" pop; the year comes from `Fest.startDate`) plays once per session (`sessionStorage` key `xpecto_intro_seen`); Skip button included.
-- Performance: ambient canvas is capped at 30fps and pauses in hidden tabs, fewer particles on phones, vendor code split into `react` / `motion` chunks, routes and images lazy-loaded.
-- Depth effects: `ParallaxBackground` (photo / grid / glow orbs at different scroll speeds, one rAF-throttled listener, transforms only), scroll-in reveal with stagger (`RevealObserver`), animated counters (`CountUp`), route-change sweep line. Speeds are the `0.1`, `0.16`, `0.4` factors in `ParallaxBackground.jsx`.
-- Cards tilt toward the mouse with a moving glare (`components/TiltObserver.jsx`, one delegated listener; mouse only, off for touch and reduced motion). Add `tilt-card` to any element to opt in; tune strength via `MAX` in that file.
-- Animations respect `prefers-reduced-motion`. Routes and images are lazy-loaded.
-
-## 3D background + intro (Neura)
-The old photo/parallax/ember background and hand intro were replaced by `src/components/NeuraScene.jsx` (three.js 0.128, one persistent canvas behind every page).
-- Run `npm install` (adds `three@0.128.0`).
-- Model data lives in `public/galaxy.bin` (50,000 star points, float32 xyz + uint8 rgb, raw-deflated; loaded at runtime). Intro: white-out inside a star, then an exponential zoom-out to the whole galaxy.
-- Intro plays once per session (`xpecto_intro_seen`); clear sessionStorage to replay.
-- Model credit (CC BY 4.0): "Need some space?" by Loïc Norgeot — shown in the footer, keep it.
+- The intro (a ship flies past, then the festival title) is the `#dimension-intro` dialog in `index.html`, so it shows before the app loads; `src/galaxy/introFlight.js` draws the ship. It plays when the home page is opened directly and has a Skip button.
+- Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.
+- `public/galaxy.bin` is no longer used by the site. Model credit (CC BY 4.0): "Need some space?" by Loïc Norgeot; keep this line while the file is here.

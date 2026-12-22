@@ -10,10 +10,12 @@ export default function ImageUpload({ id = 'image-upload', label = 'Image', onCh
   const [preview, setPreview] = useState(null);
   const [localErr, setLocalErr] = useState('');
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  const pick = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const msg = validateImage(f);
-    if (msg) { setLocalErr(msg); setPreview(null); onChange(null); e.target.value = ''; return; }
+  const pick = async e => {
+    const input = e.target;
+    let f = input.files[0], msg = ''; if (!f) return;
+    if (prepare) try { f = await prepare(f); } catch (x) { msg = x.message; }
+    msg ||= validateImage(f);
+    if (msg) { setLocalErr(msg); setPreview(null); onChange(null); input.value = ''; return; }
     setLocalErr(''); setPreview(URL.createObjectURL(f)); onChange(f);
   };
   const msg = localErr || error;

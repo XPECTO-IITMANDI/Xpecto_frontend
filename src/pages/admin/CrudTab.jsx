@@ -22,7 +22,7 @@ export default function CrudTab({ title, load, resource, fields, blank, label, c
     if (uploads > 0) return;
     setBusy(true);
     try {
-      const { id, ...body } = form; const out = prepare(body);
+      const { id, ...body } = form; const out = prepare(body, data?.find(x => x.id === id));
       if (id !== undefined) await resource.update(id, out); else await resource.create(out);
       toast.success('Saved'); setForm(null); reload();
     } catch (x) { fail(x); } finally { setBusy(false); }

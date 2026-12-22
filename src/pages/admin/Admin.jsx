@@ -8,13 +8,16 @@ import RegTable from './RegTable';
 import RegisterPerson from './RegisterPerson';
 import AdminsTab from './AdminsTab';
 import VerifyTab from './VerifyTab';
+import StationTab from './StationTab';
 import AmbassadorsTab from './AmbassadorsTab';
-import QrsTab from './QrsTab';
+import ParticipantsTab from './ParticipantsTab';
+import PlacesTab from './PlacesTab';
 import { slugify } from './util';
 import { SPONSOR_TIER_ORDER, TEAM_ROLE_OPTIONS } from '../../utils';
 
 const T = (path, label, type = 'text', extra = {}) => ({ path, label, type, ...extra });
 
+const EXTERNAL_LINK = 'External registration link (leave empty to register on this site; external sign-ups cannot check in by QR)';
 const FEST = [T('name', 'Fest name', 'text', { required: true }), T('tagline', 'Tagline'), T('startDate', 'Start', 'datetime'), T('endDate', 'End', 'datetime'), T('venue', 'Venue'),
   T('aboutHtml', 'About content', 'rich'), T('heroImageUrl', 'Hero image', 'image', { hint: 'Recommended: 1600 x 760 px (landscape).' }), T('contactEmail', 'General enquiries email', 'email'), T('contactPhone', 'General enquiries phone'),
   T('sponsorship.email', 'Sponsorship email', 'email', { placeholder: 'sponsorship@example.org' }),
@@ -57,16 +60,16 @@ const NOTICE = [
   T('expiresAt', 'Expiry', 'datetime'),
 ];
 
-const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['qrs', 'QRs'], ['payment', 'Payment QR'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
+const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['pronites', 'Pronites'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['payment', 'Payment QR'], ['participants', 'Participants'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['places', 'Campus Map'], ['checkin', 'Check-in QR'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
 
 export default function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') || 'fest', id = params.get('id');
   const panel = {
     fest: <SingleForm title="Fest info" load={api.getFest} save={api.admin.updateFest} remove={api.admin.deleteFest} fields={FEST}
-      blank={{ name: '', tagline: '', startDate: '', endDate: '', venue: '', aboutHtml: '', heroImageUrl: '', contactEmail: '', contactPhone: '' }} />,
+      blank={{ name: '', tagline: '', startDate: '', endDate: '', venue: '', aboutHtml: '', heroImageUrl: '', contactEmail: '', contactPhone: '', accommodationOpen: false, messOpen: false, pronitesOpen: false }} />,
     sections: <CrudTab title="Page section" load={api.getPageSections} resource={api.admin.pageSections}
-      fields={[T('page', 'Page', 'select', { options: ['/', '/about', '/events', '/workshops', '/gallery', '/merchandise', '/accommodations', '/sponsors', '/team', '/campus-ambassador', '/auth', '/qrs', '/profile'], required: true }),
+      fields={[T('page', 'Page', 'select', { options: ['/', '/about', '/events', '/workshops', '/gallery', '/merchandise', '/pronites', '/mess', '/accommodations', '/sponsors', '/team', '/campus-ambassador', '/auth', '/qrs', '/map', '/profile'], required: true }),
         T('title', 'Heading', 'text', { required: true }), T('body', 'Content', 'rich'), T('order', 'Display order', 'number')]}
       blank={{ page: '/', title: '', body: '', order: 0 }} label={s => s.page + ' · ' + s.title} />,
     notices: <CrudTab
@@ -80,7 +83,11 @@ export default function Admin() {
     events: <CrudTab title="Event" load={api.getEvents} resource={api.admin.events} fields={EVENT} label={x => x.name} initialId={id} prepare={b => ({ ...b, slug: b.slug || slugify(b.name) })}
       blank={{ name: '', category: '', description: '', rules: '', imageUrl: '', startTime: '', endTime: '', venue: '', prizePool: 0, prizeBreakdown: [], registrationFee: 0, teamSize: { min: 1, max: 1 }, registrationOpen: true, contact: { name: '', phone: '' } }} />,
     workshops: <CrudTab title="Workshop" load={api.getWorkshops} resource={api.admin.workshops} fields={WORKSHOP} label={x => x.title} initialId={id}
-      blank={{ title: '', description: '', imageUrl: '', speaker: '', startTime: '', endTime: '', venue: '', fee: 0, seatsTotal: 0, seatsLeft: 0 }} />,
+      blank={{ title: '', description: '', imageUrl: '', speaker: '', startTime: '', endTime: '', venue: '', fee: 0, seatsTotal: 0, seatsLeft: 0 }}
+      prepare={keepSeats} />,
+    pronites: <CrudTab title="Pronite" load={api.getPronites} resource={api.admin.pronites} fields={PRONITE} label={x => x.title} initialId={id}
+      blank={{ title: '', speaker: '', description: '', imageUrl: '', startTime: '', endTime: '', venue: '', fee: 0, seatsTotal: 0, seatsLeft: 0 }}
+      prepare={keepSeats} />,
     team: <CrudTab title="Team member" load={api.getTeam} resource={api.admin.team} fields={TEAM} label={x => `${x.name} (${x.role})`} initialId={id}
       blank={{ name: '', role: 'Member', department: '', photoUrl: '', email: '', linkedinUrl: '', order: 1 }} />,
     gallery: <CrudTab title="Gallery photo" load={api.getGallery} resource={api.admin.gallery}
@@ -89,13 +96,14 @@ export default function Admin() {
     sponsors: <CrudTab title="Sponsor" load={api.getSponsors} resource={api.admin.sponsors} fields={SPONSOR} label={x => `${x.name} (${x.tier})`} initialId={id}
       blank={{ name: '', tier: 'Silver', logoUrl: '', websiteUrl: '' }} />,
     mess: <CrudTab title="Mess option" load={api.getMessOptions} resource={api.admin.messOptions} fields={MESS} label={x => x.name} blank={{ name: '', description: '', price: 0, imageUrl: '' }} />,
-    qrs: <QrsTab />,
     merchandise: <MerchandiseTab />,
     payment: <SingleForm title="Payment QR & UPI" load={api.getPaymentInfo} save={api.admin.updatePayment} remove={api.admin.deletePayment} fields={PAYMENT}
       blank={{ qrImageUrl: '', upiId: '', note: '' }} />,
+    participants: <ParticipantsTab />,
+    places: <PlacesTab />,
     register: <RegisterPerson />,
     ambassadors: <AmbassadorsTab />,
-    regs: <RegTable />, messregs: <RegTable mess />, verify: <VerifyTab />, admins: <AdminsTab />,
+    regs: <RegTable />, messregs: <RegTable mess />, checkin: <StationTab />, verify: <VerifyTab />, admins: <AdminsTab />,
   }[tab];
 
   return (

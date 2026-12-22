@@ -13,6 +13,9 @@ const Events = lazy(destinationModules['/events']);
 const EventDetail = lazy(() => import('./pages/EventDetail'));
 const Workshops = lazy(destinationModules['/workshops']);
 const Qrs = lazy(destinationModules['/qrs']);
+const CampusMapPage = lazy(destinationModules['/map']);
+const Pronites = lazy(destinationModules['/pronites']);
+const Mess = lazy(destinationModules['/mess']);
 const Accommodations = lazy(destinationModules['/accommodations']);
 const Auth = lazy(destinationModules['/auth']);
 const Sponsors = lazy(destinationModules['/sponsors']);
@@ -32,6 +35,9 @@ export default function AppRoutes({ location }) {
       <Route path="/events/:id" element={<EventDetail />} />
       <Route path="/workshops" element={<Workshops />} />
       <Route path="/qrs" element={<Qrs />} />
+      <Route path="/map" element={<CampusMapPage />} />
+      <Route path="/pronites" element={<Pronites />} />
+      <Route path="/mess" element={<Mess />} />
       <Route path="/accommodations" element={<Accommodations />} />
       <Route path="/preview/accommodations" element={<Navigate to="/accommodations" replace />} />
       <Route path="/accommodation" element={<Navigate to="/accommodations" replace />} />
