@@ -1,4 +1,3 @@
-import '../styles/workshop-orbit.css';
 import api from '../api';
 import useAsync from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
@@ -29,16 +28,16 @@ export default function SessionList({ kind, path, load, heading, unit, empty, op
 
   return <>
     {error ? <ErrorState message={error.message} onRetry={reload} /> : !data ? (
-      <div className="grid-cards" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 280 }} />)}</div>
+      <div className="card-grid" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 280 }} />)}</div>
     ) : sorted.length ? (
-      <section className="workshop-gallery" aria-labelledby="upcoming-sessions">
-        <h2 id="upcoming-sessions">{heading} <span>{sorted.length} {sorted.length === 1 ? unit : `${unit}s`}</span></h2>
-        <div className="workshop-grid">
+      <section aria-labelledby="upcoming-sessions">
+        <h2 id="upcoming-sessions" className="section-title">{heading} <span>{sorted.length} {sorted.length === 1 ? unit : `${unit}s`}</span></h2>
+        <div className="card-grid">
           {sorted.map(session => <WorkshopCard key={session.id} kind={kind} workshop={session} current={currentFor(session.id)}
             open={open} onRegister={() => register(session)} checking={!!user && mine.loading} />)}
         </div>
       </section>
-    ) : <p>{empty}</p>}
+    ) : <p className="panel empty-note">{empty}</p>}
     {flow.target && <PaymentModal kind={kind} target={flow.target} onClose={flow.close} onSuccess={() => { mine.reload(); reload(); }} />}
   </>;
 }

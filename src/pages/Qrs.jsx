@@ -3,7 +3,6 @@ import DestinationPage from '../components/DestinationPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import QrCamera from '../components/QrCamera';
-import Icon from '../galaxy/Icon';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../hooks/useAsync';
@@ -79,15 +78,14 @@ export default function Qrs() {
   }, [user, fromLink, checkIn, setParams]);
 
   return (
-    <DestinationPage world="qrs" compact>
+    <DestinationPage world="qrs">
       {loading ? <div className="skeleton" aria-label="Loading" style={{ height: 120 }} /> : !user ? (
-        <div className="qr-sign-in">
-          <Icon name="grid" size={28} />
+        <div className="panel empty-note">
           <p>{fromLink ? 'Sign in to finish checking in.' : 'Sign in to check in by scanning the QR at the desk.'}</p>
-          <Link className="btn-slash" to="/auth" state={{ from: fromLink ? `/qrs?${params}` : '/qrs' }}>Sign in</Link>
+          <Link className="btn" to="/auth" state={{ from: fromLink ? `/qrs?${params}` : '/qrs' }}>Sign in</Link>
         </div>
       ) : <>
-        <section className="qr-pass" aria-labelledby="scan-title">
+        <section className="panel qr-pass" aria-labelledby="scan-title">
           <div>
             <h2 id="scan-title">Scan to check in</h2>
             <p>Scan the printed QR at your event, stay or meal, then show your screen to the team. You can also use your phone's camera app.</p>
@@ -95,18 +93,18 @@ export default function Qrs() {
             {result && (result.at ? <Receipt result={result} name={user.name} />
               : <p className="desk-notice" data-bad="true" role="alert">{result.text}</p>)}
             {camera ? <QrCamera onClose={() => setCamera(false)} onCode={text => { setCamera(false); checkIn(readCode(text)); }} />
-              : <button type="button" className="btn-slash" disabled={busy} onClick={() => { setResult(null); setCamera(true); }}>Scan QR</button>}
+              : <button type="button" className="btn" disabled={busy} onClick={() => { setResult(null); setCamera(true); }}>Scan QR</button>}
           </div>
         </section>
 
-        <h2 className="sec-title">My registrations</h2>
+        <h2 className="section-title">My registrations</h2>
         {mine.error ? <ErrorState message={mine.error.message} onRetry={reload} />
           : !mine.data ? <div className="skeleton" style={{ height: 180 }} />
           : mine.data.items.length === 0 ? (
-            <div className="empty-note"><p>You haven't registered for anything yet.</p><Link to="/events" className="btn-slash">Browse events</Link></div>
+            <div className="panel empty-note"><p>You haven't registered for anything yet.</p><Link to="/events" className="btn">Browse events</Link></div>
           ) : <div className="qr-grid">
             {mine.data.items.map(item => (
-              <article className="qr-card" key={item.id}>
+              <article className="panel qr-card" key={item.id}>
                 <p className="qr-kind">{KIND_LABELS[item.kind] || item.kind}</p>
                 <h3>{item.name}</h3>
                 {item.teamName && <p className="muted">Team {item.teamName}. One scan from this account checks in the whole team.</p>}

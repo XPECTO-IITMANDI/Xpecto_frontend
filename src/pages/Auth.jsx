@@ -138,8 +138,8 @@ export default function Auth() {
   };
 
   return (
-    <DestinationPage world="account" title={resetMode ? 'Reset password' : mode === 'login' ? 'Sign in' : 'Join XPECTO'} compact>
-      <div className="fcard auth-fcard"><div className="fcard-in auth-in">
+    <DestinationPage world="account" title={resetMode ? 'Reset password' : mode === 'login' ? 'Sign in' : 'Join XPECTO'}>
+      <div className="panel auth-panel">
         <div className="auth-tabs" role="tablist" aria-label="Account">
           {Object.keys(MODES).map((m, i) => (
             <button key={m} disabled={busy} ref={el => { tabs.current[i] = el; }} role="tab" id={`tab-${m}`} aria-selected={mode === m} aria-controls="auth-panel" tabIndex={mode === m ? 0 : -1}
@@ -230,11 +230,11 @@ export default function Auth() {
             <button type="button" className="link-btn" disabled={busy} onClick={() => { setResetMode(true); setServer(''); setV(current => ({ ...current, password: '' })); }}>Forgot password?</button>
           )}
           {server && <p className="banner-err" role="alert">{server}</p>}
-          <button className="btn-slash" type="submit" disabled={busy}>
+          <button className="btn btn-big" type="submit" disabled={busy}>
             {busy ? 'Please wait…' : resetMode ? (resetSent ? 'Reset password' : 'Send reset code') : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
-      </div></div>
+      </div>
     </DestinationPage>
   );
 }

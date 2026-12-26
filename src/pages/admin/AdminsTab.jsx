@@ -24,16 +24,16 @@ export default function AdminsTab() {
   return (
     <div>
       <h2>Admin Accounts</h2>
-      <div className="manga-panel" style={{ marginBottom: '1.5rem', lineHeight: '1.6' }}>
-        <p style={{ margin: 0, fontWeight: 600 }}>🔒 Admin Provisioning Policy:</p>
-        <p style={{ margin: '0.25rem 0', color: 'var(--color-muted, #aaa)' }}>
+      <div className="panel">
+        <h3>🔒 Admin provisioning policy</h3>
+        <p className="muted">
           To protect the fest platform, new admin accounts with password credentials can <b>only be created from the backend terminal</b>:
         </p>
-        <code style={{ display: 'block', background: 'rgba(0,0,0,0.4)', padding: '0.6rem 0.8rem', borderRadius: '4px', margin: '0.5rem 0', color: '#00f0ff' }}>
+        <code className="code-block">
           cd backend<br />
           cargo run -- create-admin &lt;email&gt; &lt;password&gt; [name]
         </code>
-        <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-muted, #888)' }}>
+        <p className="muted">
           You can also configure <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in <code>backend/.env</code> for automatic provisioning.
         </p>
       </div>
@@ -45,12 +45,10 @@ export default function AdminsTab() {
       ) : (
         <ul className="reg-list">
           {data.map((a) => (
-            <li key={a} className="manga-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <li key={a} className="panel">
               <div>
                 <b>{a}</b>
-                <span style={{ marginLeft: '0.75rem', fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: 'rgba(0, 240, 255, 0.1)', color: '#00f0ff', borderRadius: '3px' }}>
-                  ADMIN
-                </span>
+                {' '}<span className="badge approved">Admin</span>
               </div>
               <button className="link-btn danger" onClick={() => remove(a)}>
                 Revoke Admin

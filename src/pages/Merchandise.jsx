@@ -4,20 +4,21 @@ import useAsync from '../hooks/useAsync';
 import { useAuth } from '../context/AuthContext';
 import DestinationPage from '../components/DestinationPage';
 import ErrorState from '../components/ErrorState';
-import '../styles/merchandise.css';
+import '../styles/cards.css';
 
 export default function Merchandise() {
   const { data, error, loading, reload } = useAsync(api.getMerchandise);
   const { isAdmin } = useAuth();
-  return <DestinationPage world="merchandise" compact>
-    {isAdmin && <Link to="/admin?tab=merchandise">Manage merchandise</Link>}
+  return <DestinationPage world="merchandise">
+    {isAdmin && <p><Link className="btn btn-blue btn-small" to="/admin?tab=merchandise">Manage merchandise</Link></p>}
     {error ? <ErrorState message={error.message} onRetry={reload} /> :
-      <div className="merch-catalog" aria-busy={loading}>
+      <div aria-busy={loading}>
         {loading ? <p role="status">Loading merchandise…</p> : Object.keys(data || {}).length === 0
-          ? <p>No merchandise has been published yet.</p>
-          : <div className="merch-pair">{Object.entries(data).map(([id, item]) => <article className="merch-card" key={id}>
-              {item.imageUrl && <div className="merch-photo"><img src={item.imageUrl} alt={item.name} /></div>}
-              <div className="merch-caption"><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}</div>
+          ? <p className="panel empty-note">No merchandise has been published yet.</p>
+          : <div className="card-grid">{Object.entries(data).map(([id, item]) => <article className="card" key={id}>
+              <div className="card-art" data-photo={!!item.imageUrl}><img src={item.imageUrl || '/village/merchandise.webp'} alt={item.imageUrl ? item.name : ''} loading="lazy" decoding="async" /></div>
+              <h3 className="card-name">{item.name}</h3>
+              {item.description && <div className="card-body"><p>{item.description}</p></div>}
             </article>)}</div>}
       </div>}
   </DestinationPage>;

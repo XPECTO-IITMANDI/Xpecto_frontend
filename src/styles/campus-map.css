@@ -1,42 +1,20 @@
 /* Campus map: participant page (/map) and the admin Places tab. */
-.campus-map { width:100%; height:min(62vh,560px); min-height:320px; border-radius:10px; border:1px solid color-mix(in srgb,var(--ink,#8fd3a8) 35%,#1c2633); background:#0e1422; z-index:0; }
+.campus-map { z-index:0; width:100%; height:min(62vh,560px); min-height:320px; border:3px solid var(--outline); border-radius:14px; background:#cfe8c0; font-family:var(--body); }
 .campus-map.picking { cursor:crosshair; }
-.campus-map .leaflet-popup-content { color:#14202b; font-size:.92rem; }
-.campus-map .leaflet-popup-content a { color:#0b63c4; }
-
-.map-pin { background:none; border:0; }
-.map-pin span { display:block; width:18px; height:18px; border-radius:50%; background:#d7dde6; border:3px solid #34404f; box-shadow:0 1px 4px #0008; }
-.map-pin b { position:absolute; left:22px; top:-1px; white-space:nowrap; font:600 .74rem/1.4 system-ui,sans-serif; color:#14202b; background:#ffffffde; padding:0 .35rem; border-radius:4px; pointer-events:none; }
+.campus-map .leaflet-popup-content { color:var(--text); font-size:.95rem; } .campus-map .leaflet-popup-content a { color:#1a4fbe; }
+.map-pin { border:0; background:none; }
+.map-pin span { display:block; width:18px; height:18px; border:3px solid var(--outline); border-radius:50%; background:#fff; box-shadow:0 2px 3px #0006; }
+.map-pin b { position:absolute; left:23px; top:-2px; padding:0 .4rem; border-radius:6px; background:#ffffffe6; color:var(--text); font:800 .78rem/1.5 var(--body); white-space:nowrap; pointer-events:none; }
 .campus-map.far .map-pin:not(.mine):not(.on):not(.draft) b { display:none; }
-.map-pin.mine span { background:#ffab78; border-color:#7a3412; width:22px; height:22px; margin:-2px; }
-.map-pin.on span { background:#5aa9ff; border-color:#0b3d78; }
-.map-pin.draft span { background:#ff5d8f; border-color:#6b0d2c; }
-
-.map-layout { display:grid; gap:1.25rem; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:start; }
-.map-admin { display:grid; gap:1.25rem; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:start; margin-bottom:1.5rem; }
-@media (max-width:860px) { .map-layout,.map-admin { grid-template-columns:1fr; } }
-.map-frame { position:sticky; top:1rem; display:grid; gap:.6rem; }
-@media (max-width:860px) { .map-frame { position:static; } }
-.map-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; }
-.map-legend { display:inline-flex; align-items:center; gap:.4rem; color:#c8cbd9; font-size:.9rem; }
-.map-legend i { width:14px; height:14px; border-radius:50%; background:#ffab78; border:2px solid #7a3412; }
-
-.map-side { display:grid; gap:1.4rem; min-width:0; }
-.map-side h2 { margin:0 0 .6rem; }
-.map-place h2 { margin:.1rem 0 .4rem; }
-.map-place h3 { margin:1rem 0 .4rem; font-size:1rem; }
-.map-place .btn-slash { display:inline-block; margin-top:.4rem; }
-
-.map-stops,.map-places { list-style:none; margin:0; padding:0; display:grid; gap:.5rem; }
-.map-stop { display:flex; justify-content:space-between; gap:.8rem; align-items:center; padding:.65rem .8rem; border:1px solid #ffffff1f; border-radius:8px; background:#ffffff08; }
-.map-stop > div:first-child { display:grid; gap:.1rem; min-width:0; }
-.map-stop small { color:#b9bfce; overflow-wrap:anywhere; }
-.map-stop-kind { margin:0; font-size:.75rem; text-transform:uppercase; letter-spacing:.12em; color:var(--ink,#8fd3a8); }
-.map-stop-actions { display:flex; gap:.7rem; flex-shrink:0; }
-
-.map-search { display:grid; gap:.3rem; margin-bottom:.6rem; }
-.map-search input { width:100%; }
-.map-place-btn { width:100%; display:flex; flex-wrap:wrap; gap:.2rem .6rem; align-items:baseline; text-align:left; padding:.55rem .75rem; border-radius:8px; border:1px solid #ffffff1f; background:#ffffff08; color:inherit; cursor:pointer; font:inherit; }
-.map-place-btn:hover,.map-place-btn.on { border-color:var(--ink,#8fd3a8); }
-.map-place-btn small { color:#b9bfce; }
-.map-place-btn small.mine { color:#ffab78; }
+.map-pin.mine span { width:22px; height:22px; margin:-2px; background:var(--gold); } .map-pin.on span { background:#3a86f2; } .map-pin.draft span { background:#ee4a42; }
+.map-layout,.map-admin { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem; } .map-admin .panel { margin:0; }
+.map-frame { position:sticky; top:calc(var(--nav-h) + 1rem); display:grid; gap:.7rem; }
+@media (max-width:860px) { .map-layout,.map-admin { grid-template-columns:1fr; } .map-frame { position:relative; top:0; } }
+.map-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; } .map-legend { display:inline-flex; align-items:center; gap:.4rem; } .map-legend i { width:16px; height:16px; border:3px solid var(--outline); border-radius:50%; background:var(--gold); }
+.map-side { display:grid; gap:1.1rem; min-width:0; } .map-side .panel { margin:0; min-width:0; } .map-side h2 { color:var(--blue-low); } .map-place h3 { margin:1rem 0 .4rem; }
+.map-stops,.map-places { display:grid; gap:.5rem; margin:0; padding:0; list-style:none; }
+.map-stop { --link:#1a4fbe; --quiet:#625b7d; display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.65rem .9rem; border:3px solid var(--paper-line); border-radius:13px; background:var(--field); color:var(--text); } .map-stop > div:first-child { display:grid; gap:.1rem; min-width:0; } .map-stop small { color:var(--quiet); overflow-wrap:anywhere; } .map-stop-kind { margin:0; color:var(--quiet); font-size:.92rem; }
+.map-stop-actions { display:flex; flex-shrink:0; flex-wrap:wrap; align-items:center; gap:.4rem .7rem; }
+.map-search { display:grid; gap:.3rem; margin-bottom:.7rem; }
+.map-places { max-height:26rem; overflow-y:auto; }
+.map-place-btn { display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .6rem; width:100%; min-height:44px; padding:.55rem .85rem; border:3px solid var(--paper-line); border-radius:13px; background:var(--field); color:inherit; font:inherit; text-align:left; } .map-place-btn:hover { background:#fff0c9; } .map-place-btn.on { border-color:var(--blue); background:#dceaff; } .map-place-btn small { color:var(--quiet); } .map-place-btn small.mine { color:#8a4b00; }

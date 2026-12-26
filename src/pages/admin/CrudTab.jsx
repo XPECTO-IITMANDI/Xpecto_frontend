@@ -35,17 +35,17 @@ export default function CrudTab({ title, load, resource, fields, blank, label, c
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
   return (
     <div>
-      <div className="row"><h2>{title}</h2>{canCreate && !form && <button className="btn-slash" onClick={() => setForm(structuredClone(blank))}>+ Add new</button>}</div>
+      <div className="row"><h2>{title}</h2>{canCreate && !form && <button className="btn" onClick={() => setForm(structuredClone(blank))}>+ Add new</button>}</div>
       {form && (
-        <form className="manga-panel" onSubmit={save}>
+        <form className="panel" onSubmit={save}>
           <h3>{form.id !== undefined ? 'Edit' : 'New'} {title}</h3>
           <Fields fields={fields} value={form} set={(p, v) => setForm(f => setPath(f, p, v))} onBusy={active => setUploads(n => n + (active ? 1 : -1))} />
-          <div className="row"><button type="button" className="link-btn" disabled={busy || uploads > 0} onClick={() => setForm(null)}>Cancel</button><button className="btn-slash" disabled={busy || uploads > 0}>{busy ? 'Saving…' : uploads > 0 ? 'Uploading…' : 'Save'}</button></div>
+          <div className="row"><button type="button" className="link-btn" disabled={busy || uploads > 0} onClick={() => setForm(null)}>Cancel</button><button className="btn" disabled={busy || uploads > 0}>{busy ? 'Saving…' : uploads > 0 ? 'Uploading…' : 'Save'}</button></div>
         </form>
       )}
       {!data ? <div className="skeleton" style={{ height: 100 }} /> : data.length === 0 ? <p>Nothing here yet.</p> : (
         <ul className="reg-list">{data.map(it => (
-          <li key={it.id} className="manga-panel"><b>{label(it)}</b>
+          <li key={it.id} className="panel"><b>{label(it)}</b>
             <span><button className="link-btn" onClick={() => setForm(structuredClone(it))}>Edit</button>{canDelete && <button className="link-btn danger" onClick={() => del(it)}>Delete</button>}</span></li>
         ))}</ul>
       )}

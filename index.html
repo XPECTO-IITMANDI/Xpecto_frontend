@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#07060f" />
+  <meta name="theme-color" content="#14508f" />
   <meta name="description" content="XPECTO, the annual techno-management fest of IIT Mandi. Explore events, workshops, competitions and campus activities." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>XPECTO | Techfest of IIT Mandi</title>
@@ -37,180 +37,91 @@
       const cover = document.createElement('link');
       cover.rel = 'preload';
       cover.as = 'image';
-      cover.href = '/festival-core-preview.webp';
+      cover.href = '/village/poster.webp';
       cover.fetchPriority = 'high';
       document.head.append(cover);
     }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@400;500;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
   <style>
-    #dimension-intro:not([open]) { display:none; }
-    #dimension-intro[open] {
-      position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box;
-      margin:0; padding:0; border:0; overflow:hidden; isolation:isolate; background:#060811; color:#fff;
+    #loading-screen:not([open]) { display:none; }
+    #loading-screen[open] {
+      position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0; border:0;
+      overflow:hidden; display:grid; grid-template-rows:1fr auto; justify-items:center; color:#fff; text-align:center;
+      background:linear-gradient(#1b4bb000 45%,#12307cd9), url('/village/poster.webp') center/cover #2a9fd6;
+      font:800 1.05rem/1.4 'Nunito',system-ui,sans-serif;
     }
-    #dimension-intro::backdrop { background:transparent; }
-    html:has(#dimension-intro[open]) { overflow:hidden; }
-    .intro-space,.intro-brand { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-    .intro-space { background:#090b15 url('/intro-orbit.jpg') center/cover no-repeat; }
-    .intro-space::before {
-      content:''; position:absolute; left:50%; top:48%; width:min(33vw,34vh); aspect-ratio:1; border-radius:50%;
-      transform:translate(-50%,-50%); background:radial-gradient(circle at 32% 28%,#15112215,#080811af 60%,#07050bd9 79%),url('/galaxy-cover.jpg') 68% center/210%;
-      box-shadow:inset 2px 2px 6px #dfcfff77,-3px -1px 22px #aa90ce44,0 14px 46px #05040f;
+    #loading-screen::backdrop { background:#2a9fd6; }
+    html:has(#loading-screen[open]) { overflow:hidden; }
+    #loading-title {
+      margin:clamp(2rem,11vh,6rem) 1rem 0; font:400 clamp(3.6rem,15vw,9.5rem)/1 'Lilita One','Arial Black',system-ui,sans-serif; letter-spacing:.01em;
+      color:#ffd23e; -webkit-text-stroke:.13em #1a2147; paint-order:stroke fill; filter:drop-shadow(0 .06em 0 #1a2147);
     }
-    .intro-craft {
-      position:absolute; left:50%; top:48%; width:min(36vw,43vh); aspect-ratio:1.55;
-      pointer-events:none; transform:translate(-170%,-90%) scale(.2);
+    .loading-foot { width:min(34rem,100% - 2.5rem); margin-bottom:max(2.2rem,env(safe-area-inset-bottom)); }
+    .loading-foot p { margin:0 0 .8rem; text-shadow:0 2px 0 #1a2147; }
+    .loading-bar { height:30px; padding:4px; box-sizing:border-box; border:3px solid #1a2147; border-radius:12px; background:#0f2768; }
+    .loading-bar i {
+      display:block; height:100%; width:6%; border-radius:6px; background:linear-gradient(#b8f067 0 45%,#63c62a 55%);
+      transition:width 2.4s cubic-bezier(.15,.6,.35,1);
     }
-    .intro-flight,.intro-saucer { filter:grayscale(1); position:absolute; inset:0; width:100%; height:100%; }
-    .intro-saucer { background:url('/intro-ufo-silver.png') center/contain no-repeat; }
-    .intro-flight[data-ready] + .intro-saucer { visibility:hidden; }
-    .intro-brand {
-      display:grid; place-items:center; text-align:center; opacity:0; background:
-        radial-gradient(ellipse at 0% 53%,#372d51 0,transparent 37%),
-        radial-gradient(ellipse at 100% 53%,#382c4b 0,transparent 37%),#080810;
-    }
-    .intro-brand::before,.intro-brand::after {
-      content:''; position:absolute; width:clamp(12rem,43vw,46rem); aspect-ratio:1; top:50%; left:0;
-      transform:translate(-65%,-50%) rotate(-16deg); border-radius:50%;
-      background:radial-gradient(circle at 21% 39%,#0a0910b0 22%,#16101d80 65%,#ab8fc533 94%),url('/galaxy-cover.jpg') 70% 50%/235%;
-      box-shadow:2px 0 2px #c7acdb88,4px 0 32px #9d6cb54d;
-    }
-    .intro-brand::after { left:auto; right:0; transform:translate(65%,-50%) scaleX(-1) rotate(-16deg); }
-    .dimension-heading { position:relative; z-index:1; max-width:96vw; }
-    .dimension-heading p { margin:0; color:#d2c9db; font:400 clamp(.94rem,1.7vw,1.4rem)/1.4 system-ui,sans-serif; }
-    .dimension-heading .intro-institute { font:600 clamp(.75rem,1.1vw,1rem)/1.3 system-ui,sans-serif; letter-spacing:.46em; text-indent:.46em; color:#c5b5d2; }
-    #dimension-intro #intro-festival-title { margin:.22em 0 .26em; color:#fffaf3; font:900 clamp(2.2rem,8.15vw,9.5rem)/.99 'Orbitron','Arial Black',system-ui,sans-serif; letter-spacing:-.055em; text-shadow:0 3px 22px #040308; white-space:nowrap; }
-    #dimension-intro .intro-skip { position:absolute; height:44px; z-index:3; top:auto; right:max(1.1rem,env(safe-area-inset-right)); bottom:max(1.15rem,env(safe-area-inset-bottom));
-      padding:.55rem 1.2rem; color:#fff4e7; border:1px solid #b5a6bd80; border-radius:4px; font:500 .85rem/1.2 system-ui,sans-serif; background:#10121cce; cursor:pointer; }
-    .intro-skip:focus-visible { outline:2px solid #e3c7aa; outline-offset:3px; }
-    #dimension-intro[data-animate] .intro-space { animation:intro-drift var(--flyby-time) ease-in-out both; }
-    #dimension-intro[data-title] .intro-brand { opacity:1; }
-    #dimension-intro[data-animate] .intro-brand { transition:opacity .55s ease-out; }
-    #dimension-intro[data-animate][data-title] .dimension-heading { animation:brand-settle .72s cubic-bezier(.2,.72,.25,1) both; }
-    #dimension-intro[open][data-animate][data-leaving] { animation:brand-handoff var(--handoff-time) ease-in both; }
-    @keyframes intro-drift { to { transform:scale(1.07); } }
-    @media (prefers-reduced-motion:no-preference) {
-      #dimension-intro[data-animate][data-title] #intro-festival-title {
-        position:relative;
-        animation:intro-type-glitch 1.65s steps(1,end) .12s both;
-      }
-      .intro-tear { position:absolute; inset:0; pointer-events:none; opacity:0; }
-      .intro-tear.cyan { color:#54faff; --split:-.115em; }
-      .intro-tear.pink { color:#ff57ca; --split:.13em; }
-      [data-animate][data-title] .intro-tear { animation:intro-slice 1.45s steps(1,end) .17s both; }
-      [data-animate][data-title] .intro-tear.pink { animation-direction:reverse; animation-delay:.24s; }
-      @keyframes intro-slice {
-        0%,100% { opacity:0; }
-        7%,48% { opacity:1; clip-path:inset(13% 0 59%); transform:translateX(var(--split)) skewX(-9deg); }
-        23%,69% { opacity:1; clip-path:inset(57% 0 20%); transform:translateX(calc(-1 * var(--split))) skewX(6deg); }
-        39%,83% { opacity:.95; clip-path:inset(36% 0 49%); transform:translateX(calc(1.45 * var(--split))); }
-      }
-      @keyframes intro-type-glitch {
-        0%,100% { transform:none; }
-        14%,52% { transform:skewX(-4deg); text-shadow:-.045em 0 #42ecff,.05em 0 #ea54cc; }
-        34%,76% { transform:skewX(2deg); text-shadow:.028em 0 #42ecff,-.034em 0 #ea54cc; }
-        90% { transform:none; text-shadow:-.012em 0 #68edff,.012em 0 #cf80ed; }
-      }
-    }
-    @media (prefers-reduced-motion:reduce) { .intro-tear { display:none; } }
-    @keyframes brand-settle { from { opacity:0; transform:translateY(.45rem) scale(.97); } to { opacity:1; transform:none; } }
-    @keyframes brand-handoff { to { opacity:0; transform:scale(1.035); } }
+    .loading-skip { min-height:44px; margin-top:.7rem; padding:.4rem 1.2rem; border:0; background:none; color:#fff; font:inherit; text-decoration:underline; text-underline-offset:.25em; cursor:pointer; }
+    .loading-skip:focus-visible { outline:3px solid #ffd23e; border-radius:8px; }
+    #loading-screen[data-animate] #loading-title { animation:title-drop .6s cubic-bezier(.2,1.5,.4,1) both; }
+    #loading-screen[data-animate][data-leaving] { opacity:0; transition:opacity .35s; }
+    #loading-screen:not([data-animate]) .loading-bar i { transition:none; }
+    @keyframes title-drop { from { transform:translateY(-60%) scale(.8); opacity:0; } }
   </style>
 </head>
 <body>
-  <dialog id="dimension-intro" aria-labelledby="intro-festival-title">
-    <div class="intro-space" aria-hidden="true"></div>
-    <div class="intro-craft" aria-hidden="true"><canvas class="intro-flight"></canvas><div class="intro-saucer"></div></div>
-    <div class="intro-brand">
-      <div class="dimension-heading"><p class="intro-institute">IIT MANDI</p><h1 id="intro-festival-title">XPECTO<span aria-hidden="true" class="intro-tear cyan">XPECTO</span><span aria-hidden="true" class="intro-tear pink">XPECTO</span></h1><p id="intro-tagline"></p></div>
+  <dialog id="loading-screen" aria-labelledby="loading-title">
+    <h1 id="loading-title">XPECTO</h1>
+    <div class="loading-foot">
+      <p id="loading-tip">Tap a building to visit it. Drag to look around.</p>
+      <div class="loading-bar" aria-hidden="true"><i></i></div>
+      <button class="loading-skip" type="button" autofocus>Skip</button>
     </div>
-    <button class="intro-skip" type="button" autofocus>Skip intro</button>
   </dialog>
   <script>
+    // Shown when the home page is opened directly, until the village is ready (VillageStage.jsx says when).
     (() => {
       if (location.pathname !== '/' || location.hash) return;
-
-      // The router reads this on its first render, while the introduction is still on top.
-      history.replaceState(history.state, '', '/' + location.search + '#flight');
-      document.documentElement.classList.add('bd-deep-link');
-
-      const intro = document.getElementById('dimension-intro');
-      if (!intro.showModal) return;
-
+      const screen = document.getElementById('loading-screen');
+      if (!screen.showModal) return;
+      const SHORTEST = 1300, LONGEST = 5000;
       const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const tips = [
+        'Tap a building to visit it. Drag to look around.',
+        'Check in at your event by scanning the QR at the desk.',
+        'The Lookout has a campus map with your venues on it.',
+        'Add a clear profile photo. The organisers use it to recognise you.',
+      ];
+      document.getElementById('loading-tip').textContent = tips[Math.floor(Math.random() * tips.length)];
+      screen.toggleAttribute('data-animate', animate);
+      screen.showModal();
+      const bar = screen.querySelector('.loading-bar i'), opened = performance.now();
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '88%'; }));
 
-      const flyby = animate ? 4800 : 0;
-      const titleHold = animate ? 2450 : 1400;
-      const handoff = animate ? 650 : 0;
-      intro.style.setProperty('--flyby-time', flyby + 'ms');
-      intro.style.setProperty('--handoff-time', handoff + 'ms');
-      intro.dataset.startedAt = String(performance.now());
-      intro.dataset.durationMs = String(flyby);
-      intro.toggleAttribute('data-animate', animate);
-      intro.toggleAttribute('data-title', !animate);
-      intro.showModal();
-
-      // One projected orbit moves both the immediate sprite and the loaded 3D model.
-      let flightAnimation;
-      if (animate) {
-        const smooth = value => {
-          const t = Math.max(0, Math.min(1, value));
-          return t * t * (3 - 2 * t);
-        };
-        const path = Array.from({ length:111 }, (_, index) => {
-          const t = index / 110;
-          const angle = -2.65 + t * 2 * Math.PI * 1.23;
-          const side = Math.cos(angle), depth = Math.sin(angle);
-          const incoming = 1 - smooth(t / .16), outgoing = smooth((t - .82) / .18);
-          const x = 34 * side - 32 * incoming + 53 * outgoing;
-          const y = 20 * depth - 6 * side - 7 * incoming - 6 * outgoing;
-          const scale = (.73 + .31 * depth) * (1 - .66 * incoming + .72 * outgoing);
-          const bank = -14 * side + 5 * depth - 10 * outgoing;
-          return { transform:`translate(-50%,-50%) translate(${x}vw,${y}vh) rotate(${bank}deg) scale(${scale})` };
-        });
-        flightAnimation = intro.querySelector('.intro-craft').animate(path, {duration:flyby, fill:'both'});
-      }
-      const controls = new AbortController();
-      const options = { signal: controls.signal };
-      const timers = [];
+      const controls = new AbortController(), options = { signal: controls.signal }, timers = [];
+      const close = () => { if (screen.open) screen.close(); };
       function finish() {
-        if (intro.open) intro.close();
-      }
-      function leaveForFlight() {
-        finish();
-        if (location.hash !== '#flight') return;
-        const target = document.querySelector('.bd-flight-loading button, .bd-flight .bd-canvas');
-        target?.focus({preventScroll:true});
-      }
-      intro.addEventListener('close', () => {
-        flightAnimation?.cancel();
-        timers.forEach(clearTimeout);
-        controls.abort();
-      }, { once:true });
-      function skip() {
-        intro.dataset.skipped = 'true';
-        leaveForFlight();
-      }
-      intro.querySelector('.intro-skip').addEventListener('click', skip, options);
-      intro.addEventListener('cancel', event => { event.preventDefault(); skip(); }, options);
-      window.addEventListener('pagehide', finish, options);
-      window.addEventListener('popstate', finish, options);
-      window.addEventListener('hashchange', finish, options);
-      function showTitle() {
-        intro.setAttribute('data-title', '');
-        // Give the wordmark its full reading time even if scene setup delayed the flyby.
+        bar.style.transitionDuration = '.2s';
+        bar.style.width = '100%';
         timers.push(setTimeout(() => {
-          if (!animate) { leaveForFlight(); return; }
-          intro.setAttribute('data-leaving', '');
-          timers.push(setTimeout(leaveForFlight, handoff));
-        }, titleHold));
+          screen.setAttribute('data-leaving', '');
+          timers.push(setTimeout(close, animate ? 350 : 0));
+        }, animate ? 220 : 0));
       }
-      if (animate) timers.push(setTimeout(showTitle, flyby));
-      else showTitle();
+      screen.addEventListener('close', () => { timers.forEach(clearTimeout); controls.abort(); }, { once: true });
+      screen.addEventListener('cancel', close, options);
+      screen.querySelector('.loading-skip').addEventListener('click', close, options);
+      for (const type of ['pagehide', 'popstate', 'hashchange']) window.addEventListener(type, close, options);
+      window.addEventListener('village-settled', () => {
+        timers.push(setTimeout(finish, Math.max(0, (animate ? SHORTEST : 0) - (performance.now() - opened))));
+      }, { ...options, once: true });
+      timers.push(setTimeout(close, LONGEST));
     })();
   </script>
 

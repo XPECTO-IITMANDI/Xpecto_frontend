@@ -56,7 +56,7 @@ export default function RegisterPerson() {
       {events.error ? <ErrorState message={events.error.message} onRetry={events.reload} /> : !events.data ? (
         <div className="skeleton" style={{ height: 100 }} />
       ) : (
-        <form className="manga-panel" onSubmit={submit}>
+        <form className="panel" onSubmit={submit}>
           <div className="field"><label htmlFor="participant-name">Full name</label><input id="participant-name" required value={form.participantName} onChange={e => set('participantName', e.target.value)} /></div>
           <div className="field"><label htmlFor="participant-email">Email</label><input id="participant-email" type="email" required value={form.participantEmail} onChange={e => set('participantEmail', e.target.value)} /></div>
           <div className="field"><label htmlFor="participant-phone">Phone</label><input id="participant-phone" type="tel" value={form.participantPhone} onChange={e => set('participantPhone', e.target.value)} /></div>
@@ -68,7 +68,7 @@ export default function RegisterPerson() {
               <label key={item.id}><input type="checkbox" checked={selected.has(String(item.id))} onChange={() => toggleCompetition(item.id)} /> {item.name}</label>
             ))}
           </fieldset>
-          <button className="btn-slash" disabled={busy}>{busy ? 'Registering…' : 'Register participant'}</button>
+          <button className="btn" disabled={busy}>{busy ? 'Registering…' : 'Register participant'}</button>
           {saved && <p role="status">Registered {saved.participantName} for {saved.competitions.length} competition(s).</p>}
         </form>
       )}

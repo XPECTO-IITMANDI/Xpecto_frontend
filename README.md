@@ -41,19 +41,26 @@ Campus Ambassador endpoints:
 - **Team photos, event and sponsor images:** upload them in the Admin tabs (stored by the server).
 
 ## Look and layout
-- **Background:** `components/GalaxyBackground.jsx`, a star shader behind every page (by React Bits, see `public/react-bits-license.txt`).
-- **Header and footer:** `components/GlitchNav.jsx` and `components/FestivalFooter.jsx`.
-- **Home page flight:** the three.js scenes in `src/galaxy/`. Model credits are in `public/*-credits.txt`; keep them.
-- **Styles:** `src/main.jsx` loads the shared stylesheets in order, so later files override earlier ones.
+A cartoon base-builder style: the festival is an island village and every page is a building in it. All art is original; no Supercell logos, characters or fonts are used.
 
-## Page composition
-Hero, stats, About text, sponsor names, contact and team portraits sit directly on the scene; important items (events, workshops, highlights, auth, sponsor titles) use the gold frame (`src/assets/frame.webp`, cut from the supplied reference) for events/auth; workshops, sponsors and highlights are open, box-free layouts. Plain boxed panels remain only in the admin area.
+- **Village (home page):** `src/village/`. `destinations.js` lists the buildings (position, colour, page). `VillageHud.jsx` is the game-style frame around the 3D view: sign in, days to go, prizes and the main buttons. It stands in for the header until you scroll past the village.
+- **3D models:** `buildings.js` puts each building together with `kit.js` (shapes) and `props.js` (doors, torches, flags). `skins.js` paints the stone, wood and tile textures. `ground.js` is the island and the sea, `plants.js` the jungle, and `world.js` places everything. `stage.js` runs the camera, dragging and tapping, and lowers the resolution on slow machines.
+- **Header, tab bar and footer:** `components/SiteHeader.jsx` (the tab bar shows on phones) and `components/FestivalFooter.jsx`.
+- **Clouds between the village and a page:** `context/CloudContext.jsx`.
+- **Card pictures:** events and workshops without their own photo get a model chosen by words in their name and category. The words are in `village/cardArt.js` and the models in `village/trophies.js`.
+- **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/`, `poster.webp` (shown while the 3D view loads, or without WebGL), the blurred `backdrop.webp` behind every page and the `wood.webp` frames. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
+- **Fonts:** Lilita One for headings and buttons, Nunito for text (both SIL Open Font License, from Google Fonts).
+
+## Styles
+- `styles/tokens.css` holds the colours, fonts and outlined lettering. Start there to change the look.
+- `styles/theme.css` has the shared pieces: `.btn` (green by default, plus `.btn-gold`, `.btn-blue`, `.btn-red`), `.panel` (parchment in a wooden frame), `.chip`, `.field`, tables and dialogs.
+- `styles/layout.css` has the header, page banner, footer and clouds; the other files belong to one page or component each.
+- `prerender.mjs` copies `tokens.css`, `layout.css` and `village.css` into the built home page, so keep those three plain CSS without imports.
 
 ## Structure
-`src/api.js` (only network layer) · `context/AuthContext.jsx` · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `galaxy/` (3D home page) · `hooks/` · `lib/` · `styles/`.
+`src/api.js` (only network layer) · `context/` (session, festival data, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `hooks/` · `lib/` · `styles/`.
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
-- The intro (a ship flies past, then the festival title) is the `#dimension-intro` dialog in `index.html`, so it shows before the app loads; `src/galaxy/introFlight.js` draws the ship. It plays when the home page is opened directly and has a Skip button.
+- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly, closes once the village is ready and has a Skip button.
 - Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.
-- `public/galaxy.bin` is no longer used by the site. Model credit (CC BY 4.0): "Need some space?" by Loïc Norgeot; keep this line while the file is here.

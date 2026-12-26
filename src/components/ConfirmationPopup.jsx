@@ -27,7 +27,7 @@ export default function ConfirmationPopup({
       onMouseDown={(event) => event.target === event.currentTarget && onCancel()}
     >
       <div
-        className="manga-panel modal"
+        className="panel modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirmation-popup-title"
@@ -41,7 +41,7 @@ export default function ConfirmationPopup({
           </button>
           <button
             ref={confirmButton}
-            className={`btn-slash${danger ? ' danger' : ''}`}
+            className={`btn${danger ? ' danger' : ''}`}
             onClick={onConfirm}
           >
             {confirmLabel}

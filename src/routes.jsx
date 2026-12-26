@@ -5,7 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
 // Route-level code splitting
-import Galaxy from './galaxy/Galaxy';
+import Village from './village/Village';
 
 const Gallery = lazy(destinationModules['/gallery']);
 const Merchandise = lazy(destinationModules['/merchandise']);
@@ -27,8 +27,8 @@ const Admin = lazy(destinationModules['/admin']);
 export default function AppRoutes({ location }) {
   return (
     <Routes location={location}>
-      <Route path="/" element={<Galaxy key={location.pathname} />} />
-      <Route path="/about" element={<Galaxy key={location.pathname} />} />
+      <Route path="/" element={<Village />} />
+      <Route path="/about" element={<Village />} />
       <Route path="/gallery" element={<Gallery />} />
       <Route path="/merchandise" element={<Merchandise />} />
       <Route path="/events" element={<Events />} />

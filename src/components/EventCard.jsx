@@ -1,35 +1,34 @@
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { fmtTime, fmtMoney, dayMon } from '../utils';
-import '../styles/event-ticket.css';
+import { cardArt, cardTint } from '../village/cardArt';
+import Icon from './Icon';
+import '../styles/cards.css';
 
-export default function EventCard({ event, index = 0 }) {
+export default function EventCard({ event, first = false }) {
   const { isAdmin } = useAuth();
-  const { id, name, category, venue, startTime, endTime, registrationOpen, imageUrl } = event;
+  const { id, name, category, venue, startTime, endTime, registrationOpen, imageUrl, contact } = event;
   const { d, m } = dayMon(startTime);
-  const backdrops = ['/intro-orbit.jpg', '/galaxy-cover.jpg', '/space-bg.jpg'];
-  return <article className="event-ticket">
+  return <article className="card" style={{ '--tint': cardTint(category) }}>
     {isAdmin && <Link to={`/admin?tab=events&id=${id}`} className="edit-pencil" aria-label={`Edit ${name}`}>✎</Link>}
-    <div className="ticket-poster">
-      <img src={imageUrl || backdrops[index % backdrops.length]} alt="" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" />
-      <div className="ticket-topline">
-        {category && <span>{category}</span>}
-        {startTime && <time dateTime={startTime}><b>{d}</b>{m}</time>}
-      </div>
-      <h3><Link to={`/events/${id}`}>{name}</Link></h3>
+    <div className="card-art" data-photo={!!imageUrl}>
+      <img src={imageUrl || cardArt(`${name} ${category}`)} alt="" loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async" />
+      {startTime && <time className="card-date" dateTime={startTime}><b>{d}</b>{m}</time>}
+      {category && <span className="card-tag">{category}</span>}
     </div>
-    <div className="ticket-body">
-      {venue && <p className="ticket-venue"><span aria-hidden="true">⌖</span>{venue}</p>}
-      {startTime && <p className="ticket-time">{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
-      {(event.contact?.name || event.contact?.phone) && <p>Event POC · {[event.contact.name, event.contact.phone].filter(Boolean).join(" · ")}</p>}
-      <dl className="ticket-values">
-        <div><dt>Prize pool</dt><dd>{fmtMoney(event.prizePool)}</dd></div>
-        <div><dt>Entry fee</dt><dd>{event.registrationFee ? fmtMoney(event.registrationFee) : 'Free'}</dd></div>
+    <h3 className="card-name"><Link to={`/events/${id}`}>{name}</Link></h3>
+    <div className="card-body">
+      {venue && <p><Icon name="pin" size={16} />{venue}</p>}
+      {startTime && <p><Icon name="clock" size={16} />{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
+      {(contact?.name || contact?.phone) && <p><Icon name="user" size={16} />{[contact.name, contact.phone].filter(Boolean).join(' · ')}</p>}
+      <dl className="card-stats">
+        <div><dt><Icon name="trophy" size={16} />Prize pool</dt><dd>{fmtMoney(event.prizePool)}</dd></div>
+        <div><dt><Icon name="coin" size={16} />Entry fee</dt><dd>{event.registrationFee ? fmtMoney(event.registrationFee) : 'Free'}</dd></div>
       </dl>
     </div>
-    <div className="ticket-actions">
-      <Link to={`/events/${id}`}>Explore</Link>
-      {!registrationOpen ? <button disabled>Closed</button> : event.registrationUrl ? <a href={event.registrationUrl}>Register</a> : <Link to={`/events/${id}?register=${id}`}>Register</Link>}
+    <div className="card-actions">
+      <Link className="btn btn-blue" to={`/events/${id}`}>Details</Link>
+      {!registrationOpen ? <button className="btn" disabled>Closed</button> : event.registrationUrl ? <a className="btn" href={event.registrationUrl}>Register</a> : <Link className="btn" to={`/events/${id}?register=${id}`}>Register</Link>}
     </div>
   </article>;
 }

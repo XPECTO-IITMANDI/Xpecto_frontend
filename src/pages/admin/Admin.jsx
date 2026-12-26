@@ -99,9 +99,9 @@ export default function Admin() {
   }[tab];
 
   return (
-    <DestinationPage world="admin" title="Admin" compact>
+    <DestinationPage world="admin" title="Admin">
       <p className="muted">UI is hidden for non-admins, but permissions are enforced by the server.</p>
-      <div className="chips admin-tabs" role="tablist" aria-label="Admin sections">
+      <div className="panel chips admin-tabs" role="tablist" aria-label="Admin sections">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setParams({ tab: k })}>{l}</button>)}
       </div>
       <div key={tab + (id || '')} role="tabpanel">{panel}</div>

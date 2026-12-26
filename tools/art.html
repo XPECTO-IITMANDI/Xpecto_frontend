@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
+     and save what changed over the old files. #island, #buildings, #cards or #scenes renders only that part.
+     This page is not part of the production build. -->
+<html lang="en">
+<meta charset="UTF-8">
+<title>Village pictures</title>
+<style>
+  body { margin:1.5rem; background:#4e9a3b; color:#fff; font:700 1rem/1.5 system-ui; }
+  #pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1rem; } a { color:#fff; } img { display:block; width:100%; }
+</style>
+<h1>Village pictures</h1>
+<p id="status" role="status">Rendering…</p>
+<div id="pictures"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { BUILDERS, createBuilding, createGlow } from '/src/village/buildings.js';
+  import { destinations } from '/src/village/destinations.js';
+  import { facing } from '/src/village/ground.js';
+  import { createPaint, tiles } from '/src/village/skins.js';
+  import { openVillage } from '/src/village/stage.js';
+  import { TROPHIES } from '/src/village/trophies.js';
+  import { createWorld } from '/src/village/world.js';
+
+  const shelf = document.getElementById('pictures');
+  /** Saves `source` as a WebP of the given size, drawn from a larger one so edges stay smooth. */
+  function save(file, source, width, height, quality, draw) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const c = canvas.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    if (draw) draw(c); else c.drawImage(source, 0, 0, width, height);
+    const link = document.createElement('a'), image = document.createElement('img');
+    link.href = image.src = canvas.toDataURL('image/webp', quality); link.download = file.split('/').pop(); image.alt = '';
+    link.append(image, file); shelf.append(link);
+    // Lets the page show each picture before starting the next.
+    return new Promise(resolve => setTimeout(resolve));
+  }
+  function studio(width, height, alpha) {
+    const renderer = new THREE.WebGLRenderer({ alpha, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(width, height, false);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    return renderer;
+  }
+
+  /** Each model alone on a clear background, framed to fit. */
+  async function models(set, folder) {
+    const renderer = studio(840, 840, true), paint = createPaint(), glow = createGlow(), tilt = .52, half = Math.tan(THREE.MathUtils.degToRad(10));
+    for (const id of Object.keys(set)) {
+      const scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#ffefc9', 2.9);
+      sun.position.set(-14, 18, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .04; sun.shadow.bias = -.001;
+      Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 13, bottom: -9 });
+      const model = createBuilding(set[id], paint, glow);
+      model.group.rotation.y = .5; model.tick(id === 'gallery' ? .25 : 1.35);
+      scene.add(new THREE.HemisphereLight('#dcecff', '#c9a06a', 1.9), sun, model.group);
+      scene.updateMatrixWorld(true);
+      const camera = new THREE.PerspectiveCamera(20, 1, 1, 200), away = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)), up = new THREE.Vector3(0, Math.cos(tilt), -Math.sin(tilt));
+      const middle = new THREE.Vector3(0, model.height / 2, 0), point = new THREE.Vector3();
+      let distance = 34;
+      const aim = () => { camera.position.copy(middle).addScaledVector(away, distance); camera.lookAt(middle); camera.updateMatrixWorld(); };
+      for (let round = 0; round < 6; round++) {
+        aim();
+        let left = 9, right = -9, low = 9, high = -9;
+        model.group.traverse(object => {
+          if (!object.isMesh || object.material === glow) return;
+          const at = object.geometry.attributes.position;
+          for (let i = 0; i < at.count; i += 3) {
+            point.fromBufferAttribute(at, i).applyMatrix4(object.matrixWorld).project(camera);
+            left = Math.min(left, point.x); right = Math.max(right, point.x); low = Math.min(low, point.y); high = Math.max(high, point.y);
+          }
+        });
+        middle.x += (left + right) / 2 * half * distance; middle.addScaledVector(up, (low + high) / 2 * half * distance);
+        distance *= Math.max(right - left, high - low) / 2 / .96;
+      }
+      aim(); renderer.render(scene, camera);
+      await save(`${folder}${id}.webp`, renderer.domElement, 420, 420, .86);
+    }
+    renderer.dispose();
+  }
+
+  /** The page banners: every building seen from the ground, right of centre so a title fits on the left. */
+  async function scenes() {
+    const width = 1500, height = 540, renderer = studio(width * 1.4, height * 1.4), scene = new THREE.Scene();
+    const world = createWorld(scene, destinations, 1);
+    scene.background = new THREE.Color('#9fe0ff'); scene.fog.color.set('#a9e0f5'); scene.fog.near = 60; scene.fog.far = 150;
+    world.tick(1.35);
+    // Shadows are the slow part and stay the same, so draw them once with every building standing.
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, new THREE.PerspectiveCamera());
+    for (const place of destinations.filter(place => place.id !== 'home')) {
+      const tall = world.buildings.get(place.id).height * world.size(place.id), turn = facing(place.at) * .55 + .12, pitch = .36, distance = 17 + tall * .62;
+      const camera = new THREE.PerspectiveCamera(30, width / height, distance * .5, 300), target = new THREE.Vector3(place.at[0], tall * .46, place.at[1]);
+      camera.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(turn) * Math.cos(pitch) * distance);
+      camera.lookAt(target); camera.setViewOffset(width, height, -width * .235, 0, width, height);
+      // Leave out buildings that would stand between the camera and this one.
+      for (const [id, { group }] of world.buildings) group.visible = id === place.id || !(place.id === 'workshops' && id === 'home') && (group.position.x - target.x) * Math.sin(turn) + (group.position.z - target.z) * Math.cos(turn) < 3;
+      renderer.render(scene, camera);
+      await save(`scenes/${place.id}.webp`, renderer.domElement, width, height, .76);
+    }
+    renderer.dispose();
+  }
+
+  /** The still of the whole island shown while the 3D view loads, and the blurred one behind every page. */
+  function island() {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:absolute; left:-4000px; width:1600px; height:900px';
+    document.body.append(canvas);
+    const getContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
+    const village = openVillage(canvas, { places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => false, onEnter() {}, onLost() {} });
+    return new Promise(resolve => setTimeout(resolve, 1500)).then(() => {
+      save('poster.webp', canvas, 1600, 900, .74);
+      save('backdrop.webp', canvas, 1100, 619, .6, c => { c.filter = 'blur(5px)'; c.drawImage(canvas, -20, -12, 1140, 643); });
+      village.dispose(); canvas.remove();
+    });
+  }
+  function wood() {
+    save('wood.webp', null, 256, 256, .8, c => {
+      c.translate(256, 0); c.rotate(Math.PI / 2); c.drawImage(tiles('plank'), 0, 0); c.resetTransform();
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = '#d98a45'; c.fillRect(0, 0, 256, 256);
+    });
+  }
+
+  const parts = { island: () => island().then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes };
+  const only = parts[location.hash.slice(1)];
+  for (const render of only ? [only] : Object.values(parts)) await render();
+  document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;
+</script>
+</html>

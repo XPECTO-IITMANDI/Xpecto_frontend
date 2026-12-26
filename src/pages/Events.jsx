@@ -1,7 +1,7 @@
 import DestinationPage from '../components/DestinationPage';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import api from '../api';
-import EventOrbit from '../components/EventOrbit';
+import EventCard from '../components/EventCard';
 import ErrorState from '../components/ErrorState';
 
 export default function Events() {
@@ -17,13 +17,13 @@ export default function Events() {
   return (
     <DestinationPage world="events">
       {error ? <ErrorState message={error} onRetry={load} /> : !events ? (
-        <div className="grid-cards" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 320 }} />)}</div>
+        <div className="card-grid" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 320 }} />)}</div>
       ) : events.length === 0 ? <p>No events yet. Check back soon.</p> : (
         <>
           <div className="chips" role="group" aria-label="Filter by category">
             {cats.map(c => <button key={c} aria-pressed={c === cat} className={`chip ${c === cat ? 'on' : ''}`} onClick={() => setCat(c)}>{c}</button>)}
           </div>
-          <EventOrbit key={cat} events={shown} />
+          <div className="card-grid">{shown.map((event, i) => <EventCard key={event.id} event={event} first={i === 0} />)}</div>
         </>
       )}
     </DestinationPage>

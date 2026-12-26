@@ -33,26 +33,27 @@ export default function Mess() {
   });
 
   return (
-    <DestinationPage world="mess" compact>
+    <DestinationPage world="mess">
       {opts.error || fest.error ? <ErrorState message={(opts.error || fest.error).message} onRetry={() => { opts.reload(); fest.reload(); }} /> : !opts.data || fest.loading ? (
-        <div className="grid-cards" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 200 }} />)}</div>
-      ) : current ? <p>You're registered for {current.messName}. Once approved, <Link to="/qrs">scan the QR at the mess</Link> for each meal.</p>
-      : !open || opts.data.length === 0 ? <p>Mess registration is not open yet.</p> : (
+        <div className="card-grid" aria-busy="true">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 200 }} />)}</div>
+      ) : current ? <p className="panel">You're registered for {current.messName}. Once approved, <Link to="/qrs">scan the QR at the mess</Link> for each meal.</p>
+      : !open || opts.data.length === 0 ? <p className="panel empty-note">Mess registration is not open yet.</p> : (
         <>
           <p>One registration covers breakfast, lunch and dinner on every fest day.</p>
-          <div className="grid-cards" role="radiogroup" aria-label="Choose a mess">
+          <div className="mess-grid" role="radiogroup" aria-label="Choose a mess">
             {opts.data.map(o => (
-              <button key={o.id} role="radio" aria-checked={sameId(selected, o.id)} className={`tilt-card mess-opt ${sameId(selected, o.id) ? 'sel' : ''}`} onClick={() => setSelected(o.id)}>
-                <span className="mess-in">{o.imageUrl && <img src={o.imageUrl} alt="" loading="lazy" decoding="async" className="mess-pic" />}<h3>{o.name}</h3><p>{o.description}</p><p className="mess-price"><b>{o.price ? fmtMoney(o.price) : 'Free'}</b></p></span>
+              <button key={o.id} role="radio" aria-checked={sameId(selected, o.id)} className="mess-option" onClick={() => setSelected(o.id)}>
+                <img src={o.imageUrl || '/village/mess.webp'} alt="" loading="lazy" decoding="async" data-photo={!!o.imageUrl} />
+                <span><b>{o.name}</b><span>{o.description}</span><strong>{o.price ? fmtMoney(o.price) : 'Free'}</strong></span>
               </button>
             ))}
           </div>
-          <p className="mt"><button className="btn-slash" disabled={!chosen || (user && !mine.data)} onClick={() => pay(chosen)}>{chosen ? `Register for ${chosen.name}` : 'Select a mess to continue'}</button></p>
+          <p className="form-end"><button className="btn" disabled={!chosen || (user && !mine.data)} onClick={() => pay(chosen)}>{chosen ? `Register for ${chosen.name}` : 'Select a mess to continue'}</button></p>
         </>
       )}
 
       {user && <>
-        <h2 className="sec-title">My mess registrations</h2>
+        <h2 className="section-title">My mess registrations</h2>
         {mine.error ? <ErrorState message={mine.error.message} onRetry={mine.reload} />
           : !mine.data ? <div className="skeleton" style={{ height: 90 }} /> : mine.data.length === 0 ? <p>No mess registrations yet.</p> : <MessList items={mine.data} />}
       </>}

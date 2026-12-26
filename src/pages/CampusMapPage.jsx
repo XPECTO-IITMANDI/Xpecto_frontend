@@ -95,14 +95,14 @@ export default function CampusMapPage() {
   const listed = places.filter(p => !q || [p.name, p.category, p.description, ...p.aliases].some(v => v.toLowerCase().includes(q)));
 
   return (
-    <DestinationPage world="map" compact>
+    <DestinationPage world="map">
       {data.error ? <ErrorState message={data.error.message} onRetry={data.reload} />
         : !data.data ? <div className="skeleton" aria-label="Loading map" style={{ height: 360 }} />
         : <div className="map-layout">
-          <div className="map-frame" ref={mapRef}>
+          <div className="panel map-frame" ref={mapRef}>
             <CampusMap places={places} highlight={highlight} selectedId={selected} onSelect={show} me={me} />
             <div className="map-tools">
-              <button type="button" className="btn-slash" onClick={locate}>Show my location</button>
+              <button type="button" className="btn" onClick={locate}>Show my location</button>
               {highlight.size > 0 && <span className="map-legend"><i className="mine" /> Your venues</span>}
             </div>
             {locating && <p className="muted" role="status">{locating}</p>}
@@ -110,15 +110,15 @@ export default function CampusMapPage() {
           </div>
 
           <aside className="map-side">
-            {place && <section className="manga-panel map-place" aria-live="polite">
+            {place && <section className="panel map-place" aria-live="polite">
               <p className="map-stop-kind">{place.category || 'Place'}</p>
               <h2>{place.name}</h2>
               {place.description && <p>{place.description}</p>}
-              <a className="btn-slash" href={directionsUrl(place)} target="_blank" rel="noopener">Walking directions</a>
+              <a className="btn" href={directionsUrl(place)} target="_blank" rel="noopener">Walking directions</a>
               {here.length > 0 && <><h3>Happening here</h3><ul className="map-stops">{here.map(i => <Stop key={i.key} item={i} place={place} onShow={show} atPlace />)}</ul></>}
             </section>}
 
-            <section>
+            <section className="panel">
               <h2>Your schedule</h2>
               {!user ? <p className="muted"><Link to="/auth" state={{ from: '/map' }}>Sign in</Link> to see where your registered events are.</p>
                 : mine.error ? <ErrorState message={mine.error.message} onRetry={mine.reload} />
@@ -127,7 +127,7 @@ export default function CampusMapPage() {
                 : <ul className="map-stops">{myStops.map(s => <Stop key={s.key} item={s} place={s.place} status={s.status} onShow={show} />)}</ul>}
             </section>
 
-            {places.length > 0 && <section>
+            {places.length > 0 && <section className="panel">
               <h2>All places</h2>
               <label className="map-search">Search <input type="search" value={query} placeholder="Building, hall, mess…" onChange={e => setQuery(e.target.value)} /></label>
               <ul className="map-places">

@@ -14,13 +14,8 @@ export function FestivalProvider({ children }) {
   useEffect(() => {
     const fest = state.data;
     if (!fest) return;
-    const title = document.getElementById('intro-festival-title');
-    if (title?.firstChild) {
-      title.firstChild.textContent = fest.name;
-      title.querySelectorAll('.intro-tear').forEach(tear => { tear.textContent = fest.name; });
-    }
-    const tagline = document.getElementById('intro-tagline');
-    if (tagline) tagline.textContent = fest.tagline;
+    const title = document.getElementById('loading-title');
+    if (title && fest.name) title.textContent = fest.name;
   }, [state.data]);
   return <FestivalContext.Provider value={state}>{children}</FestivalContext.Provider>;
 }

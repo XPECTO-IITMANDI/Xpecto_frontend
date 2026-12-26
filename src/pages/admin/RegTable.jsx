@@ -152,7 +152,7 @@ export default function RegTable({ mess = false }) {
       <div className="row">
         <h2>{mess ? "Mess registrations" : "Registrations"}</h2>
         {!mess && (
-          <button className="btn-slash" onClick={exportCsv}>
+          <button className="btn" onClick={exportCsv}>
             Export CSV
           </button>
         )}

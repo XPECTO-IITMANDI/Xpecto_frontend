@@ -69,7 +69,7 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
   const steps = ['Stay', 'Payment', 'Confirm'];
   return createPortal(
     <MotionConfig reducedMotion="user"><div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <motion.div className="manga-panel modal stay-modal" role="dialog" aria-modal="true" aria-labelledby="book-stay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <motion.div className="panel modal stay-modal" role="dialog" aria-modal="true" aria-labelledby="book-stay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="modal-x" onClick={onClose} aria-label="Close">×</button>
         <h2 id="book-stay-title" ref={head} tabIndex={-1}>{done ? 'Booking sent' : 'Book accommodation'}</h2>
 
@@ -77,7 +77,7 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
           <div className="pay-done">
             <p>Status: <StatusBadge status={done.status || 'pending'} /></p>
             <p>An admin will verify your payment and approve your stay. Once approved, scan the organisers' QR on arrival to check in.</p>
-            <Link to="/qrs" className="btn-slash" onClick={onClose}>View my registrations</Link>
+            <Link to="/qrs" className="btn" onClick={onClose}>View my registrations</Link>
           </div>
         ) : (
           <>
@@ -109,14 +109,14 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
                   {errs.events && <span className="err" role="alert">{errs.events}</span>}
                 </div>
                 <div className="stay-total"><span>{days} day{days > 1 ? 's' : ''} × {fmtMoney(pricePerDay)}</span><span className="amount">{fmtMoney(amount)}</span></div>
-                <div className="row"><span /><button className="btn-slash" onClick={toStep2}>Continue to payment</button></div>
+                <div className="row"><span /><button className="btn" onClick={toStep2}>Continue to payment</button></div>
               </div>
             )}
 
             {step === 2 && (
               <div className="pay-step">
                 <PaymentMethods method={method} onMethod={setMethod} amount={amount} />
-                <div className="row"><button className="link-btn" onClick={() => setStep(1)}>Back</button><button className="btn-slash" onClick={() => setStep(3)}>I have paid</button></div>
+                <div className="row"><button className="link-btn" onClick={() => setStep(1)}>Back</button><button className="btn" onClick={() => setStep(3)}>I have paid</button></div>
               </div>
             )}
 
@@ -134,7 +134,7 @@ export default function AccommodationModal({ maxDays, pricePerDay, events, onClo
                   {errs.txn && <span id="stay-txn-err" className="err" role="alert">{errs.txn}</span>}
                 </div>
                 <ImageUpload id="stay-proof" label="Payment proof / screenshot (PNG, JPG, WEBP, max 5 MB)" onChange={setFile} error={errs.file} />
-                <div className="row"><button className="link-btn" onClick={() => setStep(2)} disabled={busy}>Back</button><button className="btn-slash" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit booking'}</button></div>
+                <div className="row"><button className="link-btn" onClick={() => setStep(2)} disabled={busy}>Back</button><button className="btn" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit booking'}</button></div>
               </div>
             )}
           </>

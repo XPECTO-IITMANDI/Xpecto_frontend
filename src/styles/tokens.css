@@ -1,0 +1,18 @@
+/* Colours, type and shared shapes. prerender.mjs inlines this file, so it must stay plain CSS. */
+:root {
+  --outline:#1a2147; --shadow:#0d123059;
+  --paper:#fdf1d3; --paper-low:#ecd3a0; --paper-line:#d6b77c; --field:#fffbf0;
+  --wood:url(/village/wood.webp); --plank:linear-gradient(#ffdca638,#0000 30%,#2b12004d),var(--wood) 0 0/190px;
+  --text:#2b2a4c; --quiet:#625b7d;
+  --blue:#2f74ea; --blue-low:#1a4aae; --night:#16306f;
+  --gold:#ffc62b; --green:#5cbf22; --red:#ee4a42;
+  --tint:var(--blue);
+  --link:#ffe27a;
+  --head:'Lilita One','Nunito','Arial Black',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+  --nav-h:72px; --tabs-h:0px;
+}
+@media (max-width:760px) { :root { --nav-h:62px; --tabs-h:calc(70px + env(safe-area-inset-bottom)); } }
+/* White lettering with a dark rim, as on every sign and button. */
+.site-brand,.site-nav a,.btn,.section-title,.place-banner h1,.event-cover h1,.hud-title h1,.hud-tile span,.hud-player b,.hud-figures b,.village-label,.place-card b,.card-name,.card-tag,.tab-bar span,.site-footer-logo,.about-side .countdown b {
+  -webkit-text-stroke:.17em var(--rim,var(--outline)); paint-order:stroke fill; font-family:var(--head); font-weight:400; letter-spacing:.015em; color:#fff;
+}

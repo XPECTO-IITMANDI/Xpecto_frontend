@@ -11,7 +11,7 @@ function Item({ item, today, meal, busy, onCheckIn, onUndo }) {
   const mess = item.kind === 'mess';
   const used = mess ? item.checkIns.find(c => c.day === today && c.meal === meal) : item.checkIns[0];
   const approved = item.status === 'approved';
-  return <li className="manga-panel desk-item" data-state={!approved ? 'blocked' : used ? 'used' : 'ready'}>
+  return <li className="panel desk-item" data-state={!approved ? 'blocked' : used ? 'used' : 'ready'}>
     <div>
       <p className="qr-kind">{KIND_LABELS[item.kind] || item.kind}</p>
       <h3>{item.name}</h3>
@@ -25,7 +25,7 @@ function Item({ item, today, meal, busy, onCheckIn, onUndo }) {
         <p>{item.status === 'pending' ? 'Not valid: payment is still awaiting approval.' : `Not valid${item.rejectionReason ? `: ${item.rejectionReason}` : '.'}`}</p></>
         : used ? <><p className="desk-used"><b>Already used</b>{mess && ` for ${meal}`}<br />{when(used)}<br /><small>by {used.by}</small></p>
           <button type="button" className="link-btn danger" disabled={busy} onClick={() => onUndo(used)}>Undo</button></>
-        : <button type="button" className="btn-slash" disabled={busy} onClick={() => onCheckIn(item)}>{mess ? `Use ${meal}` : 'Check in'}</button>}
+        : <button type="button" className="btn" disabled={busy} onClick={() => onCheckIn(item)}>{mess ? `Use ${meal}` : 'Check in'}</button>}
     </div>
   </li>;
 }
@@ -83,7 +83,7 @@ export default function VerifyTab() {
       <form onSubmit={e => { e.preventDefault(); lookUp(code); }} className="desk-manual">
         <label htmlFor="desk-code">Account email or registration ID</label>
         <input id="desk-code" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" />
-        <button className="btn-slash" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Look up'}</button>
+        <button className="btn" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Look up'}</button>
       </form>
 
       {notice && <p className="desk-notice" data-bad={!!notice.bad} role="alert">{notice.text}</p>}

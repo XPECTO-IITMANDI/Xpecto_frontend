@@ -93,7 +93,7 @@ function Station({ value, meal }) {
       <img src={live.qrUrl} alt={`Check-in QR for ${title}`} />
       {local ? <p className="desk-notice" data-bad="true" role="alert">Don't print this yet. It opens {live.site}, which won't work on phones. Set CORS_ORIGIN on the server to the real site address first.</p>
         : <p className="muted">Opens {live.site}</p>}
-      <button type="button" className="btn-slash" onClick={download}>Download to print</button>
+      <button type="button" className="btn" onClick={download}>Download to print</button>
     </div>
     <div className="station-log" aria-live="polite">
       <h3>{live.count} checked in{mess && ' today'}</h3>

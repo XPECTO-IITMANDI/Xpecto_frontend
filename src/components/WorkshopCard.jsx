@@ -1,10 +1,13 @@
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { dayMon, fmtDate, fmtTime, fmtMoney } from '../utils';
+import { cardArt } from '../village/cardArt';
+import Icon from './Icon';
+import '../styles/cards.css';
 
 const LABELS = {
-  workshop: { tab: 'workshops', by: 'With', details: 'Workshop details', seat: 'seat' },
-  pronite: { tab: 'pronites', by: 'Featuring', details: 'About this night', seat: 'pass', seats: 'passes' },
+  workshop: { tab: 'workshops', by: 'With', details: 'Workshop details', seat: 'seat', tint: '#14a89a' },
+  pronite: { tab: 'pronites', by: 'Featuring', details: 'About this night', seat: 'pass', seats: 'passes', tint: '#a144e8' },
 };
 
 /** A workshop or pronite (see SessionList). */
@@ -14,31 +17,31 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
   const { d, m } = dayMon(startTime);
   const soldOut = seatsLeft <= 0;
   const label = LABELS[kind];
+  const building = `/village/${label.tab}.webp`, art = kind === 'workshop' ? cardArt(title, building) : building;
 
-  return <article className="workshop-poster">
-    <div className="workshop-cover">
-      {imageUrl && <img key={imageUrl} src={imageUrl} alt="" loading="lazy" decoding="async"
-        onError={event => { event.currentTarget.hidden = true; }} />}
-      {startTime && <time className="workshop-date" dateTime={startTime} aria-label={fmtDate(startTime)}>
-        <b>{d}</b>{m}
-      </time>}
-      {isAdmin && <Link className="workshop-edit" to={`/admin?tab=${label.tab}&id=${encodeURIComponent(id)}`}
-        aria-label={`Edit ${kind} and cover image for ${title}`}>{imageUrl ? 'Edit image' : 'Add image'}</Link>}
+  return <article className="card" style={{ '--tint': label.tint }}>
+    {isAdmin && <Link className="edit-pencil" to={`/admin?tab=${label.tab}&id=${encodeURIComponent(id)}`}
+      aria-label={`Edit ${kind} and cover image for ${title}`}>✎</Link>}
+    <div className="card-art" data-photo={!!imageUrl}>
+      <img key={imageUrl} src={imageUrl || art} alt="" loading="lazy" decoding="async"
+        onError={event => { event.currentTarget.hidden = true; }} />
+      {startTime && <time className="card-date" dateTime={startTime} aria-label={fmtDate(startTime)}><b>{d}</b>{m}</time>}
+      <span className="card-tag">{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? label.seat : label.seats || `${label.seat}s`} left`}</span>
     </div>
-    <div className="workshop-copy">
-      <h3>{title}</h3>
-      {speaker && <p>{label.by} <strong>{speaker}</strong></p>}
-      {startTime && <p className="workshop-time">{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
-      {venue && <p>{venue} · <Link to={`/map?venue=${encodeURIComponent(venue)}`}>Map</Link></p>}
+    <h3 className="card-name">{title}</h3>
+    <div className="card-body">
+      {speaker && <p><Icon name="user" size={16} />{label.by} {speaker}</p>}
+      {startTime && <p><Icon name="clock" size={16} />{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
+      {venue && <p><Icon name="pin" size={16} />{venue} · <Link to={`/map?venue=${encodeURIComponent(venue)}`}>Map</Link></p>}
       {description && <details><summary>{label.details}</summary><p>{description}</p></details>}
     </div>
-    <footer className="workshop-booking">
-      <div><b>{fee ? fmtMoney(fee) : 'Free'}</b><span>{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? label.seat : label.seats || `${label.seat}s`} left`}</span></div>
-      {current ? <Link className="btn-slash" to="/qrs">{current.status === 'approved' ? 'Registered: check in' : 'Awaiting approval'}</Link>
-        : !open ? <button disabled>Opening soon</button>
-        : soldOut ? <button disabled>Full</button>
-        : workshop.registrationUrl ? <a className="btn-slash" href={workshop.registrationUrl}>Register</a>
-        : <button type="button" onClick={onRegister} disabled={checking}>Register</button>}
-    </footer>
+    <div className="card-actions">
+      <span className="card-price"><Icon name="coin" size={24} />{fee ? fmtMoney(fee) : 'Free'}</span>
+      {current ? <Link className="btn btn-gold" to="/qrs">{current.status === 'approved' ? 'Registered: check in' : 'Awaiting approval'}</Link>
+        : !open ? <button className="btn" disabled>Opening soon</button>
+        : soldOut ? <button className="btn" disabled>Full</button>
+        : workshop.registrationUrl ? <a className="btn" href={workshop.registrationUrl}>Register</a>
+        : <button type="button" className="btn" onClick={onRegister} disabled={checking}>Register</button>}
+    </div>
   </article>;
 }

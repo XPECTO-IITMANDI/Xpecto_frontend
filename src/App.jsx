@@ -3,23 +3,20 @@ import PageSections from './components/PageSections';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { useLocation } from 'react-router';
 import FestivalFooter from './components/FestivalFooter';
-import GalaxyBackground from './components/GalaxyBackground';
-import GlitchNav from './components/GlitchNav';
+import SiteHeader from './components/SiteHeader';
 import Loader from './components/Loader';
+import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
 import AppRoutes from './routes';
 
-
+// A new page starts at the top, or at the section its address names. Links within a page are left to the browser.
 function RouteScroll() {
   const { pathname, hash } = useLocation();
   useLayoutEffect(() => {
-    const festival = (pathname === '/about' && !hash) || hash === '#festival';
-    if (festival) {
-      document.getElementById('festival')?.scrollIntoView({ behavior: 'instant' });
-    } else if (!hash || hash === '#flight' || hash === '#enter') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, [pathname, hash]);
+    const section = pathname === '/about' && !hash ? 'festival' : hash.slice(1);
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'instant' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -79,23 +76,17 @@ function Seo({ pathname }) {
 export default function App() {
   const location = useLocation();
   const motion = useMotionPreference();
-  const galaxy = location.pathname === '/' || location.pathname === '/about';
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><div data-motion={motion.playing ? "playing" : "paused"} className={galaxy ? 'app-shell galaxy-shell' : 'app-shell destination-shell'}>
-      <GalaxyBackground disableAnimation={!motion.playing} mouseInteraction={motion.playing} className="festival-starfield" aria-hidden="true" layers={3} dpr={0.65}
-        density={0.95} saturation={0.45} rotationSpeed={0.035} starSpeed={0.24}
-        glowIntensity={0.32} repulsionStrength={0.25} clickWarp={false} intro={false} />
-      {!galaxy && <div className="dimension-depth" aria-hidden="true">{[0,1,2].map(n => <i key={n}><b /><b /><b /><b /></i>)}</div>}
+    <FestivalProvider><MotionContext.Provider value={motion}><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
-      <GlitchNav />
+      <SiteHeader />
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={location.state?.arrivalColor ? <div aria-label="Entering destination" role="status" className="planet-arrival-cover" style={{'--entry-color':location.state.arrivalColor}} /> : <Loader />}><AppRoutes location={location} />
-          {location.state?.arrivalColor && <div key={location.key} aria-hidden="true" className="planet-reveal" style={{'--entry-color':location.state.arrivalColor}} />}</Suspense>
+        <Suspense fallback={<Loader />}><AppRoutes location={location} /></Suspense>
         {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
       </main>
       <FestivalFooter />
-    </div></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></MotionContext.Provider></FestivalProvider>
   );
 }
