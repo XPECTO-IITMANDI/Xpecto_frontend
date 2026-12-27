@@ -1,10 +1,12 @@
 <!doctype html>
 <!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
-     and save what changed over the old files. #island, #buildings, #cards, #scenes or #night (the scenes after dark) renders only that part.
+     and save what changed over the old files. #island, #buildings, #cards, #scenes, #night (the scenes after dark)
+     or #share (the picture shown with links to the site; it goes in public/) renders only that part.
      This page is not part of the production build. -->
 <html lang="en">
 <meta charset="UTF-8">
 <title>Village pictures</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
 <style>
   body { margin:1.5rem; background:#4e9a3b; color:#fff; font:700 1rem/1.5 system-ui; }
   #pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1rem; } a { color:#fff; } img { display:block; width:100%; }
@@ -21,17 +23,18 @@
   import { openVillage } from '/src/village/stage.js';
   import { TROPHIES } from '/src/village/trophies.js';
   import { createWorld } from '/src/village/world.js';
+  import { festName, festivalDates } from '/src/utils.js';
 
   const shelf = document.getElementById('pictures');
   /** Saves `source` as a WebP of the given size, drawn from a larger one so edges stay smooth. */
-  function save(file, source, width, height, quality, draw) {
+  function save(file, source, width, height, quality, draw, type = 'image/webp') {
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
     const c = canvas.getContext('2d');
     c.imageSmoothingQuality = 'high';
     if (draw) draw(c); else c.drawImage(source, 0, 0, width, height);
     const link = document.createElement('a'), image = document.createElement('img');
-    link.href = image.src = canvas.toDataURL('image/webp', quality); link.download = file.split('/').pop(); image.alt = '';
+    link.href = image.src = canvas.toDataURL(type, quality); link.download = file.split('/').pop(); image.alt = '';
     link.append(image, file); shelf.append(link);
     // Lets the page show each picture before starting the next.
     return new Promise(resolve => setTimeout(resolve));
@@ -118,6 +121,32 @@
       village.dispose(); canvas.remove();
     });
   }
+  /** The picture that WhatsApp and others show with a link: the island on a fest night, with the name and dates from Admin. */
+  async function share() {
+    const width = 1200, height = 630, renderer = studio(width * 2, height * 2), scene = new THREE.Scene(), world = createWorld(scene, destinations.filter(place => place.id !== 'admin'), 1);
+    world.light(1); world.live(['events', 'pronites']); scene.background = new THREE.Color('#0a1a52');
+    for (let t = 0; t < 7.6; t += .05) world.tick(t);
+    const camera = new THREE.PerspectiveCamera(22, width / height, 20, 420);
+    camera.position.set(0, Math.sin(.74) * 97, Math.cos(.74) * 97 - 5.2); camera.lookAt(0, 1.5, -5.2);
+    renderer.render(scene, camera);
+    const fest = await fetch('/api/fest').then(r => r.ok ? r.json() : null).catch(() => null), start = fest?.startDate, name = festName(fest), split = name.search(/ \d{4}$/);
+    await document.fonts.load('100px "Lilita One"');
+    await save('share.jpg', null, width, height, .86, c => {
+      c.drawImage(renderer.domElement, 0, 0, width, height);
+      const shade = c.createLinearGradient(0, 0, 0, 260); shade.addColorStop(0, '#0a1240d9'); shade.addColorStop(1, '#0a124000'); c.fillStyle = shade; c.fillRect(0, 0, width, 260);
+      c.lineJoin = 'round'; c.textBaseline = 'middle'; c.strokeStyle = '#1a2147';
+      const parts = split < 0 ? [[name, '#ffd23e']] : [[name.slice(0, split), '#ffd23e'], [name.slice(split), '#fff']];
+      c.font = '132px "Lilita One"'; c.lineWidth = 26;
+      let x = (width - parts.reduce((sum, [text]) => sum + c.measureText(text).width, 0)) / 2;
+      for (const drop of [10, 0]) { let at = x; for (const [text] of parts) { c.strokeText(text, at, 92 + drop); at += c.measureText(text).width; } }
+      for (const [text, color] of parts) { c.fillStyle = color; c.fillText(text, x, 92); x += c.measureText(text).width; }
+      const line = [festivalDates(start, fest?.endDate), fest?.venue || 'IIT Mandi'].filter(Boolean).join('  ·  ');
+      c.font = '46px "Lilita One"'; const wide = c.measureText(line).width + 76;
+      c.beginPath(); c.roundRect((width - wide) / 2, 522, wide, 78, 20); c.fillStyle = '#e23f37'; c.fill(); c.lineWidth = 6; c.stroke();
+      c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(line, width / 2, 563);
+    }, 'image/jpeg');
+    renderer.dispose();
+  }
   function wood() {
     save('wood.webp', null, 256, 256, .8, c => {
       c.translate(256, 0); c.rotate(Math.PI / 2); c.drawImage(tiles('plank'), 0, 0); c.resetTransform();
@@ -125,7 +154,7 @@
     });
   }
 
-  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true) };
+  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true), share };
   const only = parts[location.hash.slice(1)];
   for (const render of only ? [only] : Object.values(parts)) await render();
   document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;

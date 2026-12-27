@@ -57,6 +57,7 @@ A cartoon base-builder style: the festival is an island village and every page i
 - **Clouds between the village and a page:** `context/CloudContext.jsx`.
 - **Card pictures:** events and workshops without their own photo get a model chosen by words in their name and category. The words are in `village/cardArt.js` and the models in `village/trophies.js`.
 - **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/` (and `scenes/night/`), `poster.webp` and `poster-night.webp` (shown while the 3D view loads, or without WebGL) and the `wood.webp` frames. The exceptions are `ridges.svg` and `drift.svg`, the drawn mountains and clouds behind every page. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
+- **Picture shown with shared links:** `public/share.jpg`, with the name, dates and venue drawn in. If they change, make it again at `/tools/art.html#share`. Its address is in `index.html`.
 - **Fonts:** Lilita One for headings and buttons, Nunito for text (both SIL Open Font License, from Google Fonts).
 
 ## Styles
