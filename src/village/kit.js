@@ -15,11 +15,12 @@ const UP = new THREE.Vector3(0, 1, 0);
  * Collects simple shapes and merges them into one geometry, so a whole building is one draw call.
  * Shapes sit on `y` (their base), unlike three.js primitives, which are centred.
  * `color` is a CSS colour, or a function of a triangle's centre for stripes and snow caps.
+ * `lit` cloth glows from inside after dark.
  */
 export class Kit {
   parts = [];
 
-  add(geometry, color, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, shade = .22, skin, wrap = false, scale = 1 } = {}) {
+  add(geometry, color, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, shade = .22, skin, wrap = false, scale = 1, lit = false } = {}) {
     const part = geometry.index ? geometry.toNonIndexed() : geometry;
     part.deleteAttribute('uv');
     const position = part.attributes.position, normals = part.attributes.normal;
@@ -33,7 +34,7 @@ export class Kit {
       const corners = [a.fromBufferAttribute(position, i), b.fromBufferAttribute(position, i + 1), c.fromBufferAttribute(position, i + 2)];
       centre.copy(a).add(b).add(c).divideScalar(3);
       const css = typeof color === 'function' ? color(centre) : color;
-      const coat = skin ?? COATS[css] ?? 'plain', tile = TILE[coat] * scale, layer = SKINS.indexOf(coat) + (css === GLOW ? .3 : 0);
+      const coat = skin ?? COATS[css] ?? 'plain', tile = TILE[coat] * scale, layer = SKINS.indexOf(coat) + (css === GLOW ? .3 : lit ? .15 : 0);
       tone.set(css);
       face.copy(b).sub(a).cross(across.copy(c).sub(a)).normalize();
       smooth.fromBufferAttribute(normals, i);

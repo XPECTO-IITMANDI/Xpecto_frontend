@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { BUILDERS, createBuilding, createGlow } from './buildings';
 import { CREAM, GOLD, IRON, Kit, STONE, STONE_DARK, WOOD, WOOD_DARK } from './kit';
-import { createGround, createSea, facing } from './ground';
+import { SQUARE, createGround, createSea, facing } from './ground';
 import { createNight } from './night';
+import { createPeople, hearthstones } from './people';
 import { plant } from './plants';
 import { barrel, crate, flame, shield, torch } from './props';
 import { seeded } from './random';
 import { createPaint } from './skins';
+import { createWeather } from './weather';
 
 /** Snowy Himalayan peaks standing in the sea behind the village. */
 function mountains(k) {
@@ -63,64 +65,6 @@ function ship() {
   return k.geometry();
 }
 
-/** Small people strolling between the square and the buildings. */
-function villagers(scene, places, paint) {
-  const k = new Kit();
-  k.turned([[.34, 0], [.36, .3], [.24, .66], [0, .7]], '#ffffff', 0, .14, 0, { sides: 10, shade: .1 }).ball(.33, '#ffcf9f', 0, 1.05, 0, { shade: .06, sides: 12 }).turned([[.4, 0], [.37, .1], [.27, .3], [0, .4]], '#f4f7ff', 0, 1.14, 0, { sides: 12 });
-  for (const s of [-1, 1]) k.ball(.14, '#ffcf9f', s * .38, .55, .08, { sides: 7 }).box(.17, .2, .26, '#5a3216', s * .15, 0, .04).ball(.05, '#2b2347', s * .12, 1.06, .31, { sides: 5, shade: 0 });
-  const count = 18, mesh = new THREE.InstancedMesh(k.geometry(), paint.solid, count), body = new THREE.Object3D(), random = seeded(77);
-  const shirts = ['#ff6a5e', '#5aa6ff', '#ffd23e', '#7ee05a', '#c58bff'];
-  const walks = Array.from({ length: count }, (_, i) => {
-    mesh.setColorAt(i, new THREE.Color(shirts[i % shirts.length]).lerp(new THREE.Color('#ffffff'), .18));
-    const at = places[i % places.length].at, turn = facing(at);
-    return { from: [(random() - .5) * 6, 4 + random() * 1.8], to: [at[0] + Math.sin(turn) * 5 + (random() - .5) * 1.6, at[1] + Math.cos(turn) * 5 + (random() - .5)], pace: .026 + random() * .016, offset: random() };
-  });
-  mesh.frustumCulled = false;
-  scene.add(mesh);
-  return t => {
-    walks.forEach(({ from, to, pace, offset }, i) => {
-      const lap = (t * pace + offset) % 1, back = lap > .5, step = back ? 2 - lap * 2 : lap * 2;
-      const dx = to[0] - from[0], dz = to[1] - from[1];
-      body.position.set(from[0] + dx * step, Math.abs(Math.sin(t * 7 + i)) * .14, from[1] + dz * step);
-      body.rotation.set(0, Math.atan2(dx, dz) + (back ? Math.PI : 0), Math.sin(t * 7 + i) * .07);
-      body.updateMatrix();
-      mesh.setMatrixAt(i, body.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-}
-
-/** Clouds drift past low over the open sea, and gulls circle the shore. */
-function sky(scene) {
-  const material = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#bcd8f5', emissiveIntensity: .42, transparent: true, opacity: .94 });
-  const drifting = [[-52, 9, -20, 2.5], [54, 9, -16, 2.7], [-50, 8, 17, 2.4], [50, 8, 21, 2.3], [-20, 10, -46, 2.8], [26, 10, -48, 2.6]].map(([x, y, z, size], i) => {
-    const k = new Kit();
-    for (const [px, py, pz, r] of [[0, 0, 0, 1.35], [1.5, -.2, .2, 1.05], [-1.5, -.25, .1, 1], [2.6, -.45, 0, .65], [-2.6, -.45, .2, .65], [.7, .6, -.2, .95], [-.6, .5, .1, .8], [.4, -.3, .9, .9]]) k.ball(r, '#ffffff', px, py, pz, { sides: 11 });
-    const mesh = new THREE.Mesh(k.geometry(), material);
-    mesh.scale.set(size, size * .72, size); mesh.position.set(x, y, z);
-    scene.add(mesh);
-    return { mesh, x, sway: 2 + i * .3 };
-  });
-  const wing = new Kit();
-  for (const s of [-1, 1]) wing.beam([0, 0, 0], [s * .55, .22, -.06], .2, '#ffffff', { deep: .06, shade: 0 }).beam([s * .55, .22, -.06], [s * 1.15, .05, -.2], .15, '#d6deea', { deep: .06, shade: 0 });
-  wing.ball(.17, '#ffffff', 0, 0, .05, { sz: 2, shade: 0, sides: 8 });
-  const flock = new THREE.InstancedMesh(wing.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), 7), body = new THREE.Object3D();
-  flock.frustumCulled = false; scene.add(flock);
-  const day = new THREE.Color('#bcd8f5'), night = new THREE.Color('#33479c');
-  const light = dark => { material.emissive.lerpColors(day, night, dark); flock.visible = dark < .5; };
-  const tick = t => {
-    for (const { mesh, x, sway } of drifting) mesh.position.x = x + Math.sin(t * .07 + x) * sway;
-    for (let i = 0; i < 7; i++) {
-      const a = t * (.16 + i * .012) + i * 2.3, r = 9 + i * 1.5;
-      body.position.set((i % 2 ? 24 : -27) + Math.cos(a) * r, 9 + Math.sin(t + i) * .7, 12 + Math.sin(a) * r * .7);
-      body.rotation.set(0, -a, Math.sin(a) * .2); body.scale.set(.8, .8 * (1 + Math.sin(t * 6 + i * 2) * .9), .8);
-      body.updateMatrix(); flock.setMatrixAt(i, body.matrix);
-    }
-    flock.instanceMatrix.needsUpdate = true;
-  };
-  return { light, tick };
-}
-
 /** Rocks and tiny islets offshore, each with a palm or two. */
 function islets(scene, paint, { palm, palmTall, rock }) {
   const sand = new Kit(), at = [[-41, 13, 2.6], [43, 3, 2.9], [-44, -9, 1.9], [31, 29, 2.1], [-25, 30.5, 2.3]];
@@ -152,10 +96,9 @@ export function createWorld(scene, places, detail = 1) {
   sun.shadow.bias = -.0009; sun.shadow.normalBias = .05; sun.shadow.radius = 2.2;
   scene.add(sun);
 
-  const { sea, tick: roll } = createSea(paint.dark);
-  scene.add(createGround(places, detail < 1 ? 22 : 36, paint.dark), sea);
+  scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createSea(paint));
   const fixed = new Kit();
-  mountains(fixed); pier(fixed);
+  mountains(fixed); pier(fixed); hearthstones(fixed);
   const ends = walls(fixed);
   for (const [x, z] of ends) torch(fixed, x + Math.sign(x) * 1.2, 0, z, 2);
   const still = new THREE.Mesh(fixed.geometry(), paint.solid);
@@ -165,12 +108,15 @@ export function createWorld(scene, places, detail = 1) {
 
   const boat = new THREE.Mesh(ship(), paint.solid); boat.castShadow = true; boat.scale.setScalar(.86); boat.position.set(6.8, -1.25, 28.6); scene.add(boat);
   const far = new THREE.Mesh(boat.geometry, paint.solid); far.scale.setScalar(.72); far.position.set(-39, -1.25, 1); scene.add(far);
-  const weather = sky(scene);
-  const ambient = [villagers(scene, places, paint), weather.tick, t => {
+  const ambient = [createPeople(scene, places, paint, detail), t => {
     boat.position.y = -1.3 + Math.sin(t * 1.1) * .12; boat.rotation.set(Math.sin(t * .9) * .035, -1.12, Math.sin(t * 1.1 + 1) * .03);
     far.position.set(-41 + Math.sin(t * .05) * 1.6, -1.35 + Math.sin(t + 2) * .1, 2 + Math.cos(t * .05) * 5); far.rotation.set(Math.sin(t * .8) * .04, -1.2, 0);
   }];
-  for (const [x, z] of ends) { const [k, move] = flame(x + Math.sign(x) * 1.2, 2.1, z, .85), mesh = new THREE.Mesh(k.geometry(), paint.fire); scene.add(mesh); ambient.push(t => move(mesh, t)); }
+  for (const [x, y, z, size] of [...ends.map(([x, z]) => [x + Math.sign(x) * 1.2, 2.1, z, .85]), ...[[0, .1, 1.5], [-.42, -.12, 1.05], [.4, -.2, 1.15], [.1, .45, .8]].map(([dx, dz, size]) => [SQUARE[0] + dx, .3, SQUARE[1] + dz, size])]) {
+    const [k, move] = flame(x, y, z, size), mesh = new THREE.Mesh(k.geometry(), paint.fire);
+    // Put it in place now: the glow after dark is set out from where the flames stand.
+    scene.add(mesh); move(mesh, 0); ambient.push(t => move(mesh, t));
+  }
 
   const buildings = new Map(places.map(place => {
     const building = createBuilding(BUILDERS[place.id], paint, glow);
@@ -183,7 +129,7 @@ export function createWorld(scene, places, detail = 1) {
   scene.updateMatrixWorld(true);
   const flames = [];
   scene.traverse(object => { if (object.material === paint.fire) flames.push(object.getWorldPosition(new THREE.Vector3())); });
-  const night = createNight(scene, flames, paint.dark), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
+  const night = createNight(scene, flames, paint.dark), weather = createWeather(scene, paint, detail), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
   const between = LIGHT.map(pair => pair.map(css => new THREE.Color(css)));
   /** Turns day (0) into night (1). The moon stands where the sun did, so the shadows drawn once still fit. */
   function light(dark) {
@@ -201,8 +147,9 @@ export function createWorld(scene, places, detail = 1) {
   return {
     light, celebrate: night.celebrate, buildings, size: id => SIZE[id] ?? 1,
     tick(t) {
-      roll(t); paint.wind.value = t;
+      paint.wind.value = t;
       for (const move of ambient) move(t);
+      weather.tick(t);
       night.tick(t);
       for (const building of buildings.values()) building.tick(t);
     },

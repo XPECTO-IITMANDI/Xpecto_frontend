@@ -35,6 +35,7 @@ export default function VillageStage({ places, staticView }) {
       stage.current = openVillage(canvas.current, {
         places: latest.current.places, labels: labels.current,
         moving: () => latest.current.playing, night: latest.current.night,
+        covered: () => document.getElementById('loading-screen')?.open ?? false,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
         onLost: () => { stage.current?.dispose(); stage.current = null; settle('off'); },
       });

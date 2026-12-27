@@ -10,8 +10,9 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
  * Draws the village on `canvas` and keeps each HTML label above its building.
  * labels: Map of destination id -> element. moving(): false while animation should hold still.
  * onEnter(id) runs on a tap or click; onLost() when WebGL goes away. `night` is whether it opens after dark.
+ * covered(): true while the loading screen hides the village. The camera swoops in once it is gone.
  */
-export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false }) {
+export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false, covered = () => false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -25,7 +26,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const spots = places.map(place => {
     const building = world.buildings.get(place.id);
     const box = new THREE.Box3().setFromObject(building.group);
-    return { id: place.id, building, box, top: new THREE.Vector3(place.at[0], building.height * world.size(place.id) + .3, place.at[1]), swell: 0 };
+    return { id: place.id, building, box, top: new THREE.Vector3(place.at[0], building.label * world.size(place.id) + .3, place.at[1]), swell: 0 };
   });
 
   // The camera looks at `view` from a distance of `fit` / zoom; `wanted` is where it is heading.
@@ -33,6 +34,9 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   let fit = 50, width = 1, height = 1, rest = 0, limit = 0, time = 0, before = 0, frame = 0;
   // Counting starts below zero, because the first frames are always slow.
   let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false;
+  // The camera leans towards the mouse, sways a little on its own, and starts low and far off when `swoop` is 1.
+  const lean = { x: 0, y: 0 }, leaning = { x: 0, y: 0 };
+  let swoop = covered() ? 1 : 0;
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
   let dark = night ? 1 : 0, darkGoal = dark, settling = false;
@@ -77,8 +81,9 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   }
 
   function draw() {
-    const distance = fit / view.zoom, z = view.z + rest;
-    camera.position.set(view.x, Math.sin(PITCH) * distance, z + Math.cos(PITCH) * distance);
+    const z = view.z + rest, far = swoop ** 3, close = 1 / view.zoom;
+    const yaw = (lean.x * .075 + Math.sin(time * .17) * .04) * close - far * .55, pitch = PITCH + lean.y * .035 * close - far * .26, distance = fit * close * (1 + far * .35);
+    camera.position.set(view.x + Math.sin(yaw) * Math.cos(pitch) * distance, Math.sin(pitch) * distance, z + Math.cos(yaw) * Math.cos(pitch) * distance);
     camera.lookAt(view.x, 1.5, z);
     camera.updateMatrixWorld();
     for (const spot of spots) {
@@ -88,7 +93,8 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
       const x = (place.x + 1) / 2 * width, y = (1 - place.y) / 2 * height;
       label.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       label.style.zIndex = Math.round(spot.top.z + 30);
-      label.style.visibility = x < -60 || x > width + 60 ? 'hidden' : 'visible';
+      // Names appear once the opening swoop has settled.
+      label.style.visibility = swoop > .25 || x < -60 || x > width + 60 ? 'hidden' : 'visible';
     }
     renderer.render(scene, camera);
   }
@@ -100,6 +106,9 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     if (before) pace(now - before);
     before = now;
     if (alive) time += dt;
+    if (!alive) lean.x = lean.y = swoop = 0;
+    else if (!covered()) swoop = Math.max(0, swoop - dt / 2.6);
+    for (const key of ['x', 'y']) if (alive) lean[key] += (leaning[key] - lean[key]) * damp(3, dt);
     if (!drag && Math.abs(glide) > .02) { wanted.x += glide * dt; glide *= Math.exp(-4 * dt); keepInside(); }
     let settled = true;
     for (const key of ['x', 'z', 'zoom']) {
@@ -175,6 +184,11 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     if (id) onEnter(id);
   }, listen);
   for (const type of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => { if (drag?.id === event.pointerId) { drag = null; glide = 0; } }, listen);
+  // The whole window counts, because buttons and labels lie over the canvas.
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return;
+    leaning.x = event.clientX / innerWidth * 2 - 1; leaning.y = event.clientY / innerHeight * 2 - 1;
+  }, { ...listen, passive: true });
   canvas.addEventListener('pointerleave', () => { if (!drag) hover(null); }, listen);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (!ended) onLost(); }, listen);
   document.addEventListener('visibilitychange', wake, listen);

@@ -7,7 +7,13 @@ body { margin:0; color:#fff; font:700 1.05rem/1.55 var(--body); --quiet:#dbe8ff;
 body::before { content:''; position:fixed; inset:0; z-index:-2; background:url(/village/ridges.svg) bottom calc(var(--tabs-h) - 2px) center/max(100%,1100px) auto no-repeat,var(--backdrop); }
 body::after { content:''; position:fixed; inset:0 0 35%; z-index:-1; pointer-events:none; opacity:0; transition:opacity 1.5s; mask:linear-gradient(#000 40%,#0000);
   background:radial-gradient(circle 1.6px at 40px 60px,#fff,#0000) 0 0/310px 270px,radial-gradient(circle 1.2px at 190px 130px,#cfe0ff,#0000) 0 0/230px 210px,radial-gradient(circle 1px at 90px 170px,#fffd,#0000) 0 0/170px 190px,radial-gradient(circle 2px at 260px 40px,#ffe9a8,#0000) 0 0/470px 390px; }
-[data-sky=night] body::after { opacity:.9; }
+[data-sky=night] body::after { opacity:.9; animation:twinkle 4.5s ease-in-out infinite alternate; }
+/* Two rows of clouds drift by at different speeds. After dark the nearer row makes way for a shooting star. */
+html::before,html::after { content:''; position:fixed; z-index:-1; pointer-events:none; }
+html::before,html:not([data-sky=night])::after { inset:4rem 0 auto -1600px; height:340px; background:url(/village/drift.svg) 0 0/1600px 340px repeat-x; opacity:.16; animation:drift 150s linear infinite; }
+html:not([data-sky=night])::after { top:34vh; background-position-x:640px; opacity:.22; animation-duration:85s; }
+[data-sky=night]::before { opacity:.05; }
+[data-sky=night]::after { top:14vh; right:12vw; width:11rem; height:3px; border-radius:3px; background:linear-gradient(90deg,#fff,#bcd4ff66 30%,#0000); rotate:-32deg; opacity:0; animation:shoot 13s ease-in 3s infinite; }
 h1,h2,h3 { margin:0 0 .5em; font-family:var(--head); font-weight:400; line-height:1.15; letter-spacing:.01em; overflow-wrap:break-word; }
 h2 { font-size:1.55rem; } h3 { font-size:1.2rem; }
 p { margin:0 0 .8em; } p:last-child { margin-bottom:0; }
@@ -129,6 +135,9 @@ fieldset.field label { font-weight:700; }
 .loader span { width:26px; height:26px; border:3px solid var(--outline); border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff2a8 0 22%,#ffc62b 26%); animation:hop .6s ease-in-out infinite alternate; }
 .loader span:nth-child(2) { animation-delay:.15s; } .loader span:nth-child(3) { animation-delay:.3s; }
 @keyframes shimmer { to { background-position:-200% 0; } }
+@keyframes drift { to { transform:translateX(1600px); } }
+@keyframes twinkle { to { opacity:.5; } }
+@keyframes shoot { 0% { transform:none; opacity:0; } 1.5% { opacity:1; } 6%,to { transform:translateX(-46rem); opacity:0; } }
 @keyframes hop { to { transform:translateY(-18px); } }
 
 @media (prefers-reduced-motion:reduce) {

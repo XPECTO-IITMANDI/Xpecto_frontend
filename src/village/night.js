@@ -8,12 +8,12 @@ export const HEARTH = 'float hearth(vec3 at) { return smoothstep(31., 7., length
 const LANTERNS = 20, SPARKS = 110, SHELLS = 5;
 const COLORS = ['#ffd23e', '#5cc0ff', '#ff6a5e', '#8df05a', '#ff7ad0'];
 
-/** Round lights that always face the viewer. `body` is the rest of the vertex shader, which calls `place(position, width)`; `ink` is the fragment shader. */
-function lights(attributes, uniforms, body, ink) {
+/** Round lights (or petals, with normal blending) that always face the viewer. `body` is the rest of the vertex shader, which calls `place(position, width)`; `ink` is the fragment shader. */
+export function lights(attributes, uniforms, body, ink, blending = THREE.AdditiveBlending) {
   const geometry = new THREE.BufferGeometry(), pixels = { value: 900 }, size = new THREE.Vector2();
   for (const [name, [values, width]] of Object.entries(attributes)) geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, width));
   const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...uniforms, pixels },
+    transparent: true, depthWrite: false, blending, uniforms: { ...uniforms, pixels },
     vertexShader: `uniform float pixels;
       void place(vec3 at, float wide) { vec4 seen = modelViewMatrix * vec4(at, 1.); seen.z += 1.2; gl_Position = projectionMatrix * seen; gl_PointSize = wide * pixels * projectionMatrix[1][1] * .5 / -seen.z; }
       ${body}`,

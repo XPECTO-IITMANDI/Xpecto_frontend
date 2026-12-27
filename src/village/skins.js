@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HEARTH } from './night';
 import { seeded, TAU } from './random';
+import { GUST, SHADE, createFloats } from './weather';
 
 /** Hand-painted surfaces. Each is a small tile of light and dark that is multiplied over a model's colour. */
 export const SKINS = ['plain', 'stone', 'plank', 'shingle', 'leaf', 'rock', 'plaster', 'metal', 'cloth', 'thatch'];
@@ -156,31 +157,36 @@ function skinTexture() {
  * `dark.value` runs from 0 (day) to 1 (night), when windows light up and the village glows from within.
  */
 export function createPaint() {
-  const skins = { value: skinTexture() }, wind = { value: 0 }, dark = { value: 0 };
+  const skins = { value: skinTexture() }, wind = { value: 0 }, dark = { value: 0 }, floats = createFloats();
   const make = (sway, options) => {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
     material.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { skins, wind, dark });
+      Object.assign(shader.uniforms, { skins, wind, dark, floats });
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 skin; varying vec3 vSkin; varying vec3 vPlace; uniform float wind;')
+        .replace('#include <common>', '#include <common>\nattribute vec3 skin; varying vec3 vSkin; varying vec3 vPlace; varying float vShade; uniform float wind;' + SHADE + GUST)
         .replace('#include <project_vertex>', `#include <project_vertex>
           vec4 spot = vec4(transformed, 1.);
           #ifdef USE_INSTANCING
             spot = instanceMatrix * spot;
           #endif
-          vPlace = (modelMatrix * spot).xyz;`)
+          vPlace = (modelMatrix * spot).xyz;
+          // Follow the sunlight down to the ground, where shadows are worked out. Balloons fly above their own.
+          vec2 below = vPlace.xz + vPlace.y * vec2(.75, -.4);
+          vShade = vPlace.y > 7.4 ? clouded(below, wind) : shade(below, wind);`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vSkin = skin;
           ${sway ? `#ifdef USE_INSTANCING
-            float phase = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .5;
+            mat4 rooted = modelMatrix * instanceMatrix;
           #else
-            float phase = 0.;
+            mat4 rooted = modelMatrix;
           #endif
-          float bend = max(0., position.y - .6);
-          transformed.x += (sin(wind * 1.5 + phase) + .5 * sin(wind * 3.1 + phase * 2.)) * .022 * bend;
-          transformed.z += cos(wind * 1.2 + phase) * .014 * bend;` : ''}`);
+          // Every plant leans downwind as a gust passes, springs back, and rustles.
+          vec3 lee = normalize(vec3(1., 0., .3) * mat3(rooted)), root = rooted[3].xyz;
+          float phase = root.x * .35 + root.z * .5, blow = gust(root.xz, wind), bend = max(0., position.y - .5);
+          transformed += lee * bend * (blow * .1 + sin(wind * 1.7 + phase) * .02 + sin(wind * 5.2 + phase * 2.) * .022 * blow);
+          transformed += normal * sin(wind * 5.5 + position.x * 3. + position.z * 4. + phase) * .028 * (.35 + blow) * min(1., bend);` : ''}`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vSkin; varying vec3 vPlace; uniform float dark; uniform highp sampler2DArray skins; ${HEARTH}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vSkin; varying vec3 vPlace; varying float vShade; uniform float dark; uniform highp sampler2DArray skins; ${HEARTH} ${SHADE}`)
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat worn = texture(skins, vSkin).r * 1.275; diffuseColor.rgb *= mix(1., worn, .92);')
         .replace('#include <opaque_fragment>', `
           vec3 eye = normalize(vViewPosition), sky = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
@@ -191,9 +197,11 @@ export function createPaint() {
             vec3 sun = normalize((viewMatrix * vec4(-.55, .8, .28, 0.)).xyz);
             outgoingLight += diffuseColor.rgb * smoothstep(-.1, .9, dot(bounce, sky)) * mix(.38, .16, dark) + vec3(1., .94, .74) * pow(max(dot(bounce, sun), 0.), 22.) * mix(.75, .3, dark);
           }
+          outgoingLight = shaded(outgoingLight, vShade, dark);
           outgoingLight += diffuseColor.rgb * vec3(1., .47, .14) * hearth(vPlace) * dark * .85;
           outgoingLight = max(vec3(0.), mix(vec3(dot(outgoingLight, vec3(.3, .59, .11))), outgoingLight, 1.05));
-          // Kit marks window panes by adding .3 to their skin's number.
+          // Kit marks window panes by adding .3 to their skin's number, and cloth lit from inside by adding .15.
+          if (abs(fract(vSkin.z) - .15) < .07) outgoingLight += diffuseColor.rgb * vec3(1., .62, .3) * dark * .95;
           if (abs(fract(vSkin.z) - .3) < .1) outgoingLight = mix(outgoingLight, vec3(1., .68, .22), dark);
           #include <opaque_fragment>`);
     };
@@ -201,7 +209,7 @@ export function createPaint() {
     return material;
   };
   return {
-    solid: make(false), leafy: make(true, { side: THREE.DoubleSide }), wind, dark,
+    solid: make(false), leafy: make(true, { side: THREE.DoubleSide }), wind, dark, floats,
     fire: new THREE.MeshBasicMaterial({ vertexColors: true }),
     puff: new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#c9d6e8', emissiveIntensity: .5, transparent: true, opacity: .62, depthWrite: false }),
     dispose() { skins.value.dispose(); },

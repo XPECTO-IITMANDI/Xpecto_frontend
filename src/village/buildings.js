@@ -54,13 +54,22 @@ function arena(k) {
     banner(k, x, 1.3, 5.6, '#2f74ea', { w: .8, h: 2 });
   }
   k.box(2.2, 1.1, 1.3, STONE, 0, 2.7, 4.8).slab(star(5, .5, .22), .2, GOLD, 0, 3.25, 5.55); door(k, 0, 0, 5.25, { w: 1.6, h: 2.2, color: WOOD_DARK });
-  // Two training robots face off on the sand.
+  // Two training robots trade punches on the sand, with a spark where each one lands.
+  const jab = beat => { const at = beat % 1; return at < .3 ? Math.sin(at / .3 * Math.PI) : 0; }, moving = [];
   for (const [x, color, face] of [[-1.45, '#2f74ea', 1], [1.45, '#f0473d', -1]]) {
-    for (const z of [-.5, .5]) k.box(1.3, .5, .42, '#4a5474', x, 1.4, z, { round: .2 }).cyl(.2, .2, .1, GOLD, x - .35, 1.65, z + .2, { rx: Math.PI / 2, sides: 10 }).cyl(.2, .2, .1, GOLD, x + .35, 1.65, z + .2, { rx: Math.PI / 2, sides: 10 });
-    k.box(1.35, 1.25, 1.15, color, x, 1.85, 0, { round: .22, skin: 'metal' }).box(1, .8, .9, '#eef1f8', x, 3.1, 0, { round: .2, skin: 'metal' }).box(.16, .28, .7, '#40e0ff', x + face * .46, 3.38, 0, { shade: 0 });
-    k.beam([x + face * .5, 2.6, .55], [x + face * 1.15, 2.75, .3], .28, IRON).ball(.3, GOLD, x + face * 1.2, 2.78, .28, { skin: 'metal', sides: 10 }).cyl(.05, .05, .4, IRON, x, 3.9, 0, { sides: 6 }).ball(.15, '#ff5b4d', x, 4.35, 0, { sides: 8 });
+    const k = new Kit();
+    for (const z of [-.5, .5]) k.box(1.3, .5, .42, '#4a5474', 0, .02, z, { round: .2 }).cyl(.2, .2, .1, GOLD, -.35, .27, z + .2, { rx: Math.PI / 2, sides: 10 }).cyl(.2, .2, .1, GOLD, .35, .27, z + .2, { rx: Math.PI / 2, sides: 10 });
+    k.box(1.35, 1.25, 1.15, color, 0, .47, 0, { round: .22, skin: 'metal' }).box(1, .8, .9, '#eef1f8', 0, 1.72, 0, { round: .2, skin: 'metal' }).box(.16, .28, .7, '#40e0ff', .46, 2, 0, { shade: 0 });
+    k.beam([.5, 1.22, .55], [1.15, 1.37, .3], .28, IRON).ball(.3, GOLD, 1.2, 1.4, .28, { skin: 'metal', sides: 10 }).cyl(.05, .05, .4, IRON, 0, 2.52, 0, { sides: 6 }).ball(.15, '#ff5b4d', 0, 2.97, 0, { sides: 8 });
+    moving.push([k, (mesh, t) => {
+      const beat = t * .8, hit = jab(beat + (face > 0 ? 0 : .5)), taken = jab(beat + (face > 0 ? .42 : -.08));
+      mesh.position.set(x * 1.12 + face * (hit * .5 - taken * .28), 1.38 + Math.abs(Math.sin(t * 5 + x)) * .06, Math.sin(t * .9) * .25);
+      mesh.rotation.set(0, (face > 0 ? 0 : Math.PI) + Math.sin(t * 1.3 + x) * .16 - hit * .3, taken * .16 - hit * .08);
+    }]);
   }
-  const moving = [];
+  moving.push([new Kit().slab(star(6, .62, .26), .12, '#fff3a0', 0, 0, 0, { shade: 0, skin: 'plain' }), (mesh, t) => {
+    const beat = t * .8 % .5; mesh.position.set(0, 2.95, .9); mesh.rotation.set(-.6, 0, t * 5); mesh.scale.setScalar(Math.max(.001, 1 - Math.abs(beat - .17) * 11));
+  }, 'fire']);
   for (const [x, z, color] of [[-3.5, -3.3, '#2f74ea'], [3.5, -3.3, '#f0473d'], [0, -4.8, GOLD]]) { k.pole(2.6, x, 3.2, z); moving.push(flag(color, x, 4.8, z, 1.05)); }
   return { height: 6.4, moving };
 }
@@ -149,7 +158,8 @@ function gate(k) {
   k.box(2.9, 2.9, .3, GOLD, 0, 3.2, 1.05, { round: .14 }).box(2.5, 2.5, .36, '#fffaf0', 0, 3.4, 1.06, { shade: 0 });
   ['1110111', '1010101', '1110111', '0001000', '1110101', '1010010', '1110111'].forEach((row, r) => [...row].forEach((on, c) => { if (on === '1') k.box(.29, .29, .1, NAVY, -.93 + c * .31, 5.42 - r * .31, 1.26, { round: .02, shade: 0 }); }));
   k.box(3.1, .2, 1.2, WOOD_DARK, 0, 0, .4);
-  return { height: 9.2, moving: [flame(-1.55, 1.9, 2, .75), flame(1.55, 1.9, 2, .75), flag('#ffc62b', -3, 9.3, 0, .8), flag('#ffc62b', 3, 9.3, 0, .8)] };
+  // The name hangs between the towers, clear of the square behind.
+  return { height: 9.2, label: 5.4, moving: [flame(-1.55, 1.9, 2, .75), flame(1.55, 1.9, 2, .75), flag('#ffc62b', -3, 9.3, 0, .8), flag('#ffc62b', 3, 9.3, 0, .8)] };
 }
 
 function treasury(k) {
@@ -321,10 +331,10 @@ export const BUILDERS = {
   ambassadors: signalTower, account: altar, gallery: photoHouse, merchandise: market, mess: kitchen, map: lookout, admin: keep,
 };
 
-/** Returns { group, height, tick(seconds) } for one of the draw functions above. `paint` is shared by every model. */
+/** Returns { group, height, label, tick(seconds) } for one of the draw functions above; `label` is how high its name floats. `paint` is shared by every model. */
 export function createBuilding(draw, paint, glow) {
   const kit = new Kit(), group = new THREE.Group();
-  const { height, moving = [] } = draw(kit);
+  const { height, label = height, moving = [] } = draw(kit);
   const body = new THREE.Mesh(kit.geometry(), paint.solid);
   body.castShadow = body.receiveShadow = true;
   group.add(body);
@@ -334,6 +344,6 @@ export function createBuilding(draw, paint, glow) {
     update(mesh, 0);
     return [mesh, update];
   });
-  return { group, height, tick(t) { for (const [mesh, update] of parts) update(mesh, t); } };
+  return { group, height, label, tick(t) { for (const [mesh, update] of parts) update(mesh, t); } };
 }
 export const createGlow = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .26, depthWrite: false });
