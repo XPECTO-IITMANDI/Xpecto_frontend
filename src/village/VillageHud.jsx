@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import api from '../api';
 import Avatar from '../components/Avatar';
+import FestTitle from '../components/FestTitle';
 import Icon from '../components/Icon';
 import PlacesMenu from '../components/PlacesMenu';
 import SkySwitch from '../components/SkySwitch';
@@ -28,7 +29,7 @@ export default function VillageHud({ staticView }) {
       <span><b>{user ? user.name : 'Sign in'}</b><small>{user ? 'My profile' : 'Join the fest'}</small></span>
     </Link>
     <div className="hud-title">
-      <h1 id="village-title">{fest?.name || 'XPECTO'}</h1>
+      <h1 id="village-title"><FestTitle fest={fest} /></h1>
       {fest?.tagline && <p>{fest.tagline}</p>}
     </div>
     <div className="hud-sky">

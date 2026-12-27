@@ -1,6 +1,8 @@
 import { useFestival } from '../context/FestivalContext';
 import { Link } from 'react-router';
 import { contactGroups } from '../contacts';
+import { festName } from '../utils';
+import FestTitle from './FestTitle';
 
 export default function FestivalFooter() {
   const { data: fest } = useFestival();
@@ -9,7 +11,7 @@ export default function FestivalFooter() {
   return <footer className="site-footer">
     <div className="site-footer-inner">
       <div className="site-footer-top">
-        <Link className="site-footer-logo" to="/">{fest?.name || 'XPECTO'}</Link>
+        <Link className="site-footer-logo" to="/"><FestTitle fest={fest} /></Link>
         {instagram.length > 0 && <section aria-label="Social media"><h2>Connect with us</h2>
           {instagram.map(link => <a key={link} href={link} target="_blank" rel="noreferrer">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".9" fill="currentColor"/></svg>
@@ -25,7 +27,7 @@ export default function FestivalFooter() {
           {phones?.map(phone => <a key={phone} href={'tel:' + phone.replace(/[^+\d]/g, '')}>{phone}</a>)}
         </section>)}
       </div>
-      <div className="site-footer-bottom"><small>© {fest?.name || "XPECTO"}</small>
+      <div className="site-footer-bottom"><small>© {festName(fest)}</small>
         <nav aria-label="Footer navigation">{['Events', 'Gallery', 'Sponsors', 'Team'].map(label => <Link key={label} to={'/' + label.toLowerCase()}>{label}</Link>)}</nav>
       </div>
     </div>

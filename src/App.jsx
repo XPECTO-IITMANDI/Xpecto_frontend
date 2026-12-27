@@ -10,6 +10,7 @@ import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
 import { SkyProvider } from './context/SkyContext';
 import AppRoutes from './routes';
+import { festName } from './utils';
 
 // A new page starts at the top, or at the section its address names. Links within a page are left to the browser.
 function RouteScroll() {
@@ -30,7 +31,7 @@ function Seo({ pathname }) {
       '/accommodations': ['Accommodations | XPECTO', 'Plan your stay at IIT Mandi and register for XPECTO accommodation.'],
       '/': ['XPECTO | Techfest of IIT Mandi', 'Discover XPECTO at IIT Mandi: competitions, workshops, events and fest registrations.'],
       '/about': ['About XPECTO | IIT Mandi', 'Learn about XPECTO, the annual techno-management fest of IIT Mandi.'],
-      '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of XPECTO at IIT Mandi.'],
+      '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of the fest at IIT Mandi.'],
       '/events': ['Events | XPECTO', 'Explore competitions and events at XPECTO, the techfest of IIT Mandi.'],
       '/workshops': ['Workshops | XPECTO', 'Discover workshops and hands-on learning sessions at XPECTO.'],
       '/pronites': ['Pronites | XPECTO', 'See the XPECTO pronite lineup at IIT Mandi and get your pass.'],
@@ -49,8 +50,8 @@ function Seo({ pathname }) {
     const [baseTitle, baseDescription] = isEvent
       ? ['Event details | XPECTO', 'Schedule, venue and registration details for this XPECTO event.']
       : pages[isAdmin ? '/admin' : pathname] || pages['/'];
-    const title = baseTitle.replace('XPECTO', () => fest?.name || 'XPECTO');
-    const description = baseDescription.replace('XPECTO', () => fest?.name || 'XPECTO');
+    const title = baseTitle.replace('XPECTO', () => festName(fest));
+    const description = baseDescription.replace('XPECTO', () => festName(fest));
     const privatePage = isAdmin || ['/profile', '/auth', '/qrs'].includes(pathname);
     const canonical = `https://www.xpecto.org${pathname === '/' ? '/' : pathname}`;
 
@@ -70,7 +71,7 @@ function Seo({ pathname }) {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonical);
-  }, [pathname, fest?.name]);
+  }, [pathname, fest]);
 
   return null;
 }

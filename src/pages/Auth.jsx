@@ -4,6 +4,8 @@ import { useState, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { useFestival } from '../context/FestivalContext';
+import { festName } from '../utils';
 import api from '../api';
 import { shrinkPhoto } from '../lib/photo';
 import { INDIA_STATES, INSTITUTIONS_BY_STATE } from '../data/institutions';
@@ -33,6 +35,7 @@ function validate(mode, v, otherInstitution, photo) {
 }
 
 export default function Auth() {
+  const { data: fest } = useFestival();
   const { user, login, signup } = useAuth();
   const navigate = useNavigate();
   const from = useLocation().state?.from || '/';
@@ -138,7 +141,7 @@ export default function Auth() {
   };
 
   return (
-    <DestinationPage world="account" title={resetMode ? 'Reset password' : mode === 'login' ? 'Sign in' : 'Join XPECTO'}>
+    <DestinationPage world="account" title={resetMode ? 'Reset password' : mode === 'login' ? 'Sign in' : `Join ${festName(fest)}`}>
       <div className="panel auth-panel">
         <div className="auth-tabs" role="tablist" aria-label="Account">
           {Object.keys(MODES).map((m, i) => (

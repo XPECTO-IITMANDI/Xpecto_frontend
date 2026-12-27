@@ -4,8 +4,9 @@ import api from '../api';
 import DestinationPage from '../components/DestinationPage';
 import ErrorState from '../components/ErrorState';
 import { useAuth } from '../context/AuthContext';
+import { useFestival } from '../context/FestivalContext';
 import useAsync from '../hooks/useAsync';
-import { compareByPreferredOrder, SPONSOR_TIER_ORDER } from '../utils';
+import { compareByPreferredOrder, festName, SPONSOR_TIER_ORDER } from '../utils';
 import '../styles/sponsors.css';
 
 // Earlier sample records store a neon nameplate as their logo. Use the same
@@ -52,6 +53,7 @@ function tierLabel(tier, count) {
 export default function Sponsors() {
   const { data, error, reload } = useAsync(api.getSponsors, []);
   const { isAdmin } = useAuth();
+  const { data: fest } = useFestival();
   const groups = useMemo(() => {
     const grouped = new Map();
     for (const sponsor of data || []) {
@@ -64,7 +66,7 @@ export default function Sponsors() {
   }, [data]);
 
   return (
-    <DestinationPage world="sponsors" intro="The companies and organisations behind XPECTO.">
+    <DestinationPage world="sponsors" intro={`The companies and organisations behind ${festName(fest)}.`}>
       {isAdmin && <Link to="/admin?tab=sponsors" className="btn btn-blue btn-small sponsor-edit">Edit sponsors</Link>}
       {error ? <ErrorState message={error.message} onRetry={reload} /> :
         !data ? <div className="sponsor-loading" aria-busy="true" aria-label="Loading sponsors">

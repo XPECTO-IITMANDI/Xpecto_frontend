@@ -2,10 +2,13 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../api';
 import DestinationPage from '../components/DestinationPage';
+import { useFestival } from '../context/FestivalContext';
+import { festName } from '../utils';
 
 const initial = { name: '', email: '', phone: '', college: '', city: '', course: '', year: '', socialLink: '', reach: '', motivation: '' };
 
 export default function CampusAmbassador() {
+  const { data: fest } = useFestival();
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -29,10 +32,10 @@ export default function CampusAmbassador() {
   };
 
   return (
-    <DestinationPage world="ambassadors" intro="Represent XPECTO at your college.">
+    <DestinationPage world="ambassadors" intro={`Represent ${festName(fest)} at your college.`}>
       <section className="panel" id="amb-application">
         <h2>{submitted ? 'Application received' : 'Your application'}</h2>
-        {submitted && <p role="status">Thank you for applying. The XPECTO team will contact you after reviewing your application.</p>}
+        {submitted && <p role="status">Thank you for applying. The {festName(fest)} team will contact you after reviewing your application.</p>}
         {!submitted && <form onSubmit={submit}>
           <fieldset><legend>Contact details</legend><div className="field-grid">
           <div className="field"><label htmlFor="ca-name">Full name</label><input id="ca-name" required value={form.name} onChange={e => set('name', e.target.value)} /></div>

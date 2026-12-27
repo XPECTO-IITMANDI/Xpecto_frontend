@@ -11,6 +11,14 @@ export function festivalDates(start, end) {
   if (!end || !(last >= first) || !festDate.formatRange) return [fmtDate(start), fmtDate(end)].filter(Boolean).join(' – ');
   return festDate.formatRange(first, last);
 }
+/**
+ * The fest with its year: 'XPECTO 2027'. The year follows the start date set in Admin, so next year's fest needs no
+ * change here. A name that already has a year in it ('XPECTO 2027', "XPECTO '27") stays as it is.
+ */
+export function festName(fest) {
+  const name = fest?.name || 'XPECTO', year = fest?.startDate ? istDay(fest.startDate).slice(0, 4) : '2027';
+  return /\d{2}/.test(name) ? name : `${name} ${year}`;
+}
 /** The calendar day in India, as '2027-02-20'. */
 export const istDay = iso => iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
 /** 'Sat, 20 Feb' from '2027-02-20' */

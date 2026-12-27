@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { destinationModules } from '../destinationModules';
+import { festName } from '../utils';
 import { accessibleDestinations } from './destinations';
 import VillageHud from './VillageHud';
 import VillageStage from './VillageStage';
@@ -21,7 +22,7 @@ export default function Village({ staticView = false }) {
       <VillageHud staticView={staticView} />
     </section>
     <section className="festival" id="festival" aria-label="About the fest">
-      {staticView ? <a href="/about">About XPECTO at IIT Mandi</a> :
+      {staticView ? <a href="/about">About {festName()} at IIT Mandi</a> :
         <Suspense fallback={<p className="page" role="status">Loading festival information…</p>}><About /></Suspense>}
     </section>
     <section className="page" id="places" aria-labelledby="places-title">
