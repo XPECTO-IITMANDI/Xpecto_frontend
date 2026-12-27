@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BUILDERS, createBuilding, createGlow } from './buildings';
 import { CREAM, GOLD, IRON, Kit, STONE, STONE_DARK, WOOD, WOOD_DARK } from './kit';
 import { createGround, createSea, facing } from './ground';
+import { createNight } from './night';
 import { plant } from './plants';
 import { barrel, crate, flame, shield, torch } from './props';
 import { seeded } from './random';
@@ -105,7 +106,9 @@ function sky(scene) {
   wing.ball(.17, '#ffffff', 0, 0, .05, { sz: 2, shade: 0, sides: 8 });
   const flock = new THREE.InstancedMesh(wing.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), 7), body = new THREE.Object3D();
   flock.frustumCulled = false; scene.add(flock);
-  return t => {
+  const day = new THREE.Color('#bcd8f5'), night = new THREE.Color('#33479c');
+  const light = dark => { material.emissive.lerpColors(day, night, dark); flock.visible = dark < .5; };
+  const tick = t => {
     for (const { mesh, x, sway } of drifting) mesh.position.x = x + Math.sin(t * .07 + x) * sway;
     for (let i = 0; i < 7; i++) {
       const a = t * (.16 + i * .012) + i * 2.3, r = 9 + i * 1.5;
@@ -115,6 +118,7 @@ function sky(scene) {
     }
     flock.instanceMatrix.needsUpdate = true;
   };
+  return { light, tick };
 }
 
 /** Rocks and tiny islets offshore, each with a palm or two. */
@@ -127,6 +131,10 @@ function islets(scene, paint, { palm, palmTall, rock }) {
   for (const [x, z, s] of [[-37, 20, 1.2], [38, 14, 1.1], [24, 27, .9], [-33, 26, .8], [40, -6, 1]]) put(rock, paint.solid, x, z, s, x, -1.5);
 }
 
+// [day, night] for the sky's light, the light off the ground, the sun or moon, and the haze.
+const LIGHT = [['#d5e9ff', '#7f98ff'], ['#b99a68', '#30336e'], ['#fff0d0', '#a9c0ff'], ['#6cc6ee', '#101f5c']];
+const SUNSET = new THREE.Color('#ff8a3c');
+
 // The town hall is the biggest thing in the village, as it should be.
 const SIZE = { home: 1.22, events: 1.02, team: .98, workshops: 1.02, map: .95, ambassadors: .92, gallery: 1, qrs: 1.02, accommodations: .98, admin: .88 };
 
@@ -134,8 +142,9 @@ const SIZE = { home: 1.22, events: 1.02, team: .98, workshops: 1.02, map: .95, a
 export function createWorld(scene, places, detail = 1) {
   const paint = createPaint(), glow = createGlow(), extras = [glow, paint.solid, paint.leafy, paint.fire, paint.puff];
   scene.fog = new THREE.Fog('#6cc6ee', 105, 215);
-  scene.add(new THREE.HemisphereLight('#d5e9ff', '#b99a68', 1.62));
-  const sun = new THREE.DirectionalLight('#fff0d0', 2.7);
+  const air = new THREE.HemisphereLight();
+  scene.add(air);
+  const sun = new THREE.DirectionalLight();
   sun.position.set(-30, 40, 16);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(detail < 1 ? 2048 : 4096);
@@ -143,8 +152,8 @@ export function createWorld(scene, places, detail = 1) {
   sun.shadow.bias = -.0009; sun.shadow.normalBias = .05; sun.shadow.radius = 2.2;
   scene.add(sun);
 
-  const { sea, tick: roll } = createSea();
-  scene.add(createGround(places, detail < 1 ? 22 : 36), sea);
+  const { sea, tick: roll } = createSea(paint.dark);
+  scene.add(createGround(places, detail < 1 ? 22 : 36, paint.dark), sea);
   const fixed = new Kit();
   mountains(fixed); pier(fixed);
   const ends = walls(fixed);
@@ -156,7 +165,8 @@ export function createWorld(scene, places, detail = 1) {
 
   const boat = new THREE.Mesh(ship(), paint.solid); boat.castShadow = true; boat.scale.setScalar(.86); boat.position.set(6.8, -1.25, 28.6); scene.add(boat);
   const far = new THREE.Mesh(boat.geometry, paint.solid); far.scale.setScalar(.72); far.position.set(-39, -1.25, 1); scene.add(far);
-  const ambient = [villagers(scene, places, paint), sky(scene), t => {
+  const weather = sky(scene);
+  const ambient = [villagers(scene, places, paint), weather.tick, t => {
     boat.position.y = -1.3 + Math.sin(t * 1.1) * .12; boat.rotation.set(Math.sin(t * .9) * .035, -1.12, Math.sin(t * 1.1 + 1) * .03);
     far.position.set(-41 + Math.sin(t * .05) * 1.6, -1.35 + Math.sin(t + 2) * .1, 2 + Math.cos(t * .05) * 5); far.rotation.set(Math.sin(t * .8) * .04, -1.2, 0);
   }];
@@ -170,11 +180,30 @@ export function createWorld(scene, places, detail = 1) {
     scene.add(building.group);
     return [place.id, building];
   }));
+  scene.updateMatrixWorld(true);
+  const flames = [];
+  scene.traverse(object => { if (object.material === paint.fire) flames.push(object.getWorldPosition(new THREE.Vector3())); });
+  const night = createNight(scene, flames, paint.dark), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
+  const between = LIGHT.map(pair => pair.map(css => new THREE.Color(css)));
+  /** Turns day (0) into night (1). The moon stands where the sun did, so the shadows drawn once still fit. */
+  function light(dark) {
+    paint.dark.value = dark;
+    [air.color, air.groundColor, sun.color, scene.fog.color].forEach((color, i) => color.lerpColors(...between[i], dark));
+    // Dusk passes through a low orange sun.
+    const low = Math.sin(Math.PI * dark);
+    sun.color.lerp(SUNSET, low * .75);
+    air.intensity = 1.62 - dark * .84; sun.intensity = 2.7 - dark * 1.8;
+    glow.opacity = .26 + dark * .3;
+    paint.puff.emissive.lerpColors(smoke, dusk, dark);
+    weather.light(dark);
+  }
+  light(0);
   return {
-    buildings, size: id => SIZE[id] ?? 1,
+    light, celebrate: night.celebrate, buildings, size: id => SIZE[id] ?? 1,
     tick(t) {
       roll(t); paint.wind.value = t;
       for (const move of ambient) move(t);
+      night.tick(t);
       for (const building of buildings.values()) building.tick(t);
     },
     dispose() {

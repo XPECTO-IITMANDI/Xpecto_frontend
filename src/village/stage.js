@@ -9,15 +9,16 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 /**
  * Draws the village on `canvas` and keeps each HTML label above its building.
  * labels: Map of destination id -> element. moving(): false while animation should hold still.
- * onEnter(id) runs on a tap or click; onLost() when WebGL goes away.
+ * onEnter(id) runs on a tap or click; onLost() when WebGL goes away. `night` is whether it opens after dark.
  */
-export function openVillage(canvas, { places, labels, moving, onEnter, onLost }) {
+export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 20, 420);
-  scene.background = new THREE.Color('#2a9fd6');
+  const day = new THREE.Color('#2a9fd6'), late = new THREE.Color('#0a1a52');
+  scene.background = day.clone();
   const world = createWorld(scene, places, Math.min(screen.width, screen.height) < 700 ? .6 : 1);
 
   const abort = new AbortController(), listen = { signal: abort.signal };
@@ -34,6 +35,10 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost })
   let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false;
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
+  let dark = night ? 1 : 0, darkGoal = dark, settling = false;
+  function dim(to) { dark = to; world.light(dark); scene.background.lerpColors(day, late, dark); }
+  dim(dark);
+
   const place = new THREE.Vector3();
   function resize() {
     width = Math.max(1, canvas.clientWidth); height = Math.max(1, canvas.clientHeight);
@@ -43,7 +48,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost })
     const across = 38.5 / (half * camera.aspect), deep = 78;
     fit = clamp(across, deep, 125);
     limit = Math.max(0, 33 - fit * half * camera.aspect * .84);
-    rest = camera.aspect < 1 ? -4.6 : -.3;
+    rest = camera.aspect < 1 ? -4.6 : -1.1;
     camera.updateProjectionMatrix();
     fill();
     renderer.shadowMap.autoUpdate = false;
@@ -91,7 +96,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost })
   function step(now) {
     frame = 0;
     if (ended || !visible || document.hidden) return;
-    const dt = Math.min(.05, before ? (now - before) / 1000 : 1 / 60), alive = moving() && !calm;
+    const gap = before ? now - before : 1000 / 60, dt = Math.min(.05, gap / 1000), alive = moving() && !calm;
     if (before) pace(now - before);
     before = now;
     if (alive) time += dt;
@@ -107,7 +112,10 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost })
       spot.swell += (goal - spot.swell) * (alive ? damp(13, dt) : 1);
       spot.building.group.scale.setScalar(world.size(spot.id) * (1 + spot.swell * .06));
     }
-    if (alive) world.tick(time);
+    // Nightfall takes two seconds at any frame rate.
+    if (dark !== darkGoal) dim(alive ? THREE.MathUtils.clamp(dark + Math.sign(darkGoal - dark) * gap / 2000, 0, 1) : darkGoal);
+    if (alive || settling) world.tick(time);
+    settling = false;
     draw();
     // With animation off, draw only while something is still changing.
     if (alive || !settled || drag) frame = requestAnimationFrame(step); else before = 0;
@@ -178,6 +186,13 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost })
 
   return {
     hover,
+    /** Makes it night or day. */
+    sky(night) {
+      if (darkGoal === +night) return;
+      darkGoal = +night; settling = true;
+      if (night && moving() && !calm) world.celebrate();
+      wake();
+    },
     /** Brings a building into view, for keyboard focus on its label. */
     show(id) {
       const spot = spots.find(s => s.id === id);

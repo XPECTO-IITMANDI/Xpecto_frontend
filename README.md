@@ -45,12 +45,14 @@ Campus Ambassador endpoints:
 ## Look and layout
 A cartoon base-builder style: the festival is an island village and every page is a building in it. All art is original; no Supercell logos, characters or fonts are used.
 
-- **Village (home page):** `src/village/`. `destinations.js` lists the buildings (position, colour, page). `VillageHud.jsx` is the game-style frame around the 3D view: sign in, days to go, prizes and the main buttons. It stands in for the header until you scroll past the village.
+- **Village (home page):** `src/village/`. `destinations.js` lists the buildings (position, colour, page). `VillageHud.jsx` is the game-style frame around the 3D view: sign in, dates, the day and night switch, and the main buttons. It stands in for the header until you scroll past the village.
+- **Day and night:** the site follows the clock in Mandi (night from 6 pm to 6 am) until a visitor uses the switch, which lasts for that visit. A script in `index.html` decides before anything is drawn, and `context/SkyContext.jsx` keeps it in `data-sky` on the page. In the 3D view, `world.js` changes the light, and `night.js` adds the lanterns, torch glow and fireworks.
+- **Home page story:** `pages/About.jsx`. Its day-by-day schedule (`components/Programme.jsx`) is built from the start times of events, workshops and pronites, so it needs no separate upkeep.
 - **3D models:** `buildings.js` puts each building together with `kit.js` (shapes) and `props.js` (doors, torches, flags). `skins.js` paints the stone, wood and tile textures. `ground.js` is the island and the sea, `plants.js` the jungle, and `world.js` places everything. `stage.js` runs the camera, dragging and tapping, and lowers the resolution on slow machines.
 - **Header, tab bar and footer:** `components/SiteHeader.jsx` (the tab bar shows on phones) and `components/FestivalFooter.jsx`.
 - **Clouds between the village and a page:** `context/CloudContext.jsx`.
 - **Card pictures:** events and workshops without their own photo get a model chosen by words in their name and category. The words are in `village/cardArt.js` and the models in `village/trophies.js`.
-- **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/`, `poster.webp` (shown while the 3D view loads, or without WebGL), the blurred `backdrop.webp` behind every page and the `wood.webp` frames. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
+- **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/` (and `scenes/night/`), `poster.webp` and `poster-night.webp` (shown while the 3D view loads, or without WebGL) and the `wood.webp` frames. The exception is `ridges.svg`, the drawn mountains behind every page. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
 - **Fonts:** Lilita One for headings and buttons, Nunito for text (both SIL Open Font License, from Google Fonts).
 
 ## Styles
@@ -60,7 +62,7 @@ A cartoon base-builder style: the festival is an island village and every page i
 - `prerender.mjs` copies `tokens.css`, `layout.css` and `village.css` into the built home page, so keep those three plain CSS without imports.
 
 ## Structure
-`src/api.js` (only network layer) · `context/` (session, festival data, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `hooks/` · `lib/` · `styles/`.
+`src/api.js` (only network layer) · `context/` (session, festival data, day and night, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `hooks/` · `lib/` · `styles/`.
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.

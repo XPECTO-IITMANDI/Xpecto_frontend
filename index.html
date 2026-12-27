@@ -33,11 +33,17 @@
     }
   </script>
   <script>
+    // Night on the site follows the clock in Mandi, unless you chose otherwise on this visit (see SkyContext.jsx).
+    let sky;
+    try { sky = sessionStorage.getItem('sky'); } catch { /* Storage is turned off. */ }
+    if (!sky) { const hour = (Date.now() / 36e5 + 5.5) % 24; sky = hour < 6 || hour >= 18 ? 'night' : 'day'; }
+    document.documentElement.dataset.sky = sky;
+    const poster = sky === 'night' ? '/village/poster-night.webp' : '/village/poster.webp';
     if (location.pathname === '/' || location.pathname === '/about') {
       const cover = document.createElement('link');
       cover.rel = 'preload';
       cover.as = 'image';
-      cover.href = '/village/poster.webp';
+      cover.href = poster;
       cover.fetchPriority = 'high';
       document.head.append(cover);
     }
@@ -54,7 +60,8 @@
       background:linear-gradient(#1b4bb000 45%,#12307cd9), url('/village/poster.webp') center/cover #2a9fd6;
       font:800 1.05rem/1.4 'Nunito',system-ui,sans-serif;
     }
-    #loading-screen::backdrop { background:#2a9fd6; }
+    html[data-sky=night] #loading-screen { background-image:linear-gradient(#0a164a00 45%,#0a1240e0),url('/village/poster-night.webp'); }
+    #loading-screen::backdrop { background:#2a9fd6; } html[data-sky=night] #loading-screen::backdrop { background:#0a1a52; }
     html:has(#loading-screen[open]) { overflow:hidden; }
     #loading-title {
       margin:clamp(2rem,11vh,6rem) 1rem 0; font:400 clamp(3.6rem,15vw,9.5rem)/1 'Lilita One','Arial Black',system-ui,sans-serif; letter-spacing:.01em;
@@ -94,6 +101,7 @@
       const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const tips = [
         'Tap a building to visit it. Drag to look around.',
+        'Flip the sun and moon switch to see the island at night.',
         'Check in at your event by scanning the QR at the desk.',
         'The Lookout has a campus map with your venues on it.',
         'Add a clear profile photo. The organisers use it to recognise you.',

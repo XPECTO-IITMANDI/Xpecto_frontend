@@ -8,6 +8,7 @@ import Loader from './components/Loader';
 import ErrorBoundary from './components/ErrorBoundary';
 import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
+import { SkyProvider } from './context/SkyContext';
 import AppRoutes from './routes';
 
 // A new page starts at the top, or at the section its address names. Links within a page are left to the browser.
@@ -78,7 +79,7 @@ export default function App() {
   const location = useLocation();
   const motion = useMotionPreference();
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><CloudProvider><div className="app-shell">
+    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
@@ -90,6 +91,6 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <FestivalFooter />
-    </div></CloudProvider></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
   );
 }

@@ -33,7 +33,7 @@ export class Kit {
       const corners = [a.fromBufferAttribute(position, i), b.fromBufferAttribute(position, i + 1), c.fromBufferAttribute(position, i + 2)];
       centre.copy(a).add(b).add(c).divideScalar(3);
       const css = typeof color === 'function' ? color(centre) : color;
-      const coat = skin ?? COATS[css] ?? 'plain', tile = TILE[coat] * scale, layer = SKINS.indexOf(coat);
+      const coat = skin ?? COATS[css] ?? 'plain', tile = TILE[coat] * scale, layer = SKINS.indexOf(coat) + (css === GLOW ? .3 : 0);
       tone.set(css);
       face.copy(b).sub(a).cross(across.copy(c).sub(a)).normalize();
       smooth.fromBufferAttribute(normals, i);

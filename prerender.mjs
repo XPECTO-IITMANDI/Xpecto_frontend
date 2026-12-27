@@ -31,6 +31,11 @@ try {
       ),
     )),
   );
+  // Only the poster for the current time of day should load, so a script picks it (`poster` is set in index.html),
+  // and the preload tag React adds for the daytime one goes.
+  const day = ' src="/village/poster.webp"', still = /<img class="village-poster"[^>]*>/;
+  if (!still.exec(landing)?.[0].includes(day)) throw new Error('The village poster is missing from the landing view.');
+  const page = landing.replace(/<link rel="preload"[^>]*poster\.webp[^>]*>/, '').replace(still, tag => tag.replace(day, '') + '<script>document.currentScript.previousElementSibling.src=poster</script>');
   if (!template.includes('<div id="root"></div>')) {
     throw new Error('Run the full build to regenerate the Vite HTML entry before prerendering.');
   }
@@ -40,7 +45,7 @@ try {
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*href="\/assets\/[^"]+"[^>]*>/, tag =>
       tag.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="this.media=\'all\'"') +
       '<script>if(!["/","/about"].includes(location.pathname))document.currentScript.previousElementSibling.media="all"</script>')
-    .replace('<div id="root"></div>', '<div id="root">' + landing + '</div>');
+    .replace('<div id="root"></div>', '<div id="root">' + page + '</div>');
   if (!output.includes('id="preflight"')) throw new Error('Landing markup missing from the production HTML');
   await Promise.all([
     writeFile('dist/app.html', template),

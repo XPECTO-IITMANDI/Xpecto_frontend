@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HEARTH } from './night';
 import { TAU, seeded } from './random';
 
 /** The lawn is a rounded rectangle this far from the centre in each direction; the beach runs on past it. */
@@ -114,7 +115,7 @@ function paintGround(places, detail) {
 }
 
 /** The island: a flat lawn, a low bank, then sand sloping under the water. */
-export function createGround(places, detail) {
+export function createGround(places, detail, dark) {
   const rings = [[-12, 0], [-1.2, 0], [-.05, 0], [.12, -.1], [.4, -.62], [.8, -.74], [2.6, -.95], [4.4, -1.24], [6.4, -1.75]], around = 160;
   const at = [0, 0, 0], index = [];
   for (const [out, y] of rings) for (let i = 0; i < around; i++) { const [x, z] = edge(i / around * TAU, out); at.push(x, y, z); }
@@ -129,13 +130,20 @@ export function createGround(places, detail) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index); geometry.computeVertexNormals();
-  const ground = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map: paintGround(places, detail) }));
+  const material = new THREE.MeshLambertMaterial({ map: paintGround(places, detail) });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.dark = dark;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPlace; uniform float dark; ${HEARTH}`)
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1., .47, .14) * hearth(vPlace) * dark * .75;\n#include <opaque_fragment>');
+  };
+  const ground = new THREE.Mesh(geometry, material);
   ground.receiveShadow = true;
   return ground;
 }
 
 /** Water that runs from clear turquoise over the sand to deep blue, with moving ripples and surf. */
-export function createSea() {
+export function createSea(dark) {
   const outs = [3, 4, 5, 6, 7.5, 9.5, 12, 16, 22, 32, 50, 130], around = 160, at = [], shore = [], index = [];
   for (const out of outs) for (let i = 0; i < around; i++) { const [x, z] = edge(i / around * TAU, out); at.push(x, SEA, z); shore.push(out - 4.7); }
   for (let r = 0; r < outs.length - 1; r++) for (let i = 0; i < around; i++) {
@@ -148,10 +156,10 @@ export function createSea() {
   geometry.setIndex(index);
   const time = { value: 0 };
   const material = new THREE.ShaderMaterial({
-    transparent: true, uniforms: { time },
+    transparent: true, uniforms: { time, dark },
     vertexShader: 'attribute float shore; varying float vShore; varying vec2 vAt; void main() { vShore = shore; vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
-      uniform float time; varying float vShore; varying vec2 vAt;
+      uniform float time; uniform float dark; varying float vShore; varying vec2 vAt;
       vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(hash(i).x, hash(i + vec2(1, 0)).x, f.x), mix(hash(i + vec2(0, 1)).x, hash(i + vec2(1, 1)).x, f.x), f.y); }
@@ -171,6 +179,10 @@ export function createSea() {
         for (int i = 0; i < 2; i++) { float run = fract(time * .085 + float(i) * .5), line = mix(5.6, .1, run);
           surf = max(surf, smoothstep(.3, .04, abs(away - line)) * smoothstep(0., .22, run) * (1. - smoothstep(.86, 1., run)) * step(.34, noise(vAt * .75 + float(i) * 9. + time * .1)) * .85); }
         color = mix(color, vec3(.93, 1., 1.), surf);
+        // At night: ink-blue water, a trail of moonlight, and the village's lights along the shore.
+        float moon = smoothstep(15., 2., abs(vAt.x + 25. + vAt.y * .22)) * (.14 + light * 1.1) + light * .08;
+        vec3 late = color * vec3(.03, .06, .19) + vec3(.004, .014, .065) + moon * vec3(.2, .3, .52) + surf * vec3(.05, .09, .2) + vec3(1., .42, .1) * smoothstep(6., 0., away) * (.05 + .2 * light);
+        color = mix(color, late, dark);
         gl_FragColor = vec4(color, max(surf, smoothstep(-.75, 1.7, away) * .93 + smoothstep(3., 9., away) * .07));
         #include <colorspace_fragment>
       }`,

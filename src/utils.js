@@ -3,6 +3,19 @@ export const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString('en-IN', { 
 export const fmtMoney = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 export const dayMon = iso => iso ? { d: new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', timeZone: 'Asia/Kolkata' }), m: new Date(iso).toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).toUpperCase() } : { d: '--', m: '' };
 
+const festDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+/** '20–22 Feb 2027' */
+export function festivalDates(start, end) {
+  if (!start) return '';
+  const first = new Date(start), last = new Date(end);
+  if (!end || !(last >= first) || !festDate.formatRange) return [fmtDate(start), fmtDate(end)].filter(Boolean).join(' – ');
+  return festDate.formatRange(first, last);
+}
+/** The calendar day in India, as '2027-02-20'. */
+export const istDay = iso => iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
+/** 'Sat, 20 Feb' from '2027-02-20' */
+export const fmtDay = day => new Date(day + 'T12:00:00+05:30').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
 export const KIND_LABELS = { event: 'Event', workshop: 'Workshop', pronite: 'Pronite', mess: 'Mess', accommodation: 'Accommodation' };
 export const MEALS = ['breakfast', 'lunch', 'dinner'];
 

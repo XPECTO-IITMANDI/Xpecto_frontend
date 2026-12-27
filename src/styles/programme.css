@@ -1,0 +1,9 @@
+/* The fest day by day, on the home page. */
+.programme { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1.2rem; align-items:start; }
+.programme-day { --quiet:#625b7d; --link:var(--text); overflow:hidden; border:3px solid var(--outline); border-radius:20px; background:var(--paper); color:var(--text); box-shadow:0 7px 0 var(--shadow); }
+.programme-day h3 { display:flex; align-items:baseline; justify-content:space-between; gap:.8rem; margin:0; padding:.7rem 1.1rem .8rem; border-bottom:3px solid var(--outline); background:linear-gradient(#ffe56b,#ffc12a); color:#4a2500; font-size:1.1rem; } .programme-day h3 b { font-size:1.7rem; font-weight:400; line-height:1; }
+.programme-day ol { margin:0; padding:.3rem 1.1rem .5rem; list-style:none; }
+.programme-day li { --kind:#e8483f; position:relative; display:grid; grid-template-columns:4.9rem 1fr; gap:.9rem; padding:.7rem 0 .75rem; } .programme-day li + li { border-top:2px solid #ead7a8; } .programme-day li[data-kind=workshop] { --kind:#0e8579; } .programme-day li[data-kind=pronite] { --kind:#8a31cf; }
+.programme-day li > time { padding-top:.12rem; color:var(--quiet); font-size:.95rem; white-space:nowrap; } .programme-day li > div { min-width:0; padding-left:.8rem; border-left:5px solid var(--kind); border-radius:3px; }
+.programme-day li a { display:block; font:400 1.18rem/1.2 var(--head); text-decoration:none; overflow-wrap:anywhere; } .programme-day li a::after { content:''; position:absolute; inset:0; } .programme-day li:hover a { color:var(--kind); text-decoration:underline; } .programme-day li small { color:var(--quiet); }
+.programme-more { margin:0; padding:.6rem 1.1rem .8rem; border-top:2px solid #ead7a8; } .programme-more a { color:#1a4fbe; text-decoration:underline; }

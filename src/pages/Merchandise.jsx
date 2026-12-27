@@ -17,8 +17,10 @@ export default function Merchandise() {
           ? <p className="panel empty-note">No merchandise has been published yet.</p>
           : <div className="card-grid">{Object.entries(data).map(([id, item]) => <article className="card" key={id}>
               <div className="card-art" data-photo={!!item.imageUrl}><img src={item.imageUrl || '/village/merchandise.webp'} alt={item.imageUrl ? item.name : ''} loading="lazy" decoding="async" /></div>
-              <h3 className="card-name">{item.name}</h3>
-              {item.description && <div className="card-body"><p>{item.description}</p></div>}
+              <div className="card-info">
+                <h3 className="card-name">{item.name}</h3>
+                {item.description && <div className="card-body"><p>{item.description}</p></div>}
+              </div>
             </article>)}</div>}
       </div>}
   </DestinationPage>;

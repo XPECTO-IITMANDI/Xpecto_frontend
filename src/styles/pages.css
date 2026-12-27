@@ -1,3 +1,5 @@
+/* Events: day and category, side by side where they fit. */
+.event-filters { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.8rem 1.5rem; margin-bottom:1.4rem; } .event-filters .chips { margin:0; } .event-filters .field { grid-auto-flow:column; align-items:center; gap:.6rem; margin:0; } .event-filters select { min-width:11rem; } @media (max-width:560px) { .event-filters { margin-bottom:1rem; } .event-filters .chips { gap:.4rem; } .event-filters .chip { padding-inline:.75rem; } .event-filters .field { flex:1; grid-template-columns:auto 1fr; } }
 /* Small page-specific pieces: sign in, profile, mess, stay and admin. */
 .auth-panel { width:min(100%,34rem); margin:0 auto; box-sizing:border-box; } .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:1.3rem; }
 .auth-panel .btn-big { width:100%; margin-top:.9rem; }

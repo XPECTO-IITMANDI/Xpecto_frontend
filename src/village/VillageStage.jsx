@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTravel } from '../context/CloudContext';
 import { useMotion } from '../context/MotionContext';
+import { useSky } from '../context/SkyContext';
 import Icon from '../components/Icon';
 
 /** The 3D village. The poster shows until it is ready, and stays if WebGL is unavailable. */
@@ -9,6 +10,7 @@ export default function VillageStage({ places, staticView }) {
   const canvas = useRef(null), stage = useRef(null), labels = useRef(new Map());
   const [state, setState] = useState('loading');
   const { playing } = useMotion();
+  const { night } = useSky();
   const travel = useTravel();
 
   const enter = useCallback(place => {
@@ -16,7 +18,8 @@ export default function VillageStage({ places, staticView }) {
     travel(place.path).then(() => stage.current?.leave());
   }, [travel]);
   const latest = useRef({});
-  latest.current = { places, playing, enter };
+  latest.current = { places, playing, enter, night };
+  useEffect(() => stage.current?.sky(night), [night]);
 
   useEffect(() => {
     if (staticView) return;
@@ -31,7 +34,7 @@ export default function VillageStage({ places, staticView }) {
       if (!active) return;
       stage.current = openVillage(canvas.current, {
         places: latest.current.places, labels: labels.current,
-        moving: () => latest.current.playing,
+        moving: () => latest.current.playing, night: latest.current.night,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
         onLost: () => { stage.current?.dispose(); stage.current = null; settle('off'); },
       });
@@ -49,7 +52,7 @@ export default function VillageStage({ places, staticView }) {
   }
 
   return <div className="village-stage" data-state={state}>
-    <img className="village-poster" src="/village/poster.webp" alt="" width="1600" height="900" fetchPriority="high" />
+    <img className="village-poster" src={night ? '/village/poster-night.webp' : '/village/poster.webp'} alt="" width="1600" height="900" fetchPriority="high" />
     {!staticView && <>
       <canvas ref={canvas} aria-hidden="true" />
       {state === 'ready' && <div className="village-zoom">

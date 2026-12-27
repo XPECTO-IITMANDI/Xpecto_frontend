@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useFestival } from '../context/FestivalContext';
 import Icon from './Icon';
 import PlacesMenu from './PlacesMenu';
+import SkySwitch from './SkySwitch';
 
 /** The bar on every page. Over the village the game controls (VillageHud) stand in for it, so it stays away until you scroll past. */
 export default function SiteHeader({ staticView = false }) {
@@ -37,6 +38,7 @@ export default function SiteHeader({ staticView = false }) {
           <NavLink to="/sponsors">Sponsors</NavLink>
         </nav>
         <div className="site-tools">
+          <SkySwitch />
           <PlacesMenu id="places-menu" className="btn btn-blue btn-small" staticView={staticView}><Icon name="menu" size={16} />Places</PlacesMenu>
           <Link className="btn btn-small" to={account.to}><Icon name="user" size={16} />{account.label}</Link>
         </div>

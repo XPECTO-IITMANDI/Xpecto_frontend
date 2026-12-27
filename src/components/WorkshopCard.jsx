@@ -28,10 +28,11 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
       {startTime && <time className="card-date" dateTime={startTime} aria-label={fmtDate(startTime)}><b>{d}</b>{m}</time>}
       <span className="card-tag">{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? label.seat : label.seats || `${label.seat}s`} left`}</span>
     </div>
+    <div className="card-info">
     <h3 className="card-name">{title}</h3>
     <div className="card-body">
       {speaker && <p><Icon name="user" size={16} />{label.by} {speaker}</p>}
-      {startTime && <p><Icon name="clock" size={16} />{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`} IST</p>}
+      {startTime && <p><Icon name="clock" size={16} />{fmtTime(startTime)}{endTime && ` – ${fmtTime(endTime)}`}</p>}
       {venue && <p><Icon name="pin" size={16} />{venue} · <Link to={`/map?venue=${encodeURIComponent(venue)}`}>Map</Link></p>}
       {description && <details><summary>{label.details}</summary><p>{description}</p></details>}
     </div>
@@ -42,6 +43,7 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
         : soldOut ? <button className="btn" disabled>Full</button>
         : workshop.registrationUrl ? <a className="btn" href={workshop.registrationUrl}>Register</a>
         : <button type="button" className="btn" onClick={onRegister} disabled={checking}>Register</button>}
+    </div>
     </div>
   </article>;
 }

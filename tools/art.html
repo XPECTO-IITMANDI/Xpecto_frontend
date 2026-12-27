@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
-     and save what changed over the old files. #island, #buildings, #cards or #scenes renders only that part.
+     and save what changed over the old files. #island, #buildings, #cards, #scenes or #night (the scenes after dark) renders only that part.
      This page is not part of the production build. -->
 <html lang="en">
 <meta charset="UTF-8">
@@ -79,11 +79,13 @@
   }
 
   /** The page banners: every building seen from the ground, right of centre so a title fits on the left. */
-  async function scenes() {
+  async function scenes(night = false) {
     const width = 1500, height = 540, renderer = studio(width * 1.4, height * 1.4), scene = new THREE.Scene();
     const world = createWorld(scene, destinations, 1);
     scene.background = new THREE.Color('#9fe0ff'); scene.fog.color.set('#a9e0f5'); scene.fog.near = 60; scene.fog.far = 150;
+    if (night) { world.light(1); scene.background.set('#14245f'); scene.fog.color.set('#14245f'); }
     world.tick(1.35);
+    const halos = scene.children.find(object => object.isPoints).geometry.attributes.position, flames = halos.array.slice();
     // Shadows are the slow part and stay the same, so draw them once with every building standing.
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, new THREE.PerspectiveCamera());
@@ -94,23 +96,25 @@
       camera.lookAt(target); camera.setViewOffset(width, height, -width * .235, 0, width, height);
       // Leave out buildings that would stand between the camera and this one.
       for (const [id, { group }] of world.buildings) group.visible = id === place.id || !(place.id === 'workshops' && id === 'home') && (group.position.x - target.x) * Math.sin(turn) + (group.position.z - target.z) * Math.cos(turn) < 3;
+      // A building that is left out takes the glow of its torches with it.
+      for (let i = 0; i < halos.count; i++) halos.setY(i, [...world.buildings.values()].some(({ group }) => !group.visible && Math.hypot(flames[i * 3] - group.position.x, flames[i * 3 + 2] - group.position.z) < 6) ? -90 : flames[i * 3 + 1]);
+      halos.needsUpdate = true;
       renderer.render(scene, camera);
-      await save(`scenes/${place.id}.webp`, renderer.domElement, width, height, .76);
+      await save(`scenes/${night ? 'night/' : ''}${place.id}.webp`, renderer.domElement, width, height, .76);
     }
     renderer.dispose();
   }
 
-  /** The still of the whole island shown while the 3D view loads, and the blurred one behind every page. */
-  function island() {
+  /** The still of the whole island shown while the 3D view loads, by day or night. */
+  function island(night) {
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:absolute; left:-4000px; width:1600px; height:900px';
     document.body.append(canvas);
     const getContext = canvas.getContext.bind(canvas);
     canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
-    const village = openVillage(canvas, { places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => false, onEnter() {}, onLost() {} });
+    const village = openVillage(canvas, { places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => false, night, onEnter() {}, onLost() {} });
     return new Promise(resolve => setTimeout(resolve, 1500)).then(() => {
-      save('poster.webp', canvas, 1600, 900, .74);
-      save('backdrop.webp', canvas, 1100, 619, .6, c => { c.filter = 'blur(5px)'; c.drawImage(canvas, -20, -12, 1140, 643); });
+      save(night ? 'poster-night.webp' : 'poster.webp', canvas, 1600, 900, .74);
       village.dispose(); canvas.remove();
     });
   }
@@ -121,7 +125,7 @@
     });
   }
 
-  const parts = { island: () => island().then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes };
+  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true) };
   const only = parts[location.hash.slice(1)];
   for (const render of only ? [only] : Object.values(parts)) await render();
   document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;
