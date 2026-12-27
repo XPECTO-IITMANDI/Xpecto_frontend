@@ -76,7 +76,8 @@ const normEvent = e => {
   const o = toObject(e), c = toObject(o.contact);
   return { ...o, id: entityId(o), slug: str(o.slug), name: str(o.name), category: str(o.category), description: str(o.description), rules: str(o.rules), imageUrl: str(o.imageUrl),
     startTime: iso(o.startTime), endTime: iso(o.endTime), venue: str(o.venue), prizePool: num(o.prizePool), prizeBreakdown: normPrizes(o.prizeBreakdown),
-    registrationFee: num(o.registrationFee), teamSize: normTeamSize(o.teamSize), registrationOpen: o.registrationOpen !== false && o.registrationOpen !== 'false', contact: { name: str(c.name), phone: str(c.phone) } };
+    registrationFee: num(o.registrationFee), teamSize: normTeamSize(o.teamSize), registrationOpen: o.registrationOpen !== false && o.registrationOpen !== 'false', contact: { name: str(c.name), phone: str(c.phone) },
+    winners: (Array.isArray(o.winners) ? o.winners : []).map(w => ({ place: num(w?.place), name: str(w?.name), college: str(w?.college) })), resultsAt: iso(o.resultsAt) };
 };
 const normWorkshop = w => {
   const o = toObject(w), total = num(o.seatsTotal);
@@ -173,6 +174,7 @@ const api = {
       create: b       => http.post('/api/admin/events', b).then(v => normEvent(unwrapEvent(v))),
       update: (id, b) => http.put(`/api/admin/events/${id}`, b).then(v => normEvent(unwrapEvent(v))),
       remove: id      => http.delete(`/api/admin/events/${id}`),
+      results: (id, winners) => http.put(`/api/admin/events/${id}/results`, { winners }).then(v => normEvent(unwrapEvent(v))),
     },
     pronites: {
       create: b       => http.post('/api/admin/pronites', b).then(normWorkshop),

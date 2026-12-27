@@ -9,6 +9,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
 import { SkyProvider } from './context/SkyContext';
+import { LiveProvider } from './context/LiveContext';
+import FestPreview from './components/FestPreview';
 import AppRoutes from './routes';
 import { festName } from './utils';
 
@@ -33,6 +35,7 @@ function Seo({ pathname }) {
       '/about': ['About XPECTO | IIT Mandi', 'Learn about XPECTO, the annual techno-management fest of IIT Mandi.'],
       '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of the fest at IIT Mandi.'],
       '/events': ['Events | XPECTO', 'Explore competitions and events at XPECTO, the techfest of IIT Mandi.'],
+      '/results': ['Results | XPECTO', 'See who won at XPECTO, the techfest of IIT Mandi, and how the colleges compare.'],
       '/workshops': ['Workshops | XPECTO', 'Discover workshops and hands-on learning sessions at XPECTO.'],
       '/pronites': ['Pronites | XPECTO', 'See the XPECTO pronite lineup at IIT Mandi and get your pass.'],
       '/mess': ['Mess | XPECTO', 'Register for meals at XPECTO, IIT Mandi.'],
@@ -80,10 +83,11 @@ export default function App() {
   const location = useLocation();
   const motion = useMotionPreference();
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><CloudProvider><div className="app-shell">
+    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><LiveProvider><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
+      <FestPreview />
       <SiteHeader />
       <main id="main" tabIndex={-1}>
         <ErrorBoundary resetKey={location.pathname}>
@@ -92,6 +96,6 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <FestivalFooter />
-    </div></CloudProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></LiveProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
   );
 }

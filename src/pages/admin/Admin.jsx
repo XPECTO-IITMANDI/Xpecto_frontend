@@ -5,6 +5,7 @@ import CrudTab from './CrudTab';
 import SingleForm from './SingleForm';
 import MerchandiseTab from './MerchandiseTab';
 import RegTable from './RegTable';
+import ResultsTab from './ResultsTab';
 import RegisterPerson from './RegisterPerson';
 import AdminsTab from './AdminsTab';
 import VerifyTab from './VerifyTab';
@@ -52,7 +53,7 @@ const NOTICE = [
   T('expiresAt', 'Expiry', 'datetime'),
 ];
 
-const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['pronites', 'Pronites'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['payment', 'Payment QR'], ['participants', 'Participants'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['places', 'Campus Map'], ['checkin', 'Check-in QR'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
+const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['results', 'Results'], ['workshops', 'Workshops'], ['pronites', 'Pronites'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['payment', 'Payment QR'], ['participants', 'Participants'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['places', 'Campus Map'], ['checkin', 'Check-in QR'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
 
 export default function Admin() {
   const [params, setParams] = useSearchParams();
@@ -92,6 +93,7 @@ export default function Admin() {
     payment: <SingleForm title="Payment QR & UPI" load={api.getPaymentInfo} save={api.admin.updatePayment} remove={api.admin.deletePayment} fields={PAYMENT}
       blank={{ qrImageUrl: '', upiId: '', note: '' }} />,
     participants: <ParticipantsTab />,
+    results: <ResultsTab />,
     places: <PlacesTab />,
     register: <RegisterPerson />,
     ambassadors: <AmbassadorsTab />,

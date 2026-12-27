@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBeacons } from './beacons';
 import { BUILDERS, createBuilding, createGlow } from './buildings';
 import { CREAM, GOLD, IRON, Kit, STONE, STONE_DARK, WOOD, WOOD_DARK } from './kit';
 import { SQUARE, createGround, createSea, facing } from './ground';
@@ -129,7 +130,8 @@ export function createWorld(scene, places, detail = 1) {
   scene.updateMatrixWorld(true);
   const flames = [];
   scene.traverse(object => { if (object.material === paint.fire) flames.push(object.getWorldPosition(new THREE.Vector3())); });
-  const night = createNight(scene, flames, paint.dark), weather = createWeather(scene, paint, detail), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
+  const night = createNight(scene, flames, paint.dark), weather = createWeather(scene, paint, detail),
+    beacons = createBeacons(scene, places.map(({ id, at: [x, z] }) => ({ id, x, z, height: buildings.get(id).height * (SIZE[id] ?? 1) })), paint.dark), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
   const between = LIGHT.map(pair => pair.map(css => new THREE.Color(css)));
   /** Turns day (0) into night (1). The moon stands where the sun did, so the shadows drawn once still fit. */
   function light(dark) {
@@ -145,12 +147,15 @@ export function createWorld(scene, places, detail = 1) {
   }
   light(0);
   return {
-    light, celebrate: night.celebrate, buildings, size: id => SIZE[id] ?? 1,
+    light, celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
+    /** Fireworks and confetti over a building. */
+    cheer(id) { const { position } = buildings.get(id).group; night.salute(position.x, position.z); beacons.burst(id); },
     tick(t) {
       paint.wind.value = t;
       for (const move of ambient) move(t);
       weather.tick(t);
       night.tick(t);
+      beacons.tick(t);
       for (const building of buildings.values()) building.tick(t);
     },
     dispose() {

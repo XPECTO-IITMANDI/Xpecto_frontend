@@ -1,10 +1,10 @@
 /* The frame around every page. prerender.mjs inlines this file, so it must stay plain CSS. */
-.app-shell { display:flex; flex-direction:column; min-height:100vh; padding-bottom:var(--tabs-h); }
+.app-shell { display:flex; flex-direction:column; min-height:100vh; padding:var(--preview-h) 0 var(--tabs-h); }
 main { flex:1; padding-top:var(--nav-h); } main:focus { outline:0; }
 .page { box-sizing:border-box; width:min(100%,1200px); margin:0 auto; padding:clamp(1.2rem,3vw,2.2rem) clamp(1rem,3vw,1.6rem); }
 
 /* ---- Header ---- */
-.site-header { position:fixed; inset:0 0 auto; z-index:200; height:var(--nav-h); box-sizing:border-box; border-bottom:3px solid var(--outline); background:var(--plank); box-shadow:inset 0 2px 0 #ffe0ad73,inset 0 -5px 0 var(--gold),inset 0 -7px 0 #3d1c06b3,0 5px 0 #0d123040; transition:transform .25s,visibility .25s; }
+.site-header { position:fixed; inset:var(--preview-h) 0 auto; z-index:200; height:var(--nav-h); box-sizing:border-box; border-bottom:3px solid var(--outline); background:var(--plank); box-shadow:inset 0 2px 0 #ffe0ad73,inset 0 -5px 0 var(--gold),inset 0 -7px 0 #3d1c06b3,0 5px 0 #0d123040; transition:transform .25s,visibility .25s; }
 .site-header[data-away] { visibility:hidden; transform:translateY(-110%); }
 .site-header-inner { display:flex; align-items:center; gap:1.2rem; height:100%; max-width:1360px; margin:auto; padding:0 clamp(.7rem,2vw,1.6rem) 4px; box-sizing:border-box; }
 .site-brand { display:flex; align-items:center; gap:.5rem; color:#fff; font-size:1.75rem; line-height:1; white-space:nowrap; text-decoration:none; } .site-brand .fest-year { font-size:.74em; }

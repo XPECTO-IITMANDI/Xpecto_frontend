@@ -1,6 +1,5 @@
 import campusPhoto from '../assets/iit-mandi-campus.jpg';
 import ContactCards from '../components/ContactCards';
-import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router';
 import '../styles/about.css';
 import DOMPurify from 'dompurify';
@@ -11,33 +10,29 @@ import CountUp from '../components/CountUp';
 import Icon from '../components/Icon';
 import ErrorState from '../components/ErrorState';
 import EventCard from '../components/EventCard';
+import MedalTable from '../components/Medals';
 import Programme from '../components/Programme';
+import { useFestival } from '../context/FestivalContext';
+import { useLive } from '../context/LiveContext';
+import useAsync from '../hooks/useAsync';
+import { medalTable } from '../live';
 import { festivalDates, fmtDate, fmtTime, istDayCount } from '../utils';
 
 /** The festival's story, shown under the village on the home page. */
 export default function About() {
   const { isAdmin } = useAuth();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const load = useCallback(() => {
-    setError(null);
-    setData(null);
-    Promise.all([api.getFest(), api.getEvents(), api.getWorkshops(), api.getNotices(), api.getPronites()])
-      .then(([fest, events, workshops, notices, pronites]) => {
-        if (!fest) { setError('Festival information has not been published yet.'); return; }
-        setData({ fest, events, workshops, notices, pronites });
-      })
-      .catch(e => setError(e.message));
-  }, []);
-  useEffect(load, [load]);
+  const { data: fest, error: festError, loading, reload: reloadFest } = useFestival();
+  const { events, workshops, pronites, items, error: liveError, reload } = useLive();
+  const { data: notices, error: noticesError, reload: reloadNotices } = useAsync(api.getNotices);
+  const error = festError?.message || liveError?.message || noticesError?.message || (!fest && !loading && 'Festival information has not been published yet.');
+  const load = () => { reloadFest(); reload(); reloadNotices(); };
 
   if (error) return <div className="page"><h2 className="section-title">About the fest</h2><ErrorState message={error} onRetry={load} /></div>;
-  if (!data) return <div className="page" aria-busy="true">
+  if (!fest || !events || !notices) return <div className="page" aria-busy="true">
     <div className="skeleton" style={{ height: 320 }} />
     <div className="skeleton" style={{ height: 160, marginTop: 16 }} />
   </div>;
 
-  const { fest, events, workshops, notices, pronites } = data;
   const stats = [
     { art: 'events', n: events.length, label: 'Events' },
     { art: 'workshops', n: workshops.length, label: 'Workshops' },
@@ -76,7 +71,15 @@ export default function About() {
       </li>)}</ul>
     </section>}
 
-    <Programme fest={fest} events={events} workshops={workshops} pronites={pronites} />
+    {medalTable(events).length > 0 && <section aria-labelledby="medals-title">
+      <div className="section-head">
+        <h2 id="medals-title" className="section-title">Medal table</h2>
+        <Link className="btn btn-gold" to="/results">See every winner</Link>
+      </div>
+      <MedalTable events={events} top={5} />
+    </section>}
+
+    <Programme fest={fest} items={items} />
 
     <section aria-labelledby="highlights-title">
       <div className="section-head">

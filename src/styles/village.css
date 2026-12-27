@@ -1,5 +1,5 @@
 /* Home page. prerender.mjs inlines this file, so it must stay plain CSS. */
-.village-hero { position:relative; height:calc(100vh - var(--tabs-h)); height:calc(100svh - var(--tabs-h)); min-height:480px; max-height:1200px; margin-top:calc(-1*var(--nav-h)); overflow:hidden; background:#2a9fd6; } [data-sky=night] .village-hero { background:#0a1a52; }
+.village-hero { position:relative; height:calc(100vh - var(--tabs-h) - var(--preview-h)); height:calc(100svh - var(--tabs-h) - var(--preview-h)); min-height:480px; max-height:1200px; margin-top:calc(-1*var(--nav-h)); overflow:hidden; background:#2a9fd6; } [data-sky=night] .village-hero { background:#0a1a52; }
 /* The sea laps over the edge of the picture and runs on into the page. */
 .village-hero::after { content:''; position:absolute; inset:auto 0 -1px; z-index:101; height:26px; pointer-events:none; background:radial-gradient(ellipse 45px 17px at 50% 100%,var(--shore) 97%,#0000) 0 0/76px 100% repeat-x,radial-gradient(ellipse 49px 23px at 50% 100%,#e9fbff 97%,#0000) 0 0/76px 100% repeat-x; }
 [data-sky=night] .village-hero::after { background:radial-gradient(ellipse 45px 17px at 50% 100%,var(--shore) 97%,#0000) 0 0/76px 100% repeat-x,radial-gradient(ellipse 49px 23px at 50% 100%,#7f95d6 97%,#0000) 0 0/76px 100% repeat-x; }

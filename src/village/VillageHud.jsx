@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import api from '../api';
 import Avatar from '../components/Avatar';
 import FestTitle from '../components/FestTitle';
 import Icon from '../components/Icon';
@@ -7,8 +6,9 @@ import PlacesMenu from '../components/PlacesMenu';
 import SkySwitch from '../components/SkySwitch';
 import { useAuth } from '../context/AuthContext';
 import { useFestival } from '../context/FestivalContext';
-import useAsync from '../hooks/useAsync';
-import { festivalDates, fmtMoney } from '../utils';
+import { useLive } from '../context/LiveContext';
+import { festivalDates, fmtMoney, istDay, istDayCount } from '../utils';
+import LiveBoard from './LiveBoard';
 
 const Tile = ({ art, children }) => <><img src={`/village/${art}.webp`} alt="" width="72" height="72" decoding="async" /><span>{children}</span></>;
 const count = (n, word) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -17,8 +17,11 @@ const count = (n, word) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`;
 export default function VillageHud({ staticView }) {
   const { user } = useAuth();
   const { data: fest } = useFestival();
-  const { data: events } = useAsync(api.getEvents);
-  const days = fest?.startDate ? Math.ceil((new Date(fest.startDate) - Date.now()) / 864e5) : 0;
+  const { events, now } = useLive();
+  // Whole days on the calendar, so the morning of the first day already counts as day 1.
+  const first = istDay(fest?.startDate), today = istDay(now), last = istDay(fest?.endDate) || first;
+  const days = first > today ? istDayCount(now, fest.startDate) - 1 : 0;
+  const during = first && today >= first && today <= last;
   const prizes = events?.reduce((sum, event) => sum + (event.prizePool || 0), 0);
   const offer = [count(events?.length, 'event'), prizes > 0 && `${fmtMoney(prizes)} in prizes`].filter(Boolean).join(' · ');
   const when = festivalDates(fest?.startDate, fest?.endDate);
@@ -33,7 +36,8 @@ export default function VillageHud({ staticView }) {
       {fest?.tagline && <p>{fest.tagline}</p>}
     </div>
     <div className="hud-sky">
-      {when && <p className="hud-when"><Icon name="calendar" size={36} /><span>{when}{days > 0 && <small><b>{days}</b> {days === 1 ? 'day' : 'days'} to go</small>}</span></p>}
+      {when && <p className="hud-when"><Icon name="calendar" size={36} /><span>{when}{days > 0 && <small><b>{days}</b> {days === 1 ? 'day' : 'days'} to go</small>}
+        {during && <small>Day <b>{istDayCount(fest.startDate, now)}</b> of {istDayCount(fest.startDate, fest.endDate || fest.startDate)}</small>}</span></p>}
       <SkySwitch />
     </div>
     <div className="hud-left">
@@ -42,6 +46,7 @@ export default function VillageHud({ staticView }) {
         <span><b>Browse events</b>{offer && <small>{offer}</small>}</span>
       </Link>
       <a className="hud-tile hud-wide" href="#festival"><Tile art="home">About</Tile></a>
+      {!staticView && <LiveBoard />}
     </div>
     <div className="hud-right">
       <Link className="hud-tile hud-wide" to="/map"><Tile art="map">Map</Tile></Link>

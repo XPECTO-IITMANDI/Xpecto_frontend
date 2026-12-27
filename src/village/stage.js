@@ -36,7 +36,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false;
   // The camera leans towards the mouse, sways a little on its own, and starts low and far off when `swoop` is 1.
   const lean = { x: 0, y: 0 }, leaning = { x: 0, y: 0 };
-  let swoop = covered() ? 1 : 0;
+  let swoop = covered() ? 1 : 0, cheering = null;
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
   let dark = night ? 1 : 0, darkGoal = dark, settling = false;
@@ -108,6 +108,9 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     if (alive) time += dt;
     if (!alive) lean.x = lean.y = swoop = 0;
     else if (!covered()) swoop = Math.max(0, swoop - dt / 2.6);
+    // A result that arrives while the village is hidden, or during the swoop, is celebrated afterwards.
+    if (cheering && !alive) cheering = null;
+    if (cheering && !swoop && !entering) { world.cheer(cheering); wanted.x = world.buildings.get(cheering).group.position.x; keepInside(); cheering = null; }
     for (const key of ['x', 'y']) if (alive) lean[key] += (leaning[key] - lean[key]) * damp(3, dt);
     if (!drag && Math.abs(glide) > .02) { wanted.x += glide * dt; glide *= Math.exp(-4 * dt); keepInside(); }
     let settled = true;
@@ -207,6 +210,10 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
       if (night && moving() && !calm) world.celebrate();
       wake();
     },
+    /** Lights up these buildings, and no others. */
+    live(ids) { world.live(ids); settling = true; wake(); },
+    /** Celebrates a result with fireworks over a building. */
+    cheer(id) { cheering = id; wake(); },
     /** Brings a building into view, for keyboard focus on its label. */
     show(id) {
       const spot = spots.find(s => s.id === id);

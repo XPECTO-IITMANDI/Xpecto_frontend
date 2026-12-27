@@ -1,6 +1,6 @@
 import DestinationPage from '../components/DestinationPage';
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import api from '../api';
 import EventCard from '../components/EventCard';
 import ErrorState from '../components/ErrorState';
@@ -33,6 +33,7 @@ export default function Events() {
             {cats.length > 2 && <div className="field"><label htmlFor="event-category">Category</label>
               <select id="event-category" value={cat} onChange={e => setCat(e.target.value)}>{cats.map(c => <option key={c}>{c}</option>)}</select></div>}
           </div>
+          {events.some(e => e.winners.length) && <p><Link className="btn btn-gold" to="/results">See the results</Link></p>}
           {!shown.length && <p>No events match. <button type="button" className="link-btn" onClick={() => { setCat('All'); pickDay(''); }}>Show all events</button></p>}
           <div className="card-grid">{shown.map((event, i) => <EventCard key={event.id} event={event} first={i === 0} />)}</div>
         </>

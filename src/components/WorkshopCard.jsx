@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { useClock } from '../context/LiveContext';
+import { isLive, span } from '../live';
 import { dayMon, fmtDate, fmtTime, fmtMoney } from '../utils';
 import { cardArt } from '../village/cardArt';
 import Icon from './Icon';
@@ -13,6 +15,7 @@ const LABELS = {
 /** A workshop or pronite (see SessionList). */
 export default function WorkshopCard({ kind = 'workshop', workshop, current, open = true, onRegister, checking }) {
   const { isAdmin } = useAuth();
+  const { now } = useClock();
   const { id, title, startTime, endTime, speaker, description, venue, seatsLeft, fee, imageUrl } = workshop;
   const { d, m } = dayMon(startTime);
   const soldOut = seatsLeft <= 0;
@@ -27,6 +30,7 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
         onError={event => { event.currentTarget.hidden = true; }} />
       {startTime && <time className="card-date" dateTime={startTime} aria-label={fmtDate(startTime)}><b>{d}</b>{m}</time>}
       <span className="card-tag">{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? label.seat : label.seats || `${label.seat}s`} left`}</span>
+      {isLive(span(workshop), now) && <span className="live-tag">Live now</span>}
     </div>
     <div className="card-info">
     <h3 className="card-name">{title}</h3>

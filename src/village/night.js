@@ -29,7 +29,7 @@ export function lights(attributes, uniforms, body, ink, blending = THREE.Additiv
  * `flames` are the world positions of the torches and fires. `dark` is a shared uniform from 0 (day) to 1 (night).
  */
 export function createNight(scene, flames, dark) {
-  const random = seeded(91), time = { value: 0 };
+  const random = seeded(91), time = { value: 0 }, loud = { value: 0 };
   const halos = lights({ position: [flames.flatMap(({ x, y, z }) => [x, y + .5, z]), 3] }, { dark, time }, `
     uniform float dark; uniform float time; varying float vGlow;
     void main() { float flicker = .86 + .14 * sin(time * 7. + position.x * 5.) * sin(time * 4.3 + position.z * 3.); vGlow = dark * flicker; place(position, 6.4 * flicker); }`, `
@@ -50,34 +50,44 @@ export function createNight(scene, flames, dark) {
     const up = random() * 2 - 1, turn = random() * Math.PI * 2, flat = Math.sqrt(1 - up * up), reach = .82 + random() * .18;
     way.push(Math.cos(turn) * flat * reach, up * reach, Math.sin(turn) * flat * reach); shell.push(s);
   }
-  const sparks = lights({ position: [way, 3], shell: [shell, 1] }, { dark, time, shells, inks }, `
-    attribute float shell; uniform float dark; uniform float time; uniform vec4 shells[${SHELLS}]; uniform vec3 inks[${SHELLS}]; varying vec3 vInk;
+  const sparks = lights({ position: [way, 3], shell: [shell, 1] }, { dark, loud, time, shells, inks }, `
+    attribute float shell; uniform float dark; uniform float loud; uniform float time; uniform vec4 shells[${SHELLS}]; uniform vec3 inks[${SHELLS}]; varying vec3 vInk; varying vec4 vDay;
     void main() {
       vec4 from = shells[int(shell)]; float age = time - from.w;
       if (age < 0. || age > 2.4) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
       float left = 1. - age / 2.4;
       vInk = mix(inks[int(shell)], vec3(1.), smoothstep(.25, 0., age)) * left * left * (.75 + .25 * sin(age * 40. + position.x * 90.)) * dark;
+      // Light hardly shows against a bright sky, so by day the sparks are solid.
+      vDay = vec4(mix(pow(inks[int(shell)], vec3(.4545)), vec3(1.), smoothstep(.3, 0., age)), 1.) * smoothstep(0., .45, left) * (1. - dark) * loud;
       place(from.xyz + position * 5.2 * (1. - exp(-3.4 * age)) - vec3(0., age * age * .8, 0.), .5 + .5 * left);
     }`, `
-    varying vec3 vInk;
-    void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vInk * (smoothstep(1., 0., r) * .8 + smoothstep(.45, 0., r)), 1.); }`);
+    varying vec3 vInk; varying vec4 vDay;
+    void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vInk * (smoothstep(1., 0., r) * .8 + smoothstep(.45, 0., r)), 0.) + vDay * smoothstep(.75, .5, r); }`, THREE.CustomBlending);
+  Object.assign(sparks.material, { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const all = [halos, lanterns, gleam, sparks];
   scene.add(...all);
 
-  let next = Infinity, turn = 0;
+  let next = Infinity, turn = 0, salute = null;
+  const fire = (x, y, z, t) => shells.value[turn++ % SHELLS].set(x, y, z, t);
   return {
     /** A volley of fireworks, for the moment night falls. */
     celebrate() { next = time.value + .5; turn = 0; },
+    /** Seven shells over one place, by day as well. */
+    salute(x, z) { salute = { x, z, left: 7, next: time.value + .4 }; },
     tick(t) {
       time.value = t;
       const night = dark.value > .02;
+      if (salute && t >= salute.next) {
+        if (salute.left-- > 0) { fire(salute.x + (random() - .5) * 9, 10.5 + random() * 3.5, salute.z - 2 - random() * 3, t); salute.next = t + (salute.left ? .5 : 2.4); } else salute = null;
+      }
+      loud.value = salute ? 1 : 0;
       for (const part of all) part.visible = night;
+      sparks.visible = night || !!salute;
       if (!night) { next = Infinity; return; }
       if (next === Infinity) next = t + 3;
-      if (t >= next) {
+      if (!salute && t >= next) {
         const side = turn % 2 ? 1 : -1;
-        shells.value[turn % SHELLS].set(side * (11 + random() * 17), 7.5 + random() * 3.5, -23 - random() * 4, t);
-        turn++;
+        fire(side * (11 + random() * 17), 7.5 + random() * 3.5, -23 - random() * 4, t);
         next = t + (turn < 6 ? .35 + random() * .3 : 2.5 + random() * 4);
       }
       lanterns.material.opacity = dark.value;

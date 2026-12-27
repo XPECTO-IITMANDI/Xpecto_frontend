@@ -10,11 +10,13 @@
   --link:#ffe27a;
   --backdrop:linear-gradient(#0c4690,#1a66b0 70%,#1d6cb6); --shore:#0f5fa0;
   --head:'Lilita One','Nunito','Arial Black',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
-  --nav-h:72px; --tabs-h:0px;
+  --nav-h:72px; --tabs-h:0px; --preview-h:0px;
 }
 /* After dark: see SkyContext.jsx. */
 :root[data-sky=night] { --backdrop:linear-gradient(#070d33,#101d5c 60%,#1b2b7c); --shore:#0b1748; --plank:linear-gradient(#8a5a3a,#673e28 48%,#50301f); }
 @media (max-width:760px) { :root { --nav-h:62px; --tabs-h:calc(70px + env(safe-area-inset-bottom)); } }
+/* The strip at the top while the fest is being previewed: see FestPreview.jsx. */
+:root[data-preview] { --preview-h:56px; }
 /* The year after the fest's name (FestTitle.jsx). */
 .fest-year { color:#ffd23e; } .hud-title .fest-year { color:#fff; }
 /* White lettering with a dark rim, as on every sign and button. */
