@@ -29,7 +29,9 @@ Restart `npm run dev` after editing `.env`.
 
 The API should expose `GET /api/events`, `/api/workshops`, `/api/team`, `/api/sponsors`, and `/api/messoptions`, plus the matching admin create/update/delete endpoints already used by `src/api.js`. MongoDB documents may use either `id` or `_id`; the frontend normalizes both.
 
-Admin participant registration uses `POST /api/admin/registrations` with `{ participantName, participantEmail, participantPhone, college, visitDays, competitions, competitionNames }`. Store these fields on the registration document, set `kind` to `event`, `status` to `approved`, `source` to `admin`, keep `competitions` as an array of event IDs, and keep `competitionNames` as a display snapshot. The admin list endpoint should return these fields.
+Admin participant registration uses `POST /api/admin/registrations` with `{ participantName, participantEmail, participantPhone, college, visitDays, competitions }`, where `competitions` is an array of event IDs and the email belongs to an existing account. It saves one approved registration per event, each with the typed name, phone, college and days, and returns `{ participantName, registrations }`. If any of the events can't be registered, none are saved.
+
+Admins decide registrations with `POST /api/admin/registrations/:id/:action`: `approve` or `reject` a pending one, or `revoke` an approved one. Revoked registrations are stored as `rejected`, so the person can register again.
 
 Campus Ambassador endpoints:
 - `POST /api/campus-ambassadors` accepts `name`, `email`, `phone`, `college`, `city`, `course`, `year`, `socialLink`, `reach`, and `motivation`; create a `pending` application and reject duplicate email applications with `409 ALREADY_APPLIED`.

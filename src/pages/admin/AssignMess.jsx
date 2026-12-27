@@ -34,7 +34,7 @@ export default function AssignMess() {
   return (
     <section>
       <h2>Assign mess</h2>
-      <p className="muted">The participant needs an account. The mess is approved straight away, with no payment proof. Each person can have one mess; reject their current one under Mess Regs to change it.</p>
+      <p className="muted">The participant needs an account. The mess is approved straight away, with no payment proof. Each person can have one mess; reject or revoke their current one under Mess Regs to change it.</p>
       {options.error ? <ErrorState message={options.error.message} onRetry={options.reload} /> : !options.data ? (
         <div className="skeleton" style={{ height: 100 }} />
       ) : options.data.length === 0 ? (

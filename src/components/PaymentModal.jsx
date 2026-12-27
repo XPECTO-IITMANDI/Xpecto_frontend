@@ -50,10 +50,9 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
     if (kind === 'mess') f.append('messOption', target.id);
     else {
       f.append('kind', kind); f.append('targetId', target.id);
-      if (teamEvent && team.trim()) {
-        f.append('teamName', team.trim());
-        f.append('teamMembers', JSON.stringify(members.split('\n').map(s => s.trim()).filter(Boolean).map(name => ({ name }))));
-      }
+      const names = members.split('\n').map(s => s.trim()).filter(Boolean);
+      if (teamEvent && team.trim()) f.append('teamName', team.trim());
+      if (teamEvent && names.length) f.append('teamMembers', JSON.stringify(names.map(name => ({ name }))));
     }
     if (!free) { f.append('paymentMethod', method); f.append('transactionId', txn.trim()); f.append('screenshot', file); }
     try {

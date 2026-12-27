@@ -5,6 +5,7 @@ import { useLocation } from 'react-router';
 import FestivalFooter from './components/FestivalFooter';
 import SiteHeader from './components/SiteHeader';
 import Loader from './components/Loader';
+import ErrorBoundary from './components/ErrorBoundary';
 import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
 import AppRoutes from './routes';
@@ -83,8 +84,10 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <SiteHeader />
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={<Loader />}><AppRoutes location={location} /></Suspense>
-        {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<Loader />}><AppRoutes location={location} /></Suspense>
+          {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
+        </ErrorBoundary>
       </main>
       <FestivalFooter />
     </div></CloudProvider></MotionContext.Provider></FestivalProvider>

@@ -29,7 +29,7 @@ export default function RegisterPerson() {
     }
     setBusy(true);
     try {
-      const registration = await api.admin.createRegistration({
+      const result = await api.admin.createRegistration({
         ...form,
         participantName: form.participantName.trim(),
         participantEmail: form.participantEmail.trim(),
@@ -37,9 +37,8 @@ export default function RegisterPerson() {
         college: form.college.trim(),
         visitDays: Number(form.visitDays),
         competitions: form.competitions,
-        competitionNames: events.data.filter(item => selected.has(String(item.id))).map(item => item.name),
       });
-      setSaved(registration);
+      setSaved(result);
       setForm(empty);
       toast.success('Participant registered');
     } catch (error) {
@@ -69,7 +68,7 @@ export default function RegisterPerson() {
             ))}
           </fieldset>
           <button className="btn" disabled={busy}>{busy ? 'Registering…' : 'Register participant'}</button>
-          {saved && <p role="status">Registered {saved.participantName} for {saved.competitions.length} competition(s).</p>}
+          {saved && <p role="status">Registered {saved.participantName} for {saved.registrations.map(r => r.targetName).join(', ')}.</p>}
         </form>
       )}
       <AssignMess />

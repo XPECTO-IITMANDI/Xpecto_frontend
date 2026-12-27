@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const target = env.VITE_PROXY_TARGET || 'http://localhost:3000';
+  // xfwd tells the backend who is really asking, which it needs for rate limits and to spot other websites.
+  const target = { target: env.VITE_PROXY_TARGET || 'http://localhost:3000', changeOrigin: true, xfwd: true };
   return {
   plugins: [react(), tailwindcss()],
   optimizeDeps: { include: ['motion/react'] },

@@ -30,11 +30,11 @@ export default function AdminsTab() {
           To protect the fest platform, new admin accounts with password credentials can <b>only be created from the backend terminal</b>:
         </p>
         <code className="code-block">
-          cd backend<br />
+          cd Xpecto_backend<br />
           cargo run -- create-admin &lt;email&gt; &lt;password&gt; [name]
         </code>
         <p className="muted">
-          You can also configure <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in <code>backend/.env</code> for automatic provisioning.
+          <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in <code>Xpecto_backend/.env</code> create the first admin when the backend starts. After that, run the command above to change a password.
         </p>
       </div>
 

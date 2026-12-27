@@ -92,7 +92,7 @@ const normPayment = p => { const o = toObject(p); return { ...o, qrImageUrl: str
 const STATUSES = ['pending', 'approved', 'rejected'];
 const normReg = r => {
   const o = toObject(r), target = toObject(o.target);
-  return { ...o, id: o.id, kind: ['workshop', 'pronite', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || target.name || target.title), transactionId: str(o.transactionId),
+  return { ...o, id: o.id, kind: ['workshop', 'pronite', 'mess', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || o.messName || target.name || target.title), transactionId: str(o.transactionId),
     screenshotUrl: str(o.screenshotUrl), status: canonical(o.status, STATUSES, 'pending'), amount: num(o.amount), createdAt: iso(o.createdAt), teamName: str(o.teamName),
     participantName: str(o.participantName || o.user?.name), participantEmail: str(o.participantEmail || o.user?.email), participantPhone: str(o.participantPhone || o.user?.phone),
     college: str(o.college || o.user?.college), visitDays: num(o.visitDays), competitions: Array.isArray(o.competitions) ? o.competitions.map(String) : [], competitionNames: Array.isArray(o.competitionNames) ? o.competitionNames.map(String) : [], paymentMethod: str(o.paymentMethod), rejectionReason: str(o.rejectionReason), user: o.user ? normUser(o.user) : null };
@@ -220,13 +220,14 @@ const api = {
     },
 
     registrations:      params => http.get('/api/admin/registrations', { params }).then(mapList(normReg)),
-    createRegistration: b      => http.post('/api/admin/registrations', b).then(v => normReg(unwrapReg(v))),
-    decide:    (id, action, reason) => http.post(`/api/admin/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
+    createRegistration: b      => http.post('/api/admin/registrations', b).then(v => ({ participantName: str(v?.participantName), registrations: toList(v?.registrations).map(normReg) })),
+    // action: 'approve' | 'reject' a pending registration, or 'revoke' an approved one
+    decide:    (id, action, reason) => http.post(`/api/admin/registrations/${id}/${action}`, action === 'approve' ? {} : { reason }),
 
     messRegistrations: params => http.get('/api/admin/mess/registrations', { params }).then(mapList(normMessReg)),
     assignMess: (participantEmail, messOption) => http.post('/api/admin/mess/registrations', { participantEmail, messOption }),
     participants: () => http.get('/api/admin/participants').then(v => toList(v?.participants)),
-    decideMess: (id, action, reason) => http.post(`/api/admin/mess/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
+    decideMess: (id, action, reason) => http.post(`/api/admin/mess/registrations/${id}/${action}`, action === 'approve' ? {} : { reason }),
 
     checkInStation: params => http.get('/api/admin/check-in-station', { params }),
     verify:      code => http.get(`/api/admin/verify/${encodeURIComponent(code.trim())}`),
