@@ -21,7 +21,12 @@ const backend = new URL(process.env.BACKEND_URL || process.env.VITE_PROXY_TARGET
 const transport = backend.protocol === 'https:' ? https : http;
 
 function proxyBackend(request, response) {
-  const headers = { ...request.headers, host: backend.host };
+  const headers = {
+    ...request.headers, host: backend.host,
+    // Who is really asking, and for which address: the backend uses these for rate limits and to spot other websites.
+    'x-forwarded-for': [request.headers['x-forwarded-for'], request.socket.remoteAddress].filter(Boolean).join(', '),
+    'x-forwarded-host': request.headers['x-forwarded-host'] || request.headers.host || '',
+  };
   delete headers.connection;
   const upstream = transport.request({
     protocol: backend.protocol, hostname: backend.hostname, port: backend.port,

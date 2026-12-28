@@ -1,9 +1,10 @@
 import '../../styles/qrs.css';
 import { useEffect, useState } from 'react';
 import api from '../../api';
+import { useFestival } from '../../context/FestivalContext';
 import useAsync from '../../hooks/useAsync';
 import ErrorState from '../../components/ErrorState';
-import { KIND_LABELS, MEALS, capitalize, fmtTime } from '../../utils';
+import { KIND_LABELS, MEALS, capitalize, festName, fmtTime } from '../../utils';
 import { slugify, useAdminError } from './util';
 
 const REFRESH_MS = 4000;
@@ -18,7 +19,7 @@ async function loadChoices() {
 }
 
 /** Saves an A4 page (150 dpi) with the QR, what it is for and what to do. */
-async function downloadPoster({ qrUrl, title, kind, file }) {
+async function downloadPoster({ qrUrl, title, kind, file, fest }) {
   const qr = new Image();
   qr.src = qrUrl;
   await qr.decode();
@@ -38,7 +39,7 @@ async function downloadPoster({ qrUrl, title, kind, file }) {
   c.imageSmoothingEnabled = false;
   c.drawImage(qr, 145, 340, 950, 950);
   line('Scan to check in', 1400, 72, 700);
-  line('1. Scan with your phone camera and sign in to XPECTO.', 1490, 38);
+  line('1. Scan with your phone camera and sign in to ' + fest + '.', 1490, 38);
   line('2. Show the screen with your name and scan time to the team.', 1555, 38);
   const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
   const link = document.createElement('a');
@@ -54,6 +55,7 @@ function Station({ value, meal }) {
   const [problem, setProblem] = useState('');
   const [round, setRound] = useState(0);
   const fail = useAdminError();
+  const { data: fest } = useFestival();
   const mess = value.startsWith('mess:');
 
   useEffect(() => {
@@ -85,7 +87,7 @@ function Station({ value, meal }) {
   const title = mess ? `${live.name}: ${capitalize(meal)}` : live.name;
   const kind = value.slice(0, value.indexOf(':'));
   const local = /\/\/(localhost|127\.|0\.0\.0\.0)/.test(live.site);
-  const download = () => downloadPoster({ qrUrl: live.qrUrl, title, kind: KIND_LABELS[kind], file: slugify(`${kind} ${title}`) })
+  const download = () => downloadPoster({ qrUrl: live.qrUrl, title, kind: KIND_LABELS[kind], file: slugify(`${kind} ${title}`), fest: festName(fest) })
     .catch(() => fail(new Error('Could not create the download. Please try again.')));
   return <section className="station" aria-label="Check-in QR">
     <div className="station-code">
@@ -93,7 +95,7 @@ function Station({ value, meal }) {
       <img src={live.qrUrl} alt={`Check-in QR for ${title}`} />
       {local ? <p className="desk-notice" data-bad="true" role="alert">Don't print this yet. It opens {live.site}, which won't work on phones. Set CORS_ORIGIN on the server to the real site address first.</p>
         : <p className="muted">Opens {live.site}</p>}
-      <button type="button" className="btn-slash" onClick={download}>Download to print</button>
+      <button type="button" className="btn" onClick={download}>Download to print</button>
     </div>
     <div className="station-log" aria-live="polite">
       <h3>{live.count} checked in{mess && ' today'}</h3>

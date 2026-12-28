@@ -50,10 +50,9 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
     if (kind === 'mess') f.append('messOption', target.id);
     else {
       f.append('kind', kind); f.append('targetId', target.id);
-      if (teamEvent && team.trim()) {
-        f.append('teamName', team.trim());
-        f.append('teamMembers', JSON.stringify(members.split('\n').map(s => s.trim()).filter(Boolean).map(name => ({ name }))));
-      }
+      const names = members.split('\n').map(s => s.trim()).filter(Boolean);
+      if (teamEvent && team.trim()) f.append('teamName', team.trim());
+      if (teamEvent && names.length) f.append('teamMembers', JSON.stringify(names.map(name => ({ name }))));
     }
     if (!free) { f.append('paymentMethod', method); f.append('transactionId', txn.trim()); f.append('screenshot', file); }
     try {
@@ -77,7 +76,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
   // Portal to <body> so page transforms can never break position:fixed
   return createPortal(
     <MotionConfig reducedMotion="user"><div className="modal-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <motion.div className="manga-panel modal" role="dialog" aria-modal="true" aria-labelledby="pay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <motion.div className="panel modal" role="dialog" aria-modal="true" aria-labelledby="pay-title" initial={{ opacity: 0, y: 40, scale: .95 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
         <button className="modal-x" onClick={onClose} aria-label="Close">×</button>
         <h2 id="pay-title" ref={head} tabIndex={-1}>{done ? 'Registration sent' : `Register: ${target.name}`}</h2>
 
@@ -85,14 +84,14 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
           <div className="pay-done">
             <p>Status: <StatusBadge status={done.status || 'pending'} /></p>
             <p>{free ? 'An admin will review your registration.' : 'An admin will verify your payment.'} Once approved, scan the organisers' QR at the venue to check in.</p>
-            <Link to="/qrs" className="btn-slash" onClick={onClose}>View my registrations</Link>
+            <Link to="/qrs" className="btn" onClick={onClose}>View my registrations</Link>
           </div>
         ) : free ? (
           <div>
             {errs.banner && <p className="banner-err" role="alert">{errs.banner}</p>}
             <p>This is free, so no payment is needed.</p>
             {teamFields}
-            <button className="btn-slash" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit registration'}</button>
+            <button className="btn" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit registration'}</button>
           </div>
         ) : (
           <>
@@ -102,7 +101,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
             {step === 1 && (
               <div className="pay-step">
                 <PaymentMethods method={method} onMethod={setMethod} amount={target.amount} />
-                <button className="btn-slash" onClick={() => setStep(2)}>I have paid</button>
+                <button className="btn" onClick={() => setStep(2)}>I have paid</button>
               </div>
             )}
 
@@ -115,7 +114,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
                 </div>
                 <ImageUpload id="shot" label="Payment proof / screenshot (PNG, JPG, WEBP, max 5 MB)" onChange={setFile} error={errs.file} />
                 {teamFields}
-                <div className="row"><button className="link-btn" onClick={() => setStep(1)}>Back</button><button className="btn-slash" onClick={toStep3}>Review</button></div>
+                <div className="row"><button className="link-btn" onClick={() => setStep(1)}>Back</button><button className="btn" onClick={toStep3}>Review</button></div>
               </div>
             )}
 
@@ -124,7 +123,7 @@ export default function PaymentModal({ kind, target, onClose, onSuccess }) {
                 <dl className="review">
                   <dt>For</dt><dd>{target.name}</dd><dt>Amount</dt><dd>{fmtMoney(target.amount)}</dd><dt>Paid via</dt><dd>{m.label}</dd><dt>{m.refLabel}</dt><dd>{txn}</dd><dt>Proof</dt><dd>{file?.name}</dd>
                 </dl>
-                <div className="row"><button className="link-btn" onClick={() => setStep(2)} disabled={busy}>Back</button><button className="btn-slash" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit registration'}</button></div>
+                <div className="row"><button className="link-btn" onClick={() => setStep(2)} disabled={busy}>Back</button><button className="btn" onClick={submit} disabled={busy}>{busy ? 'Submitting…' : 'Submit registration'}</button></div>
               </div>
             )}
           </>

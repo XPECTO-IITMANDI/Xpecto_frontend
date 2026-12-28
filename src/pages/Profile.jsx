@@ -32,7 +32,7 @@ function ProfilePhoto() {
   return <div className="profile-photo">
     <Avatar name={user.name} photoUrl={user.photoUrl} />
     <div>
-      <button type="button" className="btn-slash" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Saving…' : user.photoUrl ? 'Change photo' : 'Add your photo'}</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => input.current.click()}>{busy ? 'Saving…' : user.photoUrl ? 'Change photo' : 'Add your photo'}</button>
       <input ref={input} type="file" accept={ALLOWED.join(',')} hidden onChange={pick} />
       <p className="muted">Use a clear photo of your face. The organisers use it to recognise you at check-in.</p>
     </div>
@@ -43,7 +43,7 @@ function RegGroup({ title, items }) {
   if (!items.length) return null;
   return (
     <>
-      <h2 className="sec-title">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       <ul className="reg-list">
         {items.map(r => (
           <li key={r.id} className="reg-row">
@@ -63,16 +63,16 @@ function Payments({ rows }) {
   const sum = status => rows.filter(p => p.status === status).reduce((t, p) => t + p.amount, 0);
   return (
     <>
-      <h2 className="sec-title">Payments</h2>
-      {rows.length === 0 ? <p className="muted">No payments made yet.</p> : (
-        <>
+      <h2 className="section-title">Payments</h2>
+      {rows.length === 0 ? <p className="panel empty-note">No payments made yet.</p> : (
+        <div className="panel">
           <div className="pay-summary">
             <div><span className="muted">Confirmed</span><b>{fmtMoney(sum('approved'))}</b></div>
             <div><span className="muted">Awaiting verification</span><b>{fmtMoney(sum('pending'))}</b></div>
             {sum('rejected') > 0 && <div><span className="muted">Rejected</span><b>{fmtMoney(sum('rejected'))}</b></div>}
           </div>
-          <div className="pay-scroll">
-            <table className="pay-table">
+          <div className="table-wrap">
+            <table className="admin-table pay-table">
               <thead><tr><th>For</th><th>Date</th><th>Amount</th><th>Transaction ID</th><th>Status</th></tr></thead>
               <tbody>
                 {rows.map(p => (
@@ -87,7 +87,7 @@ function Payments({ rows }) {
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
     </>
   );
@@ -116,33 +116,33 @@ export default function Profile() {
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <DestinationPage world="account" title="My profile" compact>
+    <DestinationPage world="account" title="My profile">
 
-      <div className="fcard"><div className="fcard-in">
+      <div className="panel">
         <ProfilePhoto />
         <dl className="profile-details">
           {DETAILS.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{user[key] || '—'}</dd></div>)}
           {user.role === 'admin' && <div><dt>Role</dt><dd>Admin · <Link to="/admin">Open admin panel</Link></dd></div>}
         </dl>
-      </div></div>
+      </div>
 
       {error ? <ErrorState message={error.message} onRetry={reload} /> : !data ? (
         <div aria-busy="true"><div className="skeleton" style={{ height: 90, marginTop: 24 }} /><div className="skeleton" style={{ height: 90, marginTop: 12 }} /></div>
       ) : (
         <>
-          {regs.length + mess.length + stay.length === 0 && <div className="empty-note"><p>You haven't registered for anything yet.</p><Link to="/events" className="btn-slash">Browse events</Link></div>}
-          <p><Link to="/qrs" className="btn-slash">Scan to check in</Link></p>
+          {regs.length + mess.length + stay.length === 0 && <div className="panel empty-note"><p>You haven't registered for anything yet.</p><Link to="/events" className="btn">Browse events</Link></div>}
+          <p><Link to="/qrs" className="btn btn-gold">Scan to check in</Link></p>
           <RegGroup title="Pronites" items={pronites} />
           <RegGroup title="Events" items={events} />
           <RegGroup title="Workshops" items={workshops} />
           <RegGroup title="Accommodation" items={stay} />
-          {mess.length > 0 && <><h2 className="sec-title">Mess</h2><MessList items={mess} /></>}
+          {mess.length > 0 && <><h2 className="section-title">Mess</h2><MessList items={mess} /></>}
           <Payments rows={payments} />
         </>
       )}
 
       <div className="profile-logout">
-        <button type="button" className="btn-slash" onClick={signOut} disabled={leaving}>{leaving ? 'Logging out…' : 'Logout'}</button>
+        <button type="button" className="btn danger" onClick={signOut} disabled={leaving}>{leaving ? 'Logging out…' : 'Logout'}</button>
       </div>
     </DestinationPage>
   );

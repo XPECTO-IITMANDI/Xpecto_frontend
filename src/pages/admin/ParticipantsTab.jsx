@@ -59,7 +59,7 @@ export default function ParticipantsTab() {
     <div>
       <div className="row">
         <h2>Participants</h2>
-        <button className="btn-slash" onClick={people.reload}>Refresh</button>
+        <button className="btn" onClick={people.reload}>Refresh</button>
       </div>
       {people.data && <p className="muted">{total} account(s), {withMess} with a mess. Showing {rows.length}.</p>}
       <div className="chips" role="tablist" aria-label="Filter participants">

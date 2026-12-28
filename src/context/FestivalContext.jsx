@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import api from '../api';
 import useAsync from '../hooks/useAsync';
+import { festName } from '../utils';
 
 const FestivalContext = createContext({});
 export const useFestival = () => useContext(FestivalContext);
@@ -14,13 +15,8 @@ export function FestivalProvider({ children }) {
   useEffect(() => {
     const fest = state.data;
     if (!fest) return;
-    const title = document.getElementById('intro-festival-title');
-    if (title?.firstChild) {
-      title.firstChild.textContent = fest.name;
-      title.querySelectorAll('.intro-tear').forEach(tear => { tear.textContent = fest.name; });
-    }
-    const tagline = document.getElementById('intro-tagline');
-    if (tagline) tagline.textContent = fest.tagline;
+    const title = document.getElementById('loading-title');
+    if (title && title.textContent !== festName(fest)) title.textContent = festName(fest);
   }, [state.data]);
   return <FestivalContext.Provider value={state}>{children}</FestivalContext.Provider>;
 }

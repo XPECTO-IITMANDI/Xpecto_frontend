@@ -29,7 +29,9 @@ Restart `npm run dev` after editing `.env`.
 
 The API should expose `GET /api/events`, `/api/workshops`, `/api/team`, `/api/sponsors`, and `/api/messoptions`, plus the matching admin create/update/delete endpoints already used by `src/api.js`. MongoDB documents may use either `id` or `_id`; the frontend normalizes both.
 
-Admin participant registration uses `POST /api/admin/registrations` with `{ participantName, participantEmail, participantPhone, college, visitDays, competitions, competitionNames }`. Store these fields on the registration document, set `kind` to `event`, `status` to `approved`, `source` to `admin`, keep `competitions` as an array of event IDs, and keep `competitionNames` as a display snapshot. The admin list endpoint should return these fields.
+Admin participant registration uses `POST /api/admin/registrations` with `{ participantName, participantEmail, participantPhone, college, visitDays, competitions }`, where `competitions` is an array of event IDs and the email belongs to an existing account. It saves one approved registration per event, each with the typed name, phone, college and days, and returns `{ participantName, registrations }`. If any of the events can't be registered, none are saved.
+
+Admins decide registrations with `POST /api/admin/registrations/:id/:action`: `approve` or `reject` a pending one, or `revoke` an approved one. Revoked registrations are stored as `rejected`, so the person can register again.
 
 Campus Ambassador endpoints:
 - `POST /api/campus-ambassadors` accepts `name`, `email`, `phone`, `college`, `city`, `course`, `year`, `socialLink`, `reach`, and `motivation`; create a `pending` application and reject duplicate email applications with `409 ALREADY_APPLIED`.
@@ -41,19 +43,33 @@ Campus Ambassador endpoints:
 - **Team photos, event and sponsor images:** upload them in the Admin tabs (stored by the server).
 
 ## Look and layout
-- **Background:** `components/GalaxyBackground.jsx`, a star shader behind every page (by React Bits, see `public/react-bits-license.txt`).
-- **Header and footer:** `components/GlitchNav.jsx` and `components/FestivalFooter.jsx`.
-- **Home page flight:** the three.js scenes in `src/galaxy/`. Model credits are in `public/*-credits.txt`; keep them.
-- **Styles:** `src/main.jsx` loads the shared stylesheets in order, so later files override earlier ones.
+A cartoon base-builder style: the festival is an island village and every page is a building in it. All art is original; no Supercell logos, characters or fonts are used.
 
-## Page composition
-Hero, stats, About text, sponsor names, contact and team portraits sit directly on the scene; important items (events, workshops, highlights, auth, sponsor titles) use the gold frame (`src/assets/frame.webp`, cut from the supplied reference) for events/auth; workshops, sponsors and highlights are open, box-free layouts. Plain boxed panels remain only in the admin area.
+- **Village (home page):** `src/village/`. `destinations.js` lists the buildings (position, colour, page). `VillageHud.jsx` is the game-style frame around the 3D view: sign in, dates, the day and night switch, and the main buttons. It stands in for the header until you scroll past the village.
+- **Day and night:** the site follows the clock in Mandi (night from 6 pm to 6 am) until a visitor uses the switch, which lasts for that visit. A script in `index.html` decides before anything is drawn, and `context/SkyContext.jsx` keeps it in `data-sky` on the page. In the 3D view, `world.js` changes the light, and `night.js` adds the lanterns, torch glow and fireworks.
+- **During the fest:** `context/LiveContext.jsx` works out what is on from the start and end times of events, workshops and pronites, and fetches events again every minute. The building of anything running lights up (`village/beacons.js`), and `village/LiveBoard.jsx` lists what is on and what is next. So the times in Admin must be right.
+- **Results:** entered in Admin → Results, public at once. They show on `/results`, the event and the home page, with a medal table by college (`live.js`), and visitors on the home page get fireworks over the arena.
+- **Trying it before the fest:** open `/?preview`, or a moment of your choice in Indian time such as `/?preview=2027-02-21T19:30`. It changes only what that visitor sees.
+- **Home page story:** `pages/About.jsx`. Its day-by-day schedule (`components/Programme.jsx`) is built from the start times of events, workshops and pronites, so it needs no separate upkeep.
+- **3D models:** `buildings.js` puts each building together with `kit.js` (shapes) and `props.js` (doors, torches, flags). `skins.js` paints the stone, wood and tile textures. `ground.js` is the island and the sea, `plants.js` the jungle, and `world.js` places everything. `stage.js` runs the camera, dragging and tapping, and lowers the resolution on slow machines.
+- **Header, tab bar and footer:** `components/SiteHeader.jsx` (the tab bar shows on phones) and `components/FestivalFooter.jsx`.
+- **What moves on the island:** `village/weather.js` has the wind, cloud shadows, clouds, birds, balloons, petals and fireflies. `village/people.js` has the walkers, the dancers round the fire and the kite flyers. The camera's swoop, sway and lean towards the mouse are in `village/stage.js`. All of it stops with `prefers-reduced-motion`, and on machines too slow to draw it.
+- **Clouds between the village and a page:** `context/CloudContext.jsx`.
+- **Card pictures:** events and workshops without their own photo get a model chosen by words in their name and category. The words are in `village/cardArt.js` and the models in `village/trophies.js`.
+- **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/` (and `scenes/night/`), `poster.webp` and `poster-night.webp` (shown while the 3D view loads, or without WebGL) and the `wood.webp` frames. The exceptions are `ridges.svg` and `drift.svg`, the drawn mountains and clouds behind every page. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
+- **Picture shown with shared links:** `public/share.jpg`, with the name, dates and venue drawn in. If they change, make it again at `/tools/art.html#share`. Its address is in `index.html`.
+- **Fonts:** Lilita One for headings and buttons, Nunito for text (both SIL Open Font License, from Google Fonts).
+
+## Styles
+- `styles/tokens.css` holds the colours, fonts and outlined lettering. Start there to change the look.
+- `styles/theme.css` has the shared pieces: `.btn` (green by default, plus `.btn-gold`, `.btn-blue`, `.btn-red`), `.panel` (parchment in a wooden frame), `.chip`, `.field`, tables and dialogs.
+- `styles/layout.css` has the header, page banner, footer and clouds; the other files belong to one page or component each.
+- `prerender.mjs` copies `tokens.css`, `layout.css` and `village.css` into the built home page, so keep those three plain CSS without imports.
 
 ## Structure
-`src/api.js` (only network layer) · `context/AuthContext.jsx` · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `galaxy/` (3D home page) · `hooks/` · `lib/` · `styles/`.
+`src/api.js` (only network layer) · `context/` (session, festival data, day and night, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `hooks/` · `lib/` · `styles/`.
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
-- The intro (a ship flies past, then the festival title) is the `#dimension-intro` dialog in `index.html`, so it shows before the app loads; `src/galaxy/introFlight.js` draws the ship. It plays when the home page is opened directly and has a Skip button.
+- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly, closes once the village is ready and has a Skip button.
 - Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.
-- `public/galaxy.bin` is no longer used by the site. Model credit (CC BY 4.0): "Need some space?" by Loïc Norgeot; keep this line while the file is here.

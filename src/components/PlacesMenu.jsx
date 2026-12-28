@@ -1,0 +1,35 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router';
+import { useAuth } from '../context/AuthContext';
+import { accessibleDestinations } from '../village/destinations';
+
+/** A button that opens the grid of every page. `children` is what the button shows. */
+export default function PlacesMenu({ id, className, staticView, children }) {
+  const { user, isAdmin } = useAuth();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null), trigger = useRef(null);
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = e => { if (!menu.current?.contains(e.target)) setOpen(false); };
+    const escape = e => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  if (staticView) return <a className={className} href="#places">{children}</a>;
+  return <div className="places" ref={menu}>
+    <button ref={trigger} type="button" className={className} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{children}</button>
+    {open && <nav id={id} className="panel places-menu" aria-label="All places">
+      {accessibleDestinations(user, isAdmin).map(d => <NavLink key={d.id} to={d.path} onClick={() => setOpen(false)}>
+        <img src={`/village/${d.id}.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />{d.section}</NavLink>)}
+    </nav>}
+  </div>;
+}

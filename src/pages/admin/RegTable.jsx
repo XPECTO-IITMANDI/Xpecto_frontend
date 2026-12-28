@@ -124,7 +124,7 @@ export default function RegTable({ mess = false }) {
         action,
         reason,
       );
-      toast.success(action === "approve" ? "Approved" : "Rejected");
+      toast.success({ approve: "Approved", reject: "Rejected", revoke: "Revoked" }[action]);
       setRejecting(null);
       setReason("");
       reload();
@@ -144,6 +144,12 @@ export default function RegTable({ mess = false }) {
     await decide(registration, action);
   };
 
+  const confirming = confirmation && {
+    approve: "Approve",
+    reject: "Reject",
+    revoke: "Revoke",
+  }[confirmation.action];
+
   const exportCsv = () =>
     window.open(api.admin.exportCsvUrl(), "_blank", "noopener");
 
@@ -152,7 +158,7 @@ export default function RegTable({ mess = false }) {
       <div className="row">
         <h2>{mess ? "Mess registrations" : "Registrations"}</h2>
         {!mess && (
-          <button className="btn-slash" onClick={exportCsv}>
+          <button className="btn" onClick={exportCsv}>
             Export CSV
           </button>
         )}
@@ -245,7 +251,7 @@ export default function RegTable({ mess = false }) {
                   </td>
                   <td>
                     {mess
-                      ? r.messOption
+                      ? r.messName || r.messOption
                       : `${r.targetName || r.competitions?.length + " competition(s)"} (${r.kind})`}
                     {r.competitionNames?.length > 0 && (
                       <>
@@ -270,11 +276,11 @@ export default function RegTable({ mess = false }) {
                     <StatusBadge status={r.status} />
                   </td>
                   <td>
-                    {r.status === "pending" &&
+                    {r.status !== "rejected" &&
                       (rejecting === r.id ? (
                         <span className="row-inline">
                           <input
-                            aria-label="Rejection reason"
+                            aria-label={r.status === "approved" ? "Reason for revoking" : "Rejection reason"}
                             placeholder="Reason"
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
@@ -282,7 +288,7 @@ export default function RegTable({ mess = false }) {
                           <button
                             className="link-btn danger"
                             disabled={!reason.trim()}
-                            onClick={() => askForConfirmation(r, "reject")}
+                            onClick={() => askForConfirmation(r, r.status === "approved" ? "revoke" : "reject")}
                           >
                             Confirm
                           </button>
@@ -295,12 +301,14 @@ export default function RegTable({ mess = false }) {
                         </span>
                       ) : (
                         <>
-                          <button
-                            className="link-btn"
-                            onClick={() => askForConfirmation(r, "approve")}
-                          >
-                            Approve
-                          </button>
+                          {r.status === "pending" && (
+                            <button
+                              className="link-btn"
+                              onClick={() => askForConfirmation(r, "approve")}
+                            >
+                              Approve
+                            </button>
+                          )}
                           <button
                             className="link-btn danger"
                             onClick={() => {
@@ -308,7 +316,7 @@ export default function RegTable({ mess = false }) {
                               setReason("");
                             }}
                           >
-                            Reject
+                            {r.status === "approved" ? "Revoke" : "Reject"}
                           </button>
                         </>
                       ))}
@@ -321,12 +329,12 @@ export default function RegTable({ mess = false }) {
       )}
       {confirmation && (
         <ConfirmationPopup
-          title={`${confirmation.action === "approve" ? "Approve" : "Reject"} registration?`}
+          title={`${confirming} registration?`}
           message={`Are you sure you want to ${confirmation.action} this registration for ${confirmation.registration.targetName || confirmation.registration.messName || "this entry"}?`}
-          confirmLabel={confirmation.action === "approve" ? "Approve" : "Reject"}
+          confirmLabel={confirming}
           onConfirm={confirmDecision}
           onCancel={() => setConfirmation(null)}
-          danger={confirmation.action === "reject"}
+          danger={confirmation.action !== "approve"}
         />
       )}
       {proofUrl && <ProofViewer url={proofUrl} onClose={() => setProofUrl(null)} />}

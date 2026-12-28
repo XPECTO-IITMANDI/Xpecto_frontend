@@ -5,6 +5,7 @@ import CrudTab from './CrudTab';
 import SingleForm from './SingleForm';
 import MerchandiseTab from './MerchandiseTab';
 import RegTable from './RegTable';
+import ResultsTab from './ResultsTab';
 import RegisterPerson from './RegisterPerson';
 import AdminsTab from './AdminsTab';
 import VerifyTab from './VerifyTab';
@@ -27,28 +28,26 @@ const FEST = [T('name', 'Fest name', 'text', { required: true }), T('tagline', '
   T('additionalPhones', 'Additional contact numbers (one per line)', 'lines'),
   T('instagramLinks', 'Instagram links (one full URL per line)', 'lines'),
   T('mapUrl', 'Full campus map URL', 'url'), T('mapEmbedUrl', 'Embeddable campus map URL', 'url'),
-  T('trailerUrl', 'Gallery trailer (YouTube link)', 'url'), T('accommodationFormUrl', 'Accommodation Google Form responder link (clear to close registration)', 'url')];
+  T('trailerUrl', 'Gallery trailer (YouTube link)', 'url'), T('accommodationFormUrl', 'Accommodation Google Form responder link (leave empty to use booking on this site)', 'url'),
+  T('accommodationOpen', 'Accommodation booking open on this site (used when there is no Google Form link)', 'checkbox'), T('messOpen', 'Mess registration open (set the mess prices first)', 'checkbox'),
+  T('pronitesOpen', 'Pronite registration open (the lineup is visible either way)', 'checkbox')];
 const EVENT = [T('name', 'Name', 'text', { required: true }), T('category', 'Category', 'text', { required: true }), T('description', 'Description', 'textarea'), T('rules', 'Rules', 'textarea'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 1200 x 675 px (16:9 landscape).' }),
   T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'), T('venue', 'Venue'), T('prizePool', 'Prize pool (₹)', 'number'), T('prizeBreakdown', '', 'prizes'), T('registrationFee', 'Fee (₹)', 'number'),
-  T('teamSize.min', 'Team size min', 'number'), T('teamSize.max', 'Team size max', 'number'), T('registrationUrl', 'Registration link', 'url'), T('registrationOpen', 'Registration open', 'checkbox'), T('contact.name', 'Event POC name'), T('contact.phone', 'Event POC phone')];
-const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('registrationUrl', 'Registration link', 'url'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 1600 x 820 px (landscape).' }), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
+  T('teamSize.min', 'Team size min', 'number'), T('teamSize.max', 'Team size max', 'number'), T('registrationUrl', EXTERNAL_LINK, 'url'), T('registrationOpen', 'Registration open', 'checkbox'), T('contact.name', 'Event POC name'), T('contact.phone', 'Event POC phone')];
+const WORKSHOP = [T('title', 'Title', 'text', { required: true }), T('description', 'Description', 'textarea'), T('registrationUrl', EXTERNAL_LINK, 'url'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 1600 x 820 px (landscape).' }), T('speaker', 'Speaker'), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
   T('venue', 'Venue'), T('fee', 'Fee (₹)', 'number'), T('seatsTotal', 'Total seats', 'number'), T('seatsLeft', 'Seats left', 'number')];
+const PRONITE = [T('title', 'Name (e.g. Pronite Day 1)', 'text', { required: true }), T('speaker', 'Artist'), T('description', 'Description', 'textarea'), T('registrationUrl', EXTERNAL_LINK, 'url'), T('imageUrl', 'Poster', 'image', { hint: 'Recommended: 1600 x 820 px (landscape).' }), T('startTime', 'Starts', 'datetime'), T('endTime', 'Ends', 'datetime'),
+  T('venue', 'Venue'), T('fee', 'Pass price (₹, 0 for free)', 'number'), T('seatsTotal', 'Total passes', 'number'), T('seatsLeft', 'Passes left', 'number')];
+// Registrations change the seat count, so only send it when it was edited here.
+const keepSeats = (body, before) => before && before.seatsLeft === body.seatsLeft ? { ...body, seatsLeft: undefined } : body;
 const TEAM = [T('name', 'Name', 'text', { required: true }), T('role', 'Team / position', 'select', { options: TEAM_ROLE_OPTIONS, required: true }), T('department', 'Department'), T('photoUrl', 'Photo', 'image', { hint: 'Recommended: 800 x 870 px (portrait).' }),
   T('email', 'Email', 'email'), T('linkedinUrl', 'LinkedIn URL', 'url'), T('order', 'Display order', 'number')];
-const SPONSOR_LOGO_DIMENSIONS = {
-  Title: '1600 x 900',
-  Diamond: '1400 x 788',
-  Gold: '1200 x 675',
-  Silver: '1000 x 563',
-  Bronze: '800 x 450',
-  Partner: '600 x 338',
-  Other: '1200 x 675',
+const LOGO_SIZES = { Title: '1600 x 900', Diamond: '1400 x 788', Gold: '1200 x 675', Silver: '1000 x 563', Bronze: '800 x 450', Partner: '600 x 338' };
+const logoHint = form => {
+  const tier = Object.keys(LOGO_SIZES).find(name => name.toLowerCase() === String(form?.tier ?? '').trim().toLowerCase());
+  return `Recommended${tier ? ` for ${tier}` : ''}: ${LOGO_SIZES[tier] || LOGO_SIZES.Gold} px. A transparent PNG works well.`;
 };
-const sponsorLogoHint = form => {
-  const tier = SPONSOR_TIER_ORDER.find(option => option.toLowerCase() === String(form?.tier ?? '').trim().toLowerCase()) || 'Other';
-  return `Recommended for ${tier}: ${SPONSOR_LOGO_DIMENSIONS[tier]} px; transparent PNG works well.`;
-};
-const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'select', { options: SPONSOR_TIER_ORDER, required: true }), T('logoUrl', 'Logo', 'image', { hint: sponsorLogoHint }), T('websiteUrl', 'Website', 'url')];
+const SPONSOR = [T('name', 'Name', 'text', { required: true }), T('tier', 'Tier', 'select', { options: SPONSOR_TIER_ORDER, required: true }), T('logoUrl', 'Logo', 'image', { hint: logoHint }), T('websiteUrl', 'Website', 'url')];
 const MESS = [T('name', 'Name', 'text', { required: true }), T('description', 'Description', 'textarea'), T('price', 'Price (₹)', 'number'), T('imageUrl', 'Image', 'image', { hint: 'Recommended: 800 x 800 px (square).' })];
 const PAYMENT = [T('qrImageUrl', 'Payment QR image', 'image', { hint: 'Recommended: 1000 x 1000 px (square).' }), T('upiId', 'UPI ID', 'text', { required: true }), T('note', 'Payment instructions (bank transfer and cheque details)', 'textarea')];
 const NOTICE = [
@@ -60,7 +59,7 @@ const NOTICE = [
   T('expiresAt', 'Expiry', 'datetime'),
 ];
 
-const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['workshops', 'Workshops'], ['pronites', 'Pronites'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['payment', 'Payment QR'], ['participants', 'Participants'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['places', 'Campus Map'], ['checkin', 'Check-in QR'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
+const TABS = [['fest', 'Fest Info'], ['sections', 'Page content'], ['notices', 'Notices'], ['events', 'Events'], ['results', 'Results'], ['workshops', 'Workshops'], ['pronites', 'Pronites'], ['team', 'Team'], ['gallery', 'Gallery'], ['sponsors', 'Sponsors'], ['merchandise', 'Merchandise'], ['mess', 'Mess Options'], ['payment', 'Payment QR'], ['participants', 'Participants'], ['register', 'Register Person'], ['ambassadors', 'Ambassadors'], ['regs', 'Registrations'], ['messregs', 'Mess Regs'], ['places', 'Campus Map'], ['checkin', 'Check-in QR'], ['verify', 'Desk Verify'], ['admins', 'Admins']];
 
 export default function Admin() {
   const [params, setParams] = useSearchParams();
@@ -100,6 +99,7 @@ export default function Admin() {
     payment: <SingleForm title="Payment QR & UPI" load={api.getPaymentInfo} save={api.admin.updatePayment} remove={api.admin.deletePayment} fields={PAYMENT}
       blank={{ qrImageUrl: '', upiId: '', note: '' }} />,
     participants: <ParticipantsTab />,
+    results: <ResultsTab />,
     places: <PlacesTab />,
     register: <RegisterPerson />,
     ambassadors: <AmbassadorsTab />,
@@ -107,9 +107,9 @@ export default function Admin() {
   }[tab];
 
   return (
-    <DestinationPage world="admin" title="Admin" compact>
+    <DestinationPage world="admin" title="Admin">
       <p className="muted">UI is hidden for non-admins, but permissions are enforced by the server.</p>
-      <div className="chips admin-tabs" role="tablist" aria-label="Admin sections">
+      <div className="panel chips admin-tabs" role="tablist" aria-label="Admin sections">
         {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setParams({ tab: k })}>{l}</button>)}
       </div>
       <div key={tab + (id || '')} role="tabpanel">{panel}</div>

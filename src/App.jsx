@@ -3,23 +3,25 @@ import PageSections from './components/PageSections';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { useLocation } from 'react-router';
 import FestivalFooter from './components/FestivalFooter';
-import GalaxyBackground from './components/GalaxyBackground';
-import GlitchNav from './components/GlitchNav';
+import SiteHeader from './components/SiteHeader';
 import Loader from './components/Loader';
+import ErrorBoundary from './components/ErrorBoundary';
+import { CloudProvider } from './context/CloudContext';
 import { MotionContext, useMotionPreference } from './context/MotionContext';
+import { SkyProvider } from './context/SkyContext';
+import { LiveProvider } from './context/LiveContext';
+import FestPreview from './components/FestPreview';
 import AppRoutes from './routes';
+import { festName } from './utils';
 
-
+// A new page starts at the top, or at the section its address names. Links within a page are left to the browser.
 function RouteScroll() {
   const { pathname, hash } = useLocation();
   useLayoutEffect(() => {
-    const festival = (pathname === '/about' && !hash) || hash === '#festival';
-    if (festival) {
-      document.getElementById('festival')?.scrollIntoView({ behavior: 'instant' });
-    } else if (!hash || hash === '#flight' || hash === '#enter') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, [pathname, hash]);
+    const section = pathname === '/about' && !hash ? 'festival' : hash.slice(1);
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'instant' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -31,8 +33,9 @@ function Seo({ pathname }) {
       '/accommodations': ['Accommodations | XPECTO', 'Plan your stay at IIT Mandi and register for XPECTO accommodation.'],
       '/': ['XPECTO | Techfest of IIT Mandi', 'Discover XPECTO at IIT Mandi: competitions, workshops, events and fest registrations.'],
       '/about': ['About XPECTO | IIT Mandi', 'Learn about XPECTO, the annual techno-management fest of IIT Mandi.'],
-      '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of XPECTO at IIT Mandi.'],
+      '/gallery': ['Gallery | XPECTO', 'Photographs from past editions of the fest at IIT Mandi.'],
       '/events': ['Events | XPECTO', 'Explore competitions and events at XPECTO, the techfest of IIT Mandi.'],
+      '/results': ['Results | XPECTO', 'See who won at XPECTO, the techfest of IIT Mandi, and how the colleges compare.'],
       '/workshops': ['Workshops | XPECTO', 'Discover workshops and hands-on learning sessions at XPECTO.'],
       '/pronites': ['Pronites | XPECTO', 'See the XPECTO pronite lineup at IIT Mandi and get your pass.'],
       '/mess': ['Mess | XPECTO', 'Register for meals at XPECTO, IIT Mandi.'],
@@ -50,8 +53,8 @@ function Seo({ pathname }) {
     const [baseTitle, baseDescription] = isEvent
       ? ['Event details | XPECTO', 'Schedule, venue and registration details for this XPECTO event.']
       : pages[isAdmin ? '/admin' : pathname] || pages['/'];
-    const title = baseTitle.replace('XPECTO', () => fest?.name || 'XPECTO');
-    const description = baseDescription.replace('XPECTO', () => fest?.name || 'XPECTO');
+    const title = baseTitle.replace('XPECTO', () => festName(fest));
+    const description = baseDescription.replace('XPECTO', () => festName(fest));
     const privatePage = isAdmin || ['/profile', '/auth', '/qrs'].includes(pathname);
     const canonical = `https://www.xpecto.org${pathname === '/' ? '/' : pathname}`;
 
@@ -71,7 +74,7 @@ function Seo({ pathname }) {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.setAttribute('href', canonical);
-  }, [pathname, fest?.name]);
+  }, [pathname, fest]);
 
   return null;
 }
@@ -79,23 +82,20 @@ function Seo({ pathname }) {
 export default function App() {
   const location = useLocation();
   const motion = useMotionPreference();
-  const galaxy = location.pathname === '/' || location.pathname === '/about';
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><div data-motion={motion.playing ? "playing" : "paused"} className={galaxy ? 'app-shell galaxy-shell' : 'app-shell destination-shell'}>
-      <GalaxyBackground disableAnimation={!motion.playing} mouseInteraction={motion.playing} className="festival-starfield" aria-hidden="true" layers={3} dpr={0.65}
-        density={0.95} saturation={0.45} rotationSpeed={0.035} starSpeed={0.24}
-        glowIntensity={0.32} repulsionStrength={0.25} clickWarp={false} intro={false} />
-      {!galaxy && <div className="dimension-depth" aria-hidden="true">{[0,1,2].map(n => <i key={n}><b /><b /><b /><b /></i>)}</div>}
+    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><LiveProvider><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
-      <GlitchNav />
+      <FestPreview />
+      <SiteHeader />
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={location.state?.arrivalColor ? <div aria-label="Entering destination" role="status" className="planet-arrival-cover" style={{'--entry-color':location.state.arrivalColor}} /> : <Loader />}><AppRoutes location={location} />
-          {location.state?.arrivalColor && <div key={location.key} aria-hidden="true" className="planet-reveal" style={{'--entry-color':location.state.arrivalColor}} />}</Suspense>
-        {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<Loader />}><AppRoutes location={location} /></Suspense>
+          {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
+        </ErrorBoundary>
       </main>
       <FestivalFooter />
-    </div></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></LiveProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
   );
 }

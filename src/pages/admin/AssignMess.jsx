@@ -34,13 +34,13 @@ export default function AssignMess() {
   return (
     <section>
       <h2>Assign mess</h2>
-      <p className="muted">The participant needs an account. The mess is approved straight away, with no payment proof. Each person can have one mess; reject their current one under Mess Regs to change it.</p>
+      <p className="muted">The participant needs an account. The mess is approved straight away, with no payment proof. Each person can have one mess; reject or revoke their current one under Mess Regs to change it.</p>
       {options.error ? <ErrorState message={options.error.message} onRetry={options.reload} /> : !options.data ? (
         <div className="skeleton" style={{ height: 100 }} />
       ) : options.data.length === 0 ? (
         <p>No mess options yet. Add them under Mess Options first.</p>
       ) : (
-        <form className="manga-panel" onSubmit={submit}>
+        <form className="panel" onSubmit={submit}>
           <div className="field"><label htmlFor="mess-email">Participant email</label>
             <input id="mess-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} /></div>
           <div className="field"><label htmlFor="mess-option">Mess</label>
@@ -48,7 +48,7 @@ export default function AssignMess() {
               <option value="">Choose a mess</option>
               {options.data.map(o => <option key={o.id} value={String(o.id)}>{o.name}</option>)}
             </select></div>
-          <button className="btn-slash" disabled={busy}>{busy ? 'Assigning…' : 'Assign mess'}</button>
+          <button className="btn" disabled={busy}>{busy ? 'Assigning…' : 'Assign mess'}</button>
           {saved && <p role="status">{saved}</p>}
         </form>
       )}
