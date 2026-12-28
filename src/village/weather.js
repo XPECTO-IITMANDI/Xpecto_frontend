@@ -35,22 +35,11 @@ function balloon(color, other) {
 }
 
 /**
- * Everything the air carries: clouds along the mountains, gulls, a flight of geese, balloons, and petals by day or
+ * What the air carries besides clouds: gulls, a flight of geese, balloons, and petals by day or
  * fireflies by night. `paint` is shared with the ground, which draws the balloons' shadows.
  */
 export function createWeather(scene, paint, detail) {
   const random = seeded(64), { wind, dark } = paint;
-  const white = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#bcd8f5', emissiveIntensity: .42, transparent: true, opacity: .94 });
-  // [x, y, z, size, speed]. Those along the mountains cross the whole view; the rest hang about at its edges.
-  const clouds = [[-52, 9, -20, 2.5, 0], [54, 9, -16, 2.7, 0], [-50, 8, 17, 2.4, 0], [50, 8, 21, 2.3, 0], [-40, 7.5, -27, 1.5, .8], [2, 9, -29, 1.7, .62], [38, 7, -26.5, 1.3, 1]].map(([x, y, z, size, speed], n) => {
-    const k = new Kit();
-    for (const [px, py, pz, r] of [[0, 0, 0, 1.35], [1.5, -.2, .2, 1.05], [-1.5, -.25, .1, 1], [2.6, -.45, 0, .65], [-2.6, -.45, .2, .65], [.7, .6, -.2, .95], [-.6, .5, .1, .8], [.4, -.3, .9, .9]]) k.ball(r, '#ffffff', px, py, pz, { sides: 11 });
-    const mesh = new THREE.Mesh(k.geometry(), white);
-    mesh.scale.set(size, size * .72, size); mesh.position.set(x, y, z);
-    scene.add(mesh);
-    return t => { mesh.position.x = speed ? (x + t * speed + 60) % 120 - 60 : x + Math.sin(t * .07 + x) * (2 + n * .3); };
-  });
-
   const wing = new Kit(), body = new THREE.Object3D(), GULLS = 7, GEESE = 9;
   for (const s of [-1, 1]) wing.beam([0, 0, 0], [s * .55, .22, -.06], .2, '#ffffff', { deep: .06, shade: 0 }).beam([s * .55, .22, -.06], [s * 1.15, .05, -.2], .15, '#d6deea', { deep: .06, shade: 0 });
   wing.ball(.17, '#ffffff', 0, 0, .05, { sz: 2, shade: 0, sides: 8 });
@@ -117,10 +106,9 @@ export function createWeather(scene, paint, detail) {
     void main() { float r = length(gl_PointCoord - .5) * 2., soft = max(0., 1. - r); gl_FragColor = vec4(mix(vec3(.55, 1., .16), vec3(1., 1., .75), smoothstep(.35, 0., r)) * (soft * soft * .75 + smoothstep(.3, .1, r)) * vGlow, 1.); }`);
   scene.add(petals, flies);
 
-  const day = new THREE.Color('#bcd8f5'), night = new THREE.Color('#33479c');
   return {
-    light(value) { white.emissive.lerpColors(day, night, value); flock.visible = value < .5; petals.visible = value < .98; flies.visible = value > .02; },
-    tick(t) { for (const move of clouds) move(t); for (const move of rides) move(t); if (flock.visible) fly(t); },
+    light(value) { flock.visible = value < .5; petals.visible = value < .98; flies.visible = value > .02; },
+    tick(t) { for (const move of rides) move(t); if (flock.visible) fly(t); },
   };
 }
 export const createFloats = () => ({ value: Array.from({ length: BALLOONS }, () => new THREE.Vector3(0, 0, .001)) });

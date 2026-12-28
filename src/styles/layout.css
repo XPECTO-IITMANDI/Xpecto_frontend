@@ -69,9 +69,18 @@ main { flex:1; padding-top:var(--nav-h); } main:focus { outline:0; }
 
 /* ---- Clouds between the village and a page ---- */
 .clouds { position:fixed; inset:0; z-index:350; overflow:hidden; pointer-events:none; }
-.clouds svg { position:absolute; top:-6%; left:0; width:76%; height:112%; animation:cloud-in .52s cubic-bezier(.3,.8,.4,1) both; --from:-118%; }
-.clouds svg:last-child { left:auto; right:0; rotate:180deg; }
 .clouds[data-state=closing] { pointer-events:auto; }
-.clouds[data-state=opening] svg { animation:cloud-out .7s cubic-bezier(.6,0,.8,.5) both; }
-@keyframes cloud-in { from { transform:translateX(var(--from)); } }
-@keyframes cloud-out { to { transform:translateX(var(--from)); } }
+/* The light deep inside the bank, wherever no cloud covers the screen. */
+.clouds::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 42%,#fff,#d3e6fd 45%,#86b5f0); animation:cloud-light .26s .34s linear both; }
+[data-sky=night] .clouds::before { background:radial-gradient(ellipse at 50% 42%,#93a7f0,#4055ae 45%,#18235f); }
+/* They settle in the first sixth of their way in, and drift on slowly for as long as the next page takes. */
+.clouds img { position:absolute; max-width:none; height:auto; translate:-50% -50%; will-change:transform; animation:cloud-in 3.2s var(--late) both; }
+.clouds[data-state=opening]::before { animation:cloud-light .3s linear reverse both; }
+.clouds[data-state=opening] img { animation:cloud-in 3.2s var(--late) both,cloud-out .8s var(--leave) cubic-bezier(.55,.06,.8,.5) forwards; }
+@keyframes cloud-in {
+  0% { transform:translate(calc(var(--side)*(50vw + 46vmax)),var(--rise)) scale(calc(var(--turn)*1.4),1.4); animation-timing-function:cubic-bezier(.2,.8,.3,1); }
+  16% { transform:scale(var(--turn),1); animation-timing-function:ease-out; }
+  to { transform:translateX(calc(var(--side)*-2.5vmax)) scale(calc(var(--turn)*1.06),1.06); }
+}
+@keyframes cloud-out { 55% { opacity:1; } to { opacity:0; transform:translate(calc(var(--side)*(35vw + 38vmax)),calc(var(--rise)*1.5)) scale(calc(var(--turn)*2.2),2.2); } }
+@keyframes cloud-light { from { opacity:0; } }

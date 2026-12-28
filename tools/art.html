@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
-     and save what changed over the old files. #island, #buildings, #cards, #scenes, #night (the scenes after dark)
+     and save what changed over the old files. #island, #buildings, #cards, #scenes, #night (the scenes after dark), #clouds
      or #share (the picture shown with links to the site; it goes in public/) renders only that part.
      This page is not part of the production build. -->
 <html lang="en">
@@ -23,6 +23,7 @@
   import { openVillage } from '/src/village/stage.js';
   import { TROPHIES } from '/src/village/trophies.js';
   import { createWorld } from '/src/village/world.js';
+  import { CLOUDS, drawCloud } from './clouds.js';
   import { festName, festivalDates } from '/src/utils.js';
 
   const shelf = document.getElementById('pictures');
@@ -85,6 +86,7 @@
   async function scenes(night = false) {
     const width = 1500, height = 540, renderer = studio(width * 1.4, height * 1.4), scene = new THREE.Scene();
     const world = createWorld(scene, destinations, 1);
+    await world.ready; world.showClouds();
     scene.background = new THREE.Color('#9fe0ff'); scene.fog.color.set('#a9e0f5'); scene.fog.near = 60; scene.fog.far = 150;
     if (night) { world.light(1); scene.background.set('#14245f'); scene.fog.color.set('#14245f'); }
     world.tick(1.35);
@@ -116,7 +118,7 @@
     const getContext = canvas.getContext.bind(canvas);
     canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
     const village = openVillage(canvas, { places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => false, night, onEnter() {}, onLost() {} });
-    return new Promise(resolve => setTimeout(resolve, 1500)).then(() => {
+    return village.ready.then(() => new Promise(resolve => setTimeout(resolve, 1500))).then(() => {
       save(night ? 'poster-night.webp' : 'poster.webp', canvas, 1600, 900, .74);
       village.dispose(); canvas.remove();
     });
@@ -125,6 +127,7 @@
   async function share() {
     const width = 1200, height = 630, renderer = studio(width * 2, height * 2), scene = new THREE.Scene(), world = createWorld(scene, destinations.filter(place => place.id !== 'admin'), 1);
     world.light(1); world.live(['events', 'pronites']); scene.background = new THREE.Color('#0a1a52');
+    await world.ready; world.showClouds();
     for (let t = 0; t < 7.6; t += .05) world.tick(t);
     const camera = new THREE.PerspectiveCamera(22, width / height, 20, 420);
     camera.position.set(0, Math.sin(.74) * 97, Math.cos(.74) * 97 - 5.2); camera.lookAt(0, 1.5, -5.2);
@@ -154,7 +157,22 @@
     });
   }
 
-  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true), share };
+  /** The clouds, by day and night, and the long rows of them that drift by behind every page. */
+  async function clouds() {
+    const drawn = {}, skies = ['day', 'night'];
+    for (const name of CLOUDS) {
+      drawn[name] = await drawCloud(name, 1000, 680);
+      for (const sky of skies) await save(`clouds/${name}-${sky}.webp`, drawn[name][sky], Math.round(drawn[name][sky].width * .76), Math.round(drawn[name][sky].height * .76), .74);
+    }
+    // [cloud, middle, foot, width]. The row repeats every 1600 pixels, so nothing may cross its ends.
+    const row = [[1, 190, 185, 300], [3, 500, 320, 230], [2, 800, 150, 215], [3, 1085, 262, 330], [4, 1390, 172, 200], [3, 1465, 330, 190]];
+    for (const sky of skies) await save(`clouds/drift-${sky}.webp`, null, 1200, 255, .5, c => {
+      c.scale(.75, .75);
+      for (const [name, x, foot, wide] of row) { const cloud = drawn[name][sky], high = wide * cloud.height / cloud.width; c.drawImage(cloud, x - wide / 2, foot - high, wide, high); }
+    });
+  }
+
+  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true), share, clouds };
   const only = parts[location.hash.slice(1)];
   for (const render of only ? [only] : Object.values(parts)) await render();
   document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;

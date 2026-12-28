@@ -11,6 +11,7 @@ import { seeded } from './random';
 import { createPaint } from './skins';
 import { createPokes } from './pokes';
 import { createSky } from './sky';
+import { createClouds } from './clouds';
 import { createWeather } from './weather';
 
 /** Snowy Himalayan peaks standing in the sea behind the village. */
@@ -102,7 +103,7 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   sun.shadow.bias = -.0009; sun.shadow.normalBias = .05; sun.shadow.radius = 2.2;
   scene.add(sun);
 
-  const low = { value: 0 }, sky = createSky(scene, paint, scene.fog.color), poke = createPokes(scene, paint);
+  const low = { value: 0 }, sky = createSky(scene, paint, scene.fog.color), clouds = createClouds(scene, paint, scene.fog.color, detail), poke = createPokes(scene, paint);
   scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createSea(paint, scene.fog.color, low));
   const fixed = new Kit();
   mountains(fixed); pier(fixed); hearthstones(fixed);
@@ -153,21 +154,25 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   }
   light(0);
   return {
+    /** Resolves once the clouds' pictures are here. showClouds() skips their slow appearance, for still pictures. */
+    ready: clouds.ready, showClouds: clouds.show,
     light, poke, celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
     /** Fireworks and confetti over a building. */
     cheer(id) { const { position } = buildings.get(id).group; night.salute(position.x, position.z); beacons.burst(id); },
     /**
      * `near` is 1 when the camera is down among the buildings and sees the horizon, and 0 when it looks on from above.
-     * `back` is how much further away than usual it looks on from, so that the haze stays behind the island.
+     * `back` is how much further away than usual it looks on from, so that the haze stays behind the island. `open` is 0
+     * while a bank of clouds hides the island from the camera, and 1 once it has parted.
      */
-    horizon(near, back) {
+    horizon(near, back = 0, open = 1) {
       const above = (1 - near) * back;
       low.value = near; sky.visible = near > 0; scene.fog.near = 105 - near * 62 + above; scene.fog.far = 215 - near * 55 + above;
+      clouds.look(near, open);
     },
     tick(t) {
       paint.wind.value = t;
       for (const move of ambient) move(t);
-      weather.tick(t);
+      clouds.tick(t); weather.tick(t);
       night.tick(t);
       beacons.tick(t);
       for (const building of buildings.values()) building.tick(t);

@@ -5,7 +5,7 @@ import { LAWN, SAND, WATER } from './pokes';
 import { createWorld } from './world';
 
 // A long lens from high up, as strategy games use.
-// DEEP is how far away the camera usually looks on from; narrow screens need it further back.
+// DEEP is the nearest that the camera looks on from; most screens need it further back to fit the island.
 const PITCH = .8, FOV = 22, DEEP = 78;
 const clamp = THREE.MathUtils.clamp;
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -27,6 +27,8 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const day = new THREE.Color('#2a9fd6'), late = new THREE.Color('#0a1a52');
   scene.background = day.clone();
   const world = createWorld(scene, places, Math.min(screen.width, screen.height) < 700 ? .6 : 1, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }));
+
+  world.ready.then(() => { if (calm || !moving() || covered()) world.showClouds(); wake(); });
 
   const abort = new AbortController(), listen = { signal: abort.signal };
   const spots = places.map(place => {
@@ -79,7 +81,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   /** Slow machines draw fewer pixels. Where frames still crawl, the village holds still and is redrawn only when something changes. */
   function pace(gap) {
     crawl = gap > 120 ? crawl + 1 : Math.max(Math.min(crawl, 0), crawl - 1);
-    if (crawl > 8 && !calm) { calm = true; thin = 1; fill(); }
+    if (crawl > 8 && !calm) { calm = true; thin = 1; world.showClouds(); fill(); }
     if (++frames > 0) spent += gap;
     if (frames < 20) return;
     if (!calm && spent / frames > 45 && thin > .5) { thin *= .8; fill(); }
@@ -114,7 +116,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     // A close camera needs to see what is right in front of it; a distant one measures depth better without.
     const near = low > 0 ? .8 : 20;
     if (camera.fov !== seen.fov || camera.near !== near) { camera.fov = seen.fov; camera.near = near; camera.updateProjectionMatrix(); }
-    world.horizon(low, Math.max(0, seen.eye.distanceTo(seen.look) - DEEP));
+    world.horizon(low, Math.max(0, seen.eye.distanceTo(seen.look) - DEEP), 1 - swoop);
     camera.position.copy(seen.eye); camera.lookAt(seen.look); camera.updateMatrixWorld();
     return low;
   }
@@ -277,7 +279,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   resize();
 
   return {
-    hover,
+    ready: world.ready, hover,
     /** Makes it night or day. */
     sky(night) {
       if (darkGoal === +night) return;
