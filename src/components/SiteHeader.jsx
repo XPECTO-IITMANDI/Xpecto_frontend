@@ -6,6 +6,7 @@ import FestTitle from './FestTitle';
 import Icon from './Icon';
 import PlacesMenu from './PlacesMenu';
 import SkySwitch from './SkySwitch';
+import SoundSwitch from './SoundSwitch';
 
 /** The bar on every page. Over the village the game controls (VillageHud) stand in for it, so it stays away until you scroll past. */
 export default function SiteHeader({ staticView = false }) {
@@ -40,8 +41,9 @@ export default function SiteHeader({ staticView = false }) {
         </nav>
         <div className="site-tools">
           <SkySwitch />
+          <SoundSwitch />
           <PlacesMenu id="places-menu" className="btn btn-blue btn-small" staticView={staticView}><Icon name="menu" size={16} />Places</PlacesMenu>
-          <Link className="btn btn-small" to={account.to}><Icon name="user" size={16} />{account.label}</Link>
+          <Link className="btn btn-small site-account" to={account.to}><Icon name="user" size={16} />{account.label}</Link>
         </div>
       </div>
     </header>

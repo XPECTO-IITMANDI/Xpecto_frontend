@@ -4,6 +4,7 @@ import FestTitle from '../components/FestTitle';
 import Icon from '../components/Icon';
 import PlacesMenu from '../components/PlacesMenu';
 import SkySwitch from '../components/SkySwitch';
+import SoundSwitch from '../components/SoundSwitch';
 import { useAuth } from '../context/AuthContext';
 import { useFestival } from '../context/FestivalContext';
 import { useLive } from '../context/LiveContext';
@@ -14,7 +15,7 @@ const Tile = ({ art, children }) => <><img src={`/village/${art}.webp`} alt="" w
 const count = (n, word) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The game controls around the village: who you are, when the fest is, and the main buttons. */
-export default function VillageHud({ staticView }) {
+export default function VillageHud({ staticView, hidden, onTour }) {
   const { user } = useAuth();
   const { data: fest } = useFestival();
   const { events, now } = useLive();
@@ -26,7 +27,8 @@ export default function VillageHud({ staticView }) {
   const offer = [count(events?.length, 'event'), prizes > 0 && `${fmtMoney(prizes)} in prizes`].filter(Boolean).join(' · ');
   const when = festivalDates(fest?.startDate, fest?.endDate);
 
-  return <div className="hud">
+  // `inert` keeps the keyboard out of controls that have moved off the screen.
+  return <div className="hud" inert={!!hidden}>
     <Link className="hud-player" to={user ? '/profile' : '/auth'}>
       {user ? <Avatar name={user.name} photoUrl={user.photoUrl} /> : <Icon name="brand" size={58} />}
       <span><b>{user ? user.name : 'Sign in'}</b><small>{user ? 'My profile' : 'Join the fest'}</small></span>
@@ -39,6 +41,7 @@ export default function VillageHud({ staticView }) {
       {when && <p className="hud-when"><Icon name="calendar" size={36} /><span>{when}{days > 0 && <small><b>{days}</b> {days === 1 ? 'day' : 'days'} to go</small>}
         {during && <small>Day <b>{istDayCount(fest.startDate, now)}</b> of {istDayCount(fest.startDate, fest.endDate || fest.startDate)}</small>}</span></p>}
       <SkySwitch />
+      <SoundSwitch />
     </div>
     <div className="hud-left">
       <Link className="hud-main" to="/events">
@@ -46,6 +49,7 @@ export default function VillageHud({ staticView }) {
         <span><b>Browse events</b>{offer && <small>{offer}</small>}</span>
       </Link>
       <a className="hud-tile hud-wide" href="#festival"><Tile art="home">About</Tile></a>
+      {!staticView && <button type="button" className="hud-tile hud-wide hud-tour" onClick={onTour}><Tile art="gallery">Tour</Tile></button>}
       {!staticView && <LiveBoard />}
     </div>
     <div className="hud-right">

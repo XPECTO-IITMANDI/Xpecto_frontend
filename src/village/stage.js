@@ -1,8 +1,12 @@
 import * as THREE from 'three';
+import { FLIGHT_LENGTH, LANDING, closeUp, ease, fly, mix, pose } from './camera';
+import { edge } from './ground';
+import { LAWN, SAND, WATER } from './pokes';
 import { createWorld } from './world';
 
 // A long lens from high up, as strategy games use.
-const PITCH = .8, FOV = 22;
+// DEEP is how far away the camera usually looks on from; narrow screens need it further back.
+const PITCH = .8, FOV = 22, DEEP = 78;
 const clamp = THREE.MathUtils.clamp;
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 
@@ -10,9 +14,11 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
  * Draws the village on `canvas` and keeps each HTML label above its building.
  * labels: Map of destination id -> element. moving(): false while animation should hold still.
  * onEnter(id) runs on a tap or click; onLost() when WebGL goes away. `night` is whether it opens after dark.
- * covered(): true while the loading screen hides the village. The camera swoops in once it is gone.
+ * covered(): true while the loading screen hides the village. Once it is gone the camera swoops in, or with `film` it
+ * flies in over the sea. onFilm(scene) tells where that flight is: 'wait', 'fly', then 'land'.
+ * sound(name, options) plays an effect.
  */
-export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false, covered = () => false }) {
+export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false, covered = () => false, film = false, onFilm = () => {}, sound = () => {} }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -20,13 +26,13 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const camera = new THREE.PerspectiveCamera(FOV, 1, 20, 420);
   const day = new THREE.Color('#2a9fd6'), late = new THREE.Color('#0a1a52');
   scene.background = day.clone();
-  const world = createWorld(scene, places, Math.min(screen.width, screen.height) < 700 ? .6 : 1);
+  const world = createWorld(scene, places, Math.min(screen.width, screen.height) < 700 ? .6 : 1, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }));
 
   const abort = new AbortController(), listen = { signal: abort.signal };
   const spots = places.map(place => {
     const building = world.buildings.get(place.id);
     const box = new THREE.Box3().setFromObject(building.group);
-    return { id: place.id, building, box, top: new THREE.Vector3(place.at[0], building.label * world.size(place.id) + .3, place.at[1]), swell: 0 };
+    return { id: place.id, building, box, height: building.height * world.size(place.id), top: new THREE.Vector3(place.at[0], building.label * world.size(place.id) + .3, place.at[1]), swell: 0 };
   });
 
   // The camera looks at `view` from a distance of `fit` / zoom; `wanted` is where it is heading.
@@ -36,21 +42,25 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false;
   // The camera leans towards the mouse, sways a little on its own, and starts low and far off when `swoop` is 1.
   const lean = { x: 0, y: 0 }, leaning = { x: 0, y: 0 };
-  let swoop = covered() ? 1 : 0, cheering = null;
+  let swoop = covered() && !film ? 1 : 0, cheering = null;
+  // The opening flight's own clock, in seconds; null when there is none. A `shot` takes the camera to a building, or
+  // back up: { from, to(out), age, length, lift, up }.
+  let flight = film ? 0 : null, shot = null, landed = film || swoop ? Infinity : -Infinity, named = 0;
+  const seen = pose(), goal = pose(), above = pose();
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
   let dark = night ? 1 : 0, darkGoal = dark, settling = false;
   function dim(to) { dark = to; world.light(dark); scene.background.lerpColors(day, late, dark); }
   dim(dark);
 
-  const place = new THREE.Vector3();
+  const place = new THREE.Vector3(), byMiddle = [...spots].sort((a, b) => Math.hypot(a.top.x, a.top.z) - Math.hypot(b.top.x, b.top.z));
   function resize() {
     width = Math.max(1, canvas.clientWidth); height = Math.max(1, canvas.clientHeight);
     camera.aspect = width / height;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     // Wide screens show the whole island. Narrow ones fill the height and pan sideways.
-    const across = 38.5 / (half * camera.aspect), deep = 78;
-    fit = clamp(across, deep, 125);
+    const across = 38.5 / (half * camera.aspect);
+    fit = clamp(across, DEEP, 125);
     limit = Math.max(0, 33 - fit * half * camera.aspect * .84);
     rest = camera.aspect < 1 ? -4.6 : -1.1;
     camera.updateProjectionMatrix();
@@ -80,21 +90,57 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     if (!entering) { wanted.x = clamp(wanted.x, -room, room); wanted.z = clamp(wanted.z, wanted.zoom > 1.05 ? -10 : 0, wanted.zoom > 1.05 ? 9 : 0); }
   }
 
-  function draw() {
+  /** The usual view, from high above. */
+  function overview(out) {
     const z = view.z + rest, far = swoop ** 3, close = 1 / view.zoom;
     const yaw = (lean.x * .075 + Math.sin(time * .17) * .04) * close - far * .55, pitch = PITCH + lean.y * .035 * close - far * .26, distance = fit * close * (1 + far * .35);
-    camera.position.set(view.x + Math.sin(yaw) * Math.cos(pitch) * distance, Math.sin(pitch) * distance, z + Math.cos(yaw) * Math.cos(pitch) * distance);
-    camera.lookAt(view.x, 1.5, z);
-    camera.updateMatrixWorld();
-    for (const spot of spots) {
+    out.eye.set(view.x + Math.sin(yaw) * Math.cos(pitch) * distance, Math.sin(pitch) * distance, z + Math.cos(yaw) * Math.cos(pitch) * distance);
+    out.look.set(view.x, 1.5, z); out.fov = FOV;
+    return out;
+  }
+  /** Puts the camera where the flight, the shot or the usual view wants it. */
+  function aim() {
+    overview(above);
+    let low = 0;
+    if (flight !== null) {
+      const up = ease((flight - FLIGHT_LENGTH + LANDING) / LANDING);
+      mix(seen, fly(flight, camera.aspect, goal), above, up); low = 1 - up;
+    } else if (shot) {
+      const t = ease(shot.age / shot.length);
+      if (shot.up) mix(seen, shot.from, above, t); else mix(seen, shot.from, shot.to(goal), t);
+      seen.eye.y += Math.sin(Math.PI * t) * shot.lift;
+      low = shot.low + ((shot.up ? 0 : 1) - shot.low) * t;
+    } else mix(seen, above, above, 0);
+    // A close camera needs to see what is right in front of it; a distant one measures depth better without.
+    const near = low > 0 ? .8 : 20;
+    if (camera.fov !== seen.fov || camera.near !== near) { camera.fov = seen.fov; camera.near = near; camera.updateProjectionMatrix(); }
+    world.horizon(low, Math.max(0, seen.eye.distanceTo(seen.look) - DEEP));
+    camera.position.copy(seen.eye); camera.lookAt(seen.look); camera.updateMatrixWorld();
+    return low;
+  }
+  /** Flies from wherever the camera is now. Without `to` it goes back to the usual view. */
+  function take(to, length, lift = 0) { const low = aim(); shot = { from: mix(pose(), seen, seen, 0), low, to, up: !to, age: 0, length, lift }; wake(); }
+  function skip() {
+    if (flight === null) return;
+    if (covered()) return;
+    take(null, 1.2); flight = null; land();
+  }
+  function land() { landed = time + .35; named = 0; onFilm('land'); sound('slam', { duck: 1.6 }); }
+
+  function draw() {
+    const low = aim();
+    // Names pop up one after another once the camera has arrived, from the middle outwards.
+    const shown = low > .04 ? 0 : time < landed ? 0 : Math.floor((time - landed) / .07) + 1;
+    for (const [i, spot] of byMiddle.entries()) {
       const label = labels.get(spot.id);
       if (!label) continue;
       place.copy(spot.top).project(camera);
       const x = (place.x + 1) / 2 * width, y = (1 - place.y) / 2 * height;
       label.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       label.style.zIndex = Math.round(spot.top.z + 30);
-      // Names appear once the opening swoop has settled.
-      label.style.visibility = swoop > .25 || x < -60 || x > width + 60 ? 'hidden' : 'visible';
+      const visible = i < shown && x > -60 && x < width + 60;
+      label.style.visibility = visible ? 'visible' : 'hidden';
+      if (i < shown && i >= named) { named = i + 1; if (Number.isFinite(landed)) { label.dataset.pop = ''; if (visible) sound('pop', { gain: .5, rate: .9 + i * .035, pan: spot.top.x / 34 }); } }
     }
     renderer.render(scene, camera);
   }
@@ -106,17 +152,31 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     if (before) pace(now - before);
     before = now;
     if (alive) time += dt;
-    if (!alive) lean.x = lean.y = swoop = 0;
-    else if (!covered()) swoop = Math.max(0, swoop - dt / 2.6);
+    if (!alive) {
+      lean.x = lean.y = swoop = 0;
+      if (flight !== null) { flight = null; onFilm('land'); }
+      landed = -Infinity;
+      if (shot) shot.age = shot.length;
+    } else if (!covered()) {
+      swoop = Math.max(0, swoop - dt / 2.6);
+      if (landed === Infinity && flight === null && swoop < .25) landed = time;
+      if (flight !== null) {
+        if (!flight) { onFilm('fly'); sound('fly', { late: 1 }); }
+        flight += dt;
+        if (landed === Infinity && flight > FLIGHT_LENGTH - .9) land();
+        if (flight >= FLIGHT_LENGTH) flight = null;
+      }
+    }
+    if (shot) { shot.age += dt; if (shot.up && shot.age >= shot.length) shot = null; }
     // A result that arrives while the village is hidden, or during the swoop, is celebrated afterwards.
     if (cheering && !alive) cheering = null;
-    if (cheering && !swoop && !entering) { world.cheer(cheering); wanted.x = world.buildings.get(cheering).group.position.x; keepInside(); cheering = null; }
+    if (cheering && !swoop && !entering && flight === null && !shot) { sound('fanfare', { duck: 3.6 }); world.cheer(cheering); wanted.x = world.buildings.get(cheering).group.position.x; keepInside(); cheering = null; }
     for (const key of ['x', 'y']) if (alive) lean[key] += (leaning[key] - lean[key]) * damp(3, dt);
     if (!drag && Math.abs(glide) > .02) { wanted.x += glide * dt; glide *= Math.exp(-4 * dt); keepInside(); }
     let settled = true;
     for (const key of ['x', 'z', 'zoom']) {
       const gap = wanted[key] - view[key];
-      view[key] = Math.abs(gap) < .001 || !alive ? wanted[key] : view[key] + gap * damp(entering ? 5 : drag ? 18 : 6, dt);
+      view[key] = Math.abs(gap) < .001 || !alive ? wanted[key] : view[key] + gap * damp(drag ? 18 : 6, dt);
       if (Math.abs(gap) >= .001) settled = false;
     }
     for (const spot of spots) {
@@ -130,7 +190,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     settling = false;
     draw();
     // With animation off, draw only while something is still changing.
-    if (alive || !settled || drag) frame = requestAnimationFrame(step); else before = 0;
+    if (alive || !settled || drag || (shot && shot.age < shot.length)) frame = requestAnimationFrame(step); else before = 0;
   }
   function wake() {
     if (frame || ended) return;
@@ -150,17 +210,29 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     }
     return found;
   }
+  const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  /** Something flies up from where the ground or the sea was tapped. */
+  function poke() {
+    floor.constant = 0;
+    if (!ray.ray.intersectPlane(floor, hit)) return;
+    const reach = (x, z, out) => { const [ex, ez] = edge(Math.atan2(z / 20, x / 32), out); return Math.hypot(x, z) < Math.hypot(ex, ez); };
+    let kind = LAWN;
+    if (!reach(hit.x, hit.z, 0)) { floor.constant = 1; ray.ray.intersectPlane(floor, hit); kind = reach(hit.x, hit.z, 4.4) ? SAND : WATER; }
+    world.poke(hit.x, hit.z, kind);
+    sound(['splash', 'thud', 'rustle'][kind], { pan: hit.x / 34, rate: .9 + Math.abs(Math.sin(hit.x * 7)) * .25 });
+  }
   function hover(id) {
-    if (hovered === id) return;
+    if (hovered === id || shot || flight !== null) return;
     labels.get(hovered)?.removeAttribute('data-hover');
     labels.get(id)?.setAttribute('data-hover', '');
     hovered = id;
+    if (id) sound('hover', { pan: labels.has(id) ? world.buildings.get(id).group.position.x / 34 : 0 });
     canvas.style.cursor = id ? 'pointer' : 'grab';
     wake();
   }
 
   canvas.addEventListener('pointerdown', event => {
-    if (event.button || drag || entering) return;
+    if (event.button || drag || entering || shot || flight !== null) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: event.clientX, top: event.clientY, moved: false, at: event.timeStamp };
     glide = 0;
     canvas.setPointerCapture(event.pointerId);
@@ -184,7 +256,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     canvas.style.cursor = 'grab';
     if (moved) { if (event.timeStamp - last > 90) glide = 0; wake(); return; }
     const id = at(event);
-    if (id) onEnter(id);
+    if (id) onEnter(id); else if (!calm && moving()) poke();
   }, listen);
   for (const type of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => { if (drag?.id === event.pointerId) { drag = null; glide = 0; } }, listen);
   // The whole window counts, because buttons and labels lie over the canvas.
@@ -195,8 +267,11 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   canvas.addEventListener('pointerleave', () => { if (!drag) hover(null); }, listen);
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); if (!ended) onLost(); }, listen);
   document.addEventListener('visibilitychange', wake, listen);
+  // Any tap, key or scroll ends the opening flight.
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) window.addEventListener(type, skip, { ...listen, capture: true, passive: true });
   const size = new ResizeObserver(resize), sight = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); });
 
+  if (film) onFilm('wait');
   world.tick(0);
   size.observe(canvas); sight.observe(canvas);
   resize();
@@ -217,17 +292,23 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     /** Brings a building into view, for keyboard focus on its label. */
     show(id) {
       const spot = spots.find(s => s.id === id);
-      if (!spot || entering) return;
+      if (!spot || entering || shot || flight !== null) return;
       wanted.x = spot.top.x; keepInside(); hover(id); wake();
     },
     enter(id) {
       const spot = spots.find(s => s.id === id);
       if (!spot) return;
-      entering = id; glide = 0;
-      Object.assign(wanted, { x: spot.top.x, z: spot.top.z - rest, zoom: 2.6 });
-      wake();
+      entering = id; glide = 0; flight = null;
+      take(out => closeUp(spot, 0, camera.aspect, false, out), 1.05);
     },
-    leave() { entering = null; Object.assign(wanted, { x: 0, z: 0, zoom: 1 }); Object.assign(view, wanted); hover(null); wake(); },
+    /** Flies to a building and drifts round it, for the tour. `null` goes back up. */
+    visit(id) {
+      const spot = spots.find(s => s.id === id), start = time;
+      hover(null); flight = null; landed = -Infinity;
+      if (spot) take(out => closeUp(spot, time - start, camera.aspect, true, out), 2.4, shot ? 5 : 0);
+      else if (shot) take(null, 2);
+    },
+    leave() { entering = shot = null; Object.assign(wanted, { x: 0, z: 0, zoom: 1 }); Object.assign(view, wanted); hover(null); wake(); },
     zoom(by) { wanted.zoom = clamp(wanted.zoom * by, 1, 2.2); keepInside(); wake(); },
     dispose() {
       ended = true;

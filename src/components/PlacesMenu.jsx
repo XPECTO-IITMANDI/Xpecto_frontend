@@ -26,7 +26,7 @@ export default function PlacesMenu({ id, className, staticView, children }) {
 
   if (staticView) return <a className={className} href="#places">{children}</a>;
   return <div className="places" ref={menu}>
-    <button ref={trigger} type="button" className={className} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{children}</button>
+    <button ref={trigger} type="button" className={className} aria-expanded={open} aria-controls={id} data-sound={open ? 'close' : 'open'} onClick={() => setOpen(!open)}>{children}</button>
     {open && <nav id={id} className="panel places-menu" aria-label="All places">
       {accessibleDestinations(user, isAdmin).map(d => <NavLink key={d.id} to={d.path} onClick={() => setOpen(false)}>
         <img src={`/village/${d.id}.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />{d.section}</NavLink>)}

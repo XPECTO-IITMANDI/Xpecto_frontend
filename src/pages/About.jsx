@@ -103,7 +103,7 @@ export default function About() {
     {(fest.mapUrl || fest.mapEmbedUrl) && <section aria-labelledby="campus-map-heading">
       <h2 id="campus-map-heading" className="section-title">Explore the campus</h2>
       {fest.mapEmbedUrl && <iframe className="about-map" title="Campus map" src={fest.mapEmbedUrl} loading="lazy" />}
-      {fest.mapUrl && <a href={fest.mapUrl} target="_blank" rel="noreferrer">Open the full campus map ↗</a>}
+      {fest.mapUrl && <a className="btn btn-blue" href={fest.mapUrl} target="_blank" rel="noreferrer">Open the full campus map ↗</a>}
     </section>}
   </div>;
 }

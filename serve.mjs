@@ -20,11 +20,17 @@ const port = Number(process.env.PORT || 4173);
 const backend = new URL(process.env.BACKEND_URL || process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:3000');
 const transport = backend.protocol === 'https:' ? https : http;
 
+/** The visitor's address. A Cloudflare tunnel on this machine connects from here and names the visitor in a header. */
+function visitor({ headers, socket }) {
+  const local = /^(::ffff:)?127\.|^::1$/.test(socket.remoteAddress || '');
+  return (local && headers['cf-connecting-ip']) || socket.remoteAddress;
+}
+
 function proxyBackend(request, response) {
   const headers = {
     ...request.headers, host: backend.host,
     // Who is really asking, and for which address: the backend uses these for rate limits and to spot other websites.
-    'x-forwarded-for': [request.headers['x-forwarded-for'], request.socket.remoteAddress].filter(Boolean).join(', '),
+    'x-forwarded-for': [request.headers['x-forwarded-for'], visitor(request)].filter(Boolean).join(', '),
     'x-forwarded-host': request.headers['x-forwarded-host'] || request.headers.host || '',
   };
   delete headers.connection;
@@ -62,6 +68,7 @@ const mimeTypes = {
   '.ico': 'image/x-icon',
   '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
+  '.woff2': 'font/woff2',
 };
 
 http.createServer(async (request, response) => {
@@ -78,7 +85,7 @@ http.createServer(async (request, response) => {
   try {
     if (!pathname.endsWith('/')) {
       const ext = extname(filePath).toLowerCase();
-      const hashed = pathname.startsWith('/assets/');
+      const hashed = pathname.startsWith('/assets/'), forever = hashed || pathname.startsWith('/fonts/');
       const compressible = hashed && ['.js', '.css', '.glb'].includes(ext);
       const encoded = compressible && acceptsGzip(request.headers['accept-encoding']);
       let content = encoded && compressedAssets.get(filePath);
@@ -92,7 +99,7 @@ http.createServer(async (request, response) => {
       response.writeHead(200, {
         'Content-Type': mimeTypes[ext] || 'application/octet-stream',
         'Content-Length': content.length,
-        'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : (ext === '.html' ? 'no-cache' : 'public, max-age=3600'),
+        'Cache-Control': forever ? 'public, max-age=31536000, immutable' : (ext === '.html' ? 'no-cache' : 'public, max-age=86400, stale-while-revalidate=604800'),
         ...(compressible ? { 'Vary': 'Accept-Encoding' } : {}),
         ...(encoded ? { 'Content-Encoding': 'gzip' } : {}),
       });

@@ -27,8 +27,9 @@ export function lights(attributes, uniforms, body, ink, blending = THREE.Additiv
 /**
  * What only shows after dark: a halo round every flame, lanterns drifting up, and fireworks over the mountains.
  * `flames` are the world positions of the torches and fires. `dark` is a shared uniform from 0 (day) to 1 (night).
+ * `onShell(x, loud)` runs as each shell bursts, louder for a celebration than for the odd one in the distance.
  */
-export function createNight(scene, flames, dark) {
+export function createNight(scene, flames, dark, onShell) {
   const random = seeded(91), time = { value: 0 }, loud = { value: 0 };
   const halos = lights({ position: [flames.flatMap(({ x, y, z }) => [x, y + .5, z]), 3] }, { dark, time }, `
     uniform float dark; uniform float time; varying float vGlow;
@@ -68,7 +69,7 @@ export function createNight(scene, flames, dark) {
   scene.add(...all);
 
   let next = Infinity, turn = 0, salute = null;
-  const fire = (x, y, z, t) => shells.value[turn++ % SHELLS].set(x, y, z, t);
+  const fire = (x, y, z, t, loud) => { shells.value[turn++ % SHELLS].set(x, y, z, t); onShell(x, loud); };
   return {
     /** A volley of fireworks, for the moment night falls. */
     celebrate() { next = time.value + .5; turn = 0; },
@@ -78,7 +79,7 @@ export function createNight(scene, flames, dark) {
       time.value = t;
       const night = dark.value > .02;
       if (salute && t >= salute.next) {
-        if (salute.left-- > 0) { fire(salute.x + (random() - .5) * 9, 10.5 + random() * 3.5, salute.z - 2 - random() * 3, t); salute.next = t + (salute.left ? .5 : 2.4); } else salute = null;
+        if (salute.left-- > 0) { fire(salute.x + (random() - .5) * 9, 10.5 + random() * 3.5, salute.z - 2 - random() * 3, t, .8); salute.next = t + (salute.left ? .5 : 2.4); } else salute = null;
       }
       loud.value = salute ? 1 : 0;
       for (const part of all) part.visible = night;
@@ -87,7 +88,7 @@ export function createNight(scene, flames, dark) {
       if (next === Infinity) next = t + 3;
       if (!salute && t >= next) {
         const side = turn % 2 ? 1 : -1;
-        fire(side * (11 + random() * 17), 7.5 + random() * 3.5, -23 - random() * 4, t);
+        fire(side * (11 + random() * 17), 7.5 + random() * 3.5, -23 - random() * 4, t, turn < 6 ? .45 : .1);
         next = t + (turn < 6 ? .35 + random() * .3 : 2.5 + random() * 4);
       }
       lanterns.material.opacity = dark.value;

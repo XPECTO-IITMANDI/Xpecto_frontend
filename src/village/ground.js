@@ -152,7 +152,7 @@ export function createGround(places, detail, { dark, wind, floats }) {
 }
 
 /** Water that runs from clear turquoise over the sand to deep blue, with moving ripples and surf. */
-export function createSea({ dark, wind: time, floats }) {
+export function createSea({ dark, wind: time, floats }, haze, low) {
   const outs = [3, 4, 5, 6, 7.5, 9.5, 12, 16, 22, 32, 50, 130], around = 160, at = [], shore = [], index = [];
   for (const out of outs) for (let i = 0; i < around; i++) { const [x, z] = edge(i / around * TAU, out); at.push(x, SEA, z); shore.push(out - 4.7); }
   for (let r = 0; r < outs.length - 1; r++) for (let i = 0; i < around; i++) {
@@ -164,10 +164,10 @@ export function createSea({ dark, wind: time, floats }) {
   geometry.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
   geometry.setIndex(index);
   const material = new THREE.ShaderMaterial({
-    transparent: true, uniforms: { time, dark, floats },
-    vertexShader: 'attribute float shore; varying float vShore; varying vec2 vAt; void main() { vShore = shore; vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    transparent: true, uniforms: { time, dark, floats, low, haze: { value: haze } },
+    vertexShader: 'attribute float shore; varying float vShore; varying float vFar; varying vec2 vAt; void main() { vShore = shore; vAt = position.xz; vec4 seen = modelViewMatrix * vec4(position, 1.); vFar = -seen.z; gl_Position = projectionMatrix * seen; }',
     fragmentShader: `
-      uniform float time; uniform float dark; varying float vShore; varying vec2 vAt; ${SHADE}
+      uniform float time; uniform float dark; uniform float low; uniform vec3 haze; varying float vShore; varying float vFar; varying vec2 vAt; ${SHADE}
       vec2 hash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(hash(i).x, hash(i + vec2(1, 0)).x, f.x), mix(hash(i + vec2(0, 1)).x, hash(i + vec2(1, 1)).x, f.x), f.y); }
@@ -192,6 +192,7 @@ export function createSea({ dark, wind: time, floats }) {
         float moon = smoothstep(15., 2., abs(vAt.x + 25. + vAt.y * .22)) * (.14 + light * 1.1) + light * .08;
         vec3 late = color * vec3(.03, .06, .19) + vec3(.004, .014, .065) + moon * vec3(.2, .3, .52) + surf * vec3(.05, .09, .2) + vec3(1., .42, .1) * smoothstep(6., 0., away) * (.05 + .2 * light);
         color = mix(color, late, dark);
+        color = mix(color, haze, low * smoothstep(38., 128., vFar));
         gl_FragColor = vec4(color, max(surf, smoothstep(-.75, 1.7, away) * .93 + smoothstep(3., 9., away) * .07));
         #include <colorspace_fragment>
       }`,

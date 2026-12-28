@@ -4,15 +4,29 @@ import { useTravel } from '../context/CloudContext';
 import { useClock } from '../context/LiveContext';
 import { useMotion } from '../context/MotionContext';
 import { useSky } from '../context/SkyContext';
+import { useSound } from '../context/SoundContext';
 import Icon from '../components/Icon';
+import SoundSwitch from '../components/SoundSwitch';
 import { BUILDING, isLive } from '../live';
+import Tour from './Tour';
 
-/** The 3D village. The poster shows until it is ready, and stays if WebGL is unavailable. */
-export default function VillageStage({ places, staticView }) {
+/** The opening flight plays once per visit, and only behind the loading screen. */
+function firstVisit() {
+  if (!document.getElementById('loading-screen')?.open) return false;
+  try { if (sessionStorage.getItem('flown')) return false; sessionStorage.setItem('flown', '1'); } catch { /* Storage is turned off. */ }
+  return true;
+}
+
+/**
+ * The 3D village. The poster shows until it is ready, and stays if WebGL is unavailable. `scene` is what is playing:
+ * 'wait', 'fly' and 'land' for the opening flight, 'tour' for the tour, or null.
+ */
+export default function VillageStage({ places, staticView, scene, onScene }) {
   const canvas = useRef(null), stage = useRef(null), labels = useRef(new Map());
   const [state, setState] = useState('loading');
   const { playing } = useMotion();
   const { night } = useSky();
+  const { play } = useSound();
   const { items, now, news } = useClock();
   // How many sessions are on in each building.
   const on = {};
@@ -22,10 +36,12 @@ export default function VillageStage({ places, staticView }) {
 
   const enter = useCallback(place => {
     stage.current?.enter(place.id);
-    travel(place.path).then(() => stage.current?.leave());
-  }, [travel]);
+    play(place.id);
+    // The camera sets off before the clouds close.
+    travel(place.path, 240).then(() => stage.current?.leave());
+  }, [travel, play]);
   const latest = useRef({});
-  latest.current = { places, playing, enter, night };
+  latest.current = { places, playing, enter, night, play, onScene };
   useEffect(() => stage.current?.sky(night), [night]);
   useEffect(() => { if (state === 'ready') stage.current?.live(lit.split(' ')); }, [state, lit]);
   // Celebrate each new result once.
@@ -51,7 +67,9 @@ export default function VillageStage({ places, staticView }) {
         moving: () => latest.current.playing, night: latest.current.night,
         covered: () => document.getElementById('loading-screen')?.open ?? false,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
-        onLost: () => { stage.current?.dispose(); stage.current = null; settle('off'); },
+        film: latest.current.playing && firstVisit(), onFilm: scene => latest.current.onScene(scene),
+        sound: (name, options) => latest.current.play(name, options),
+        onLost: () => { stage.current?.dispose(); stage.current = null; latest.current.onScene(null); settle('off'); },
       });
       settle('ready');
     }).catch(() => settle('off'));
@@ -66,11 +84,15 @@ export default function VillageStage({ places, staticView }) {
     enter(place);
   }
 
+  const endTour = useCallback(() => { stage.current?.visit(null); onScene(null); }, [onScene]);
+
   return <div className="village-stage" data-state={state}>
     <img className="village-poster" src={night ? '/village/poster-night.webp' : '/village/poster.webp'} alt="" width="1600" height="900" fetchPriority="high" />
     {!staticView && <>
       <canvas ref={canvas} aria-hidden="true" />
       {state === 'ready' && <div className="village-zoom">
+        <SoundSwitch />
+        <button type="button" className="tour-small" aria-label="Take the tour" onClick={() => onScene('tour')}><Icon name="tour" size={24} /></button>
         <button type="button" aria-label="Zoom in" onClick={() => stage.current?.zoom(1.35)}><Icon name="plus" size={22} /></button>
         <button type="button" aria-label="Zoom out" onClick={() => stage.current?.zoom(1 / 1.35)}><Icon name="minus" size={22} /></button>
       </div>}
@@ -80,6 +102,8 @@ export default function VillageStage({ places, staticView }) {
           onClick={event => follow(event, place)} onFocus={() => stage.current?.show(place.id)} onBlur={() => stage.current?.hover(null)}
           onPointerEnter={() => stage.current?.hover(place.id)} onPointerLeave={() => stage.current?.hover(null)}>{on[place.id] > 0 && <b className="label-live">{on[place.id]} live</b>}{place.section}</Link>)}
       </nav>
+      {scene && <div className="film-bars" aria-hidden="true">{scene === 'fly' && <><p className="film-credit"><small>IIT Mandi presents</small></p><p className="film-skip">Tap to skip</p></>}</div>}
+      {scene === 'tour' && <Tour places={places} visit={id => stage.current?.visit(id)} onVisit={id => { onScene(null); enter(places.find(p => p.id === id)); }} onEnd={endTour} />}
     </>}
   </div>;
 }

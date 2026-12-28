@@ -2,9 +2,10 @@ import { createContext, useCallback, useContext, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { destinationModules } from '../destinationModules';
 import { useMotion } from './MotionContext';
+import { useSound } from './SoundContext';
 
 const CloudContext = createContext(() => Promise.resolve());
-/** travel(path): clouds close over the screen, the page changes behind them, and they part again. */
+/** travel(path, delay): after `delay` ms clouds close over the screen, the page changes behind them, and they part again. */
 export const useTravel = () => useContext(CloudContext);
 
 const CLOSE_MS = 520, OPEN_MS = 700, LONGEST_WAIT_MS = 2500;
@@ -21,19 +22,23 @@ const Bank = () => <svg viewBox="0 0 400 700" preserveAspectRatio="none">
 
 export function CloudProvider({ children }) {
   const { playing } = useMotion();
+  const { play } = useSound();
   const navigate = useNavigate();
   const [state, setState] = useState('open');
-  const travel = useCallback(async path => {
+  const travel = useCallback(async (path, delay = 0) => {
     if (!playing) { navigate(path); return; }
-    setState('closing');
     const page = destinationModules[path]?.().catch(() => {});
+    if (delay) await wait(delay);
+    setState('closing');
+    play('whoosh');
     await wait(CLOSE_MS);
     await Promise.race([page, wait(LONGEST_WAIT_MS)]);
     navigate(path);
     setState('opening');
+    play('part');
     await wait(OPEN_MS);
     setState('open');
-  }, [playing, navigate]);
+  }, [playing, navigate, play]);
   return <CloudContext.Provider value={travel}>
     {children}
     {state !== 'open' && <div className="clouds" data-state={state} aria-hidden="true"><Bank /><Bank /></div>}

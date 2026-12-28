@@ -3,6 +3,8 @@ const shapes = {
   menu: <><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></>,
   user: <><circle cx="12" cy="7.6" r="4.4" fill="currentColor"/><path d="M3.4 21c.4-5 3.8-7.2 8.6-7.2s8.2 2.2 8.6 7.2z" fill="currentColor"/></>,
   plus: <path d="M12 5v14M5 12h14" strokeWidth="4"/>,
+  close: <path d="m6 6 12 12M18 6 6 18" strokeWidth="4"/>,
+  tour: <><path d="M3 7.5h12.5v11H3z" fill="currentColor"/><path d="m16 12 5-3v8l-5-3z" fill="currentColor"/><circle cx="6" cy="4.2" r="2.2" fill="currentColor"/><circle cx="12.2" cy="4.2" r="2.2" fill="currentColor"/></>,
   minus: <path d="M5 12h14" strokeWidth="4"/>,
   pin: <><path d="M12 22s7.4-7.4 7.4-12.6A7.4 7.4 0 0 0 4.6 9.4C4.6 14.6 12 22 12 22z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.6" fill="#fff" stroke="none"/></>,
   clock: <><circle cx="12" cy="12" r="8.6" strokeWidth="2.6"/><path d="M12 7.4V12l3 2" strokeWidth="2.6"/></>,

@@ -21,7 +21,7 @@
 .after-dark h2 { margin:0 0 .3em; font-size:clamp(2.2rem,5vw,3.6rem); -webkit-text-stroke:.15em var(--outline); paint-order:stroke fill; } .after-dark ul { display:grid; gap:.7rem; margin:0 0 1.4rem; padding:0; list-style:none; } .after-dark li b { display:block; color:#ffd23e; font:400 1.45rem/1.2 var(--head); }
 @media (max-width:620px) { .after-dark { min-height:30rem; } .after-dark > img { height:62%; object-position:74% 50%; } .after-dark::before { background:linear-gradient(#080f3d00 24%,#0b1648 60%); } }
 .contact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1.1rem; } .contact-grid .panel { margin:0; }
-.contact-card h3 { color:var(--blue-low); font-size:1.35rem; } .contact-card a { overflow-wrap:anywhere; text-decoration:underline; } .contact-card ul { margin:.4rem 0 0; padding:0; list-style:none; } .contact-card li a { display:inline-block; padding:.2rem 0; }
+.contact-card h3 { color:var(--blue-low); font-size:1.35rem; } .contact-card a { display:inline-block; padding:.25rem 0; overflow-wrap:anywhere; text-decoration:underline; } .contact-card ul { margin:.4rem 0 0; padding:0; list-style:none; } 
 .about-map { display:block; width:100%; height:clamp(300px,55vh,560px); margin-bottom:1rem; border:3px solid var(--outline); border-radius:20px; background:#cfe8c0; }
 @media (max-width:900px) { .about-top { grid-template-columns:1fr; } }
 @media (max-width:480px) { .stat-row { grid-template-columns:1fr 1fr; gap:1.1rem .6rem; } .stat-row div { min-width:0; column-gap:.4rem; } .stat-row img { width:3.6rem; } .stat-row dd { font-size:1.55rem; } }

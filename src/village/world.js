@@ -9,6 +9,8 @@ import { plant } from './plants';
 import { barrel, crate, flame, shield, torch } from './props';
 import { seeded } from './random';
 import { createPaint } from './skins';
+import { createPokes } from './pokes';
+import { createSky } from './sky';
 import { createWeather } from './weather';
 
 /** Snowy Himalayan peaks standing in the sea behind the village. */
@@ -83,8 +85,11 @@ const SUNSET = new THREE.Color('#ff8a3c');
 // The town hall is the biggest thing in the village, as it should be.
 const SIZE = { home: 1.22, events: 1.02, team: .98, workshops: 1.02, map: .95, ambassadors: .92, gallery: 1, qrs: 1.02, accommodations: .98, admin: .88 };
 
-/** `detail` is 1 on large screens; smaller values use a coarser ground and fewer plants. */
-export function createWorld(scene, places, detail = 1) {
+/**
+ * `detail` is 1 on large screens; smaller values use a coarser ground and fewer plants. `onShell(x, loud)` runs as each
+ * firework bursts.
+ */
+export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   const paint = createPaint(), glow = createGlow(), extras = [glow, paint.solid, paint.leafy, paint.fire, paint.puff];
   scene.fog = new THREE.Fog('#6cc6ee', 105, 215);
   const air = new THREE.HemisphereLight();
@@ -97,7 +102,8 @@ export function createWorld(scene, places, detail = 1) {
   sun.shadow.bias = -.0009; sun.shadow.normalBias = .05; sun.shadow.radius = 2.2;
   scene.add(sun);
 
-  scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createSea(paint));
+  const low = { value: 0 }, sky = createSky(scene, paint, scene.fog.color), poke = createPokes(scene, paint);
+  scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createSea(paint, scene.fog.color, low));
   const fixed = new Kit();
   mountains(fixed); pier(fixed); hearthstones(fixed);
   const ends = walls(fixed);
@@ -130,7 +136,7 @@ export function createWorld(scene, places, detail = 1) {
   scene.updateMatrixWorld(true);
   const flames = [];
   scene.traverse(object => { if (object.material === paint.fire) flames.push(object.getWorldPosition(new THREE.Vector3())); });
-  const night = createNight(scene, flames, paint.dark), weather = createWeather(scene, paint, detail),
+  const night = createNight(scene, flames, paint.dark, onShell), weather = createWeather(scene, paint, detail),
     beacons = createBeacons(scene, places.map(({ id, at: [x, z] }) => ({ id, x, z, height: buildings.get(id).height * (SIZE[id] ?? 1) })), paint.dark), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
   const between = LIGHT.map(pair => pair.map(css => new THREE.Color(css)));
   /** Turns day (0) into night (1). The moon stands where the sun did, so the shadows drawn once still fit. */
@@ -147,9 +153,17 @@ export function createWorld(scene, places, detail = 1) {
   }
   light(0);
   return {
-    light, celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
+    light, poke, celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
     /** Fireworks and confetti over a building. */
     cheer(id) { const { position } = buildings.get(id).group; night.salute(position.x, position.z); beacons.burst(id); },
+    /**
+     * `near` is 1 when the camera is down among the buildings and sees the horizon, and 0 when it looks on from above.
+     * `back` is how much further away than usual it looks on from, so that the haze stays behind the island.
+     */
+    horizon(near, back) {
+      const above = (1 - near) * back;
+      low.value = near; sky.visible = near > 0; scene.fog.near = 105 - near * 62 + above; scene.fog.far = 215 - near * 55 + above;
+    },
     tick(t) {
       paint.wind.value = t;
       for (const move of ambient) move(t);

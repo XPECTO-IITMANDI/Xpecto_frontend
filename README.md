@@ -54,11 +54,15 @@ A cartoon base-builder style: the festival is an island village and every page i
 - **3D models:** `buildings.js` puts each building together with `kit.js` (shapes) and `props.js` (doors, torches, flags). `skins.js` paints the stone, wood and tile textures. `ground.js` is the island and the sea, `plants.js` the jungle, and `world.js` places everything. `stage.js` runs the camera, dragging and tapping, and lowers the resolution on slow machines.
 - **Header, tab bar and footer:** `components/SiteHeader.jsx` (the tab bar shows on phones) and `components/FestivalFooter.jsx`.
 - **What moves on the island:** `village/weather.js` has the wind, cloud shadows, clouds, birds, balloons, petals and fireflies. `village/people.js` has the walkers, the dancers round the fire and the kite flyers. The camera's swoop, sway and lean towards the mouse are in `village/stage.js`. All of it stops with `prefers-reduced-motion`, and on machines too slow to draw it.
+- **Opening flight:** the first time in a visit, the camera flies in from the sea to the gate and up over the island. The path is in `village/camera.js`, and the sky it sees in `village/sky.js`. Later visits to the home page get the short swoop instead.
+- **Tour:** `village/Tour.jsx` stops at seven buildings and tells what each is for, with the real numbers from the API. It opens from the Tour button, or straight away at `/?tour`, which is handy on a big screen or in a talk. `STAND` in `camera.js` says from which side each building is seen best.
+- **Tapping the island:** `village/pokes.js` has the splashes, sand and leaves.
+- **Sound:** every sound and both pieces of music are made in code when the page runs, so there are no sound files. `sound/instruments.js` has the instruments, `effects.js` the effects, `music.js` the day and night tunes, and `engine.js` plays them. `context/SoundContext.jsx` decides when: only after the visitor chose "Enter the island" or used the switch, never on the admin and check-in pages, and it stops while the tab is hidden. Give a button its own sound with `data-sound="name"`.
 - **Clouds between the village and a page:** `context/CloudContext.jsx`.
 - **Card pictures:** events and workshops without their own photo get a model chosen by words in their name and category. The words are in `village/cardArt.js` and the models in `village/trophies.js`.
 - **Pictures in `public/village/`:** all are renders of the 3D models: buildings, `cards/`, the page banners in `scenes/` (and `scenes/night/`), `poster.webp` and `poster-night.webp` (shown while the 3D view loads, or without WebGL) and the `wood.webp` frames. The exceptions are `ridges.svg` and `drift.svg`, the drawn mountains and clouds behind every page. After changing a model or position, run `npm run dev`, open `/tools/art.html` in Chrome and save the new pictures.
 - **Picture shown with shared links:** `public/share.jpg`, with the name, dates and venue drawn in. If they change, make it again at `/tools/art.html#share`. Its address is in `index.html`.
-- **Fonts:** Lilita One for headings and buttons, Nunito for text (both SIL Open Font License, from Google Fonts).
+- **Fonts:** Lilita One for headings and buttons, Nunito for text. Both are served from `public/fonts/` (SIL Open Font License, see `LICENSES.txt` there) and declared in `index.html`.
 
 ## Styles
 - `styles/tokens.css` holds the colours, fonts and outlined lettering. Start there to change the look.
@@ -67,9 +71,18 @@ A cartoon base-builder style: the festival is an island village and every page i
 - `prerender.mjs` copies `tokens.css`, `layout.css` and `village.css` into the built home page, so keep those three plain CSS without imports.
 
 ## Structure
-`src/api.js` (only network layer) · `context/` (session, festival data, day and night, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `hooks/` · `lib/` · `styles/`.
+`src/api.js` (only network layer) · `context/` (session, festival data, day and night, sound, clouds) · `routes.jsx` (lazy routes, guards) · `components/` (shared UI) · `pages/` (public + `admin/`) · `village/` (3D home page) · `sound/` (effects and music) · `hooks/` · `lib/` · `styles/`.
+
+## Showing it to others from your own computer
+Run the backend with `HOST=127.0.0.1 COOKIE_SECURE=true`, then:
+```bash
+npm run build
+PORT=4173 BACKEND_URL=http://127.0.0.1:3000 npm start
+cloudflared tunnel --url http://127.0.0.1:4173     # prints a public https address
+```
+The address works while these programs run and changes with every start. It shows your own database, and the admin sign-in too, so use a strong admin password.
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
-- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly, closes once the village is ready and has a Skip button.
+- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly. Once the village is ready it asks whether to enter with sound, and goes in without after nine seconds. Visitors who turned the sound off before aren't asked.
 - Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.

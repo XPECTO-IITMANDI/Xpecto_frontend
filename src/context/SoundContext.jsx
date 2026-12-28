@@ -1,0 +1,99 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
+import { isLive } from '../live';
+import { useClock } from './LiveContext';
+import { useSky } from './SkyContext';
+
+const SoundContext = createContext({ on: false, toggle() {}, play() {}, join() {} });
+/**
+ * The site's sounds. `play(name)` plays one of the effects in sound/effects.js, and does nothing while sound is off.
+ * `join(true)` brings in the music's drums, for the tour.
+ */
+export const useSound = () => useContext(SoundContext);
+
+// Sounds for controls that don't name their own with data-sound.
+const PRESSABLE = 'a[href],button,summary,select,label,input[type=checkbox],input[type=radio],[role=tab]';
+const GRAND = '.btn-gold,.btn-big,.hud-main';
+
+const remembered = () => { try { return localStorage.getItem('sound') === 'on'; } catch { return false; } };
+
+/** Sound stays off until the visitor turns it on (the opening screen asks), and the answer is kept for next time. */
+export function SoundProvider({ children }) {
+  const [on, setOn] = useState(remembered);
+  const [joined, join] = useState(false);
+  const engine = useRef(null), wanted = useRef(on);
+  const { night } = useSky();
+  const { items, now } = useClock();
+  const { pathname } = useLocation();
+  const [away, setAway] = useState(false);
+  const live = joined || items.some(item => isLive(item, now));
+  const home = pathname === '/' || pathname === '/about';
+  // Organisers at work and people scanning a QR get buttons that click, and quiet otherwise.
+  const busy = pathname.startsWith('/admin') || pathname === '/qrs';
+  const scene = useMemo(() => ({ night, live, music: busy ? 0 : home && !away ? 1 : .55, air: busy ? 0 : home && !away ? 1 : .18 }), [night, live, busy, home, away]);
+  const latest = useRef(scene);
+  latest.current = scene;
+  useEffect(() => { engine.current?.then?.(it => it?.scene(scene)); }, [scene]);
+
+  /** Must run inside a click or key press the first time, or the browser keeps the page silent. */
+  const start = useCallback(() => {
+    if (engine.current) return;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context || !window.OfflineAudioContext) return;
+    const context = new Context({ latencyHint: 'interactive' });
+    context.resume();
+    engine.current = import('../sound/engine').then(({ createEngine }) => {
+      const made = createEngine(context);
+      made.on(wanted.current && !document.hidden);
+      made.prepare().then(() => made.scene(latest.current));
+      return made;
+    }).catch(() => { engine.current = null; context.close(); });
+  }, []);
+
+  const choose = useCallback(value => {
+    wanted.current = value;
+    setOn(value);
+    try { localStorage.setItem('sound', value ? 'on' : 'off'); } catch { /* Storage is turned off. */ }
+    if (value) start();
+    engine.current?.then(it => it?.on(value));
+  }, [start]);
+  const toggle = useCallback(() => choose(!wanted.current), [choose]);
+  const play = useCallback((name, options) => { if (wanted.current && !document.hidden) engine.current?.then(it => it?.play(name, options)); }, []);
+
+  useEffect(() => {
+    const abort = new AbortController(), listen = { signal: abort.signal, capture: true, passive: true };
+    // Someone who had sound on last time gets it back with their first tap.
+    const wake = () => { if (wanted.current) start(); };
+    for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wake, listen);
+    window.addEventListener('click', event => {
+      const control = event.target.closest?.('[data-sound]') || event.target.closest?.(PRESSABLE);
+      if (!control || control.disabled) return;
+      const name = control.dataset.sound || (control.matches(GRAND) ? 'press' : 'tap');
+      if (name !== 'none') play(name);
+      if (wanted.current) navigator.vibrate?.(8);
+    }, listen);
+    // Have the sounds' code here by the time the opening screen asks.
+    window.addEventListener('village-settled', () => { import('../sound/engine').catch(() => { /* It is asked for again when it is needed. */ }); }, { ...listen, once: true });
+    // The opening screen is plain HTML in index.html, and tells us the answer this way.
+    window.addEventListener('sound-choice', event => choose(event.detail), listen);
+    // A page in the background makes no noise.
+    document.addEventListener('visibilitychange', () => engine.current?.then(it => {
+      if (!it) return;
+      if (document.hidden) it.context.suspend(); else { it.context.resume(); it.on(wanted.current); }
+    }), listen);
+    return () => { abort.abort(); };
+  }, [choose, play, start]);
+  useEffect(() => () => { engine.current?.then(it => it?.close()); engine.current = null; }, []);
+
+  // Below the village the sea is out of earshot.
+  useEffect(() => {
+    const village = home && document.querySelector('.village-hero');
+    if (!village) return;
+    const sight = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting));
+    sight.observe(village);
+    return () => { sight.disconnect(); setAway(false); };
+  }, [home]);
+
+  const value = useMemo(() => ({ on, toggle, play, join }), [on, toggle, play]);
+  return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;
+}
