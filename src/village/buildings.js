@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SAND, SHEET, SHEET_DARK, WALL, arc } from './campus';
 import { CREAM, GLOW, GOLD, IRON, Kit, NAVY, PLASTER, SANDSTONE, STONE, STONE_DARK, WOOD, WOOD_DARK, star } from './kit';
 import { banner, barrel, coins, crate, door, flag, flame, footing, pane, quoins, shield, smoke, spokes, stairs, torch } from './props';
 import { TAU } from './random';
@@ -7,33 +8,40 @@ import { TAU } from './random';
  * Each function fills `k` with one building's fixed shapes, facing +z, and returns its height
  * and any `moving` parts as [Kit, (mesh, seconds) => void, glows?].
  */
-function townHall(k) {
-  footing(k, 7.6, 7.6, .9); stairs(k, 3.7, 2.5, 3);
-  k.box(5.4, 2.9, 5.4, PLASTER, 0, .85, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    quoins(k, x * 2.6, z * 2.6, .85, 1.2, .95);
-    k.box(.7, 2.2, .7, WOOD_DARK, x * 2.6, 1.8, z * 2.6);
-  }
-  // Timber braces on the two visible sides.
-  for (const s of [-1, 1]) {
-    k.beam([s * 2.3, 1, 2.74], [s * 1.35, 3.6, 2.74], .26, WOOD_DARK).beam([2.74, 1, s * 2.3], [2.74, 3.6, s * 1.1], .26, WOOD_DARK).beam([-2.74, 1, s * 2.3], [-2.74, 3.6, s * 1.1], .26, WOOD_DARK);
-    pane(k, s * 1.75, 1.65, 2.72, { w: .7 }); pane(k, 2.74, 1.65, 0, { ry: Math.PI / 2 }); pane(k, -2.74, 1.65, 0, { ry: -Math.PI / 2 });
-  }
-  k.box(6, .4, 6, WOOD_DARK, 0, 3.6, 0).roof(7.9, 2.7, '#ff7d1f', 0, 4.05, 0);
-  k.box(3.5, 2.3, 3.5, PLASTER, 0, 4.9, 0).box(4, .34, 4, WOOD_DARK, 0, 6.9, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(.46, 2.2, .46, WOOD_DARK, x * 1.62, 4.9, z * 1.62);
-  k.roof(5.2, 2.7, '#ff8f2b', 0, 7.2, 0, { trim: GOLD });
-  k.turned([[.42, 0], [.3, .24], [.44, .46], [.2, .7], [0, 1.25]], GOLD, 0, 9.75, 0);
-  // The clock stands in its own gable above the door.
-  k.put(0, 4.1, 2.7, 0, () => k.gable(2.7, 1.2, 1.7, '#ff8f2b', 0, 1.65, .2).box(2, 1.8, 1.2, PLASTER, 0, 0, .1));
-  k.cyl(.74, .74, .24, GOLD, 0, 5.0, 3.36, { rx: Math.PI / 2 }).cyl(.58, .58, .3, '#fffaf0', 0, 5.0, 3.36, { rx: Math.PI / 2, shade: 0 });
-  k.box(.11, .5, .1, NAVY, 0, 4.98, 3.68, { shade: 0 }).box(.36, .11, .1, NAVY, .14, 4.96, 3.68, { shade: 0 });
-  door(k, 0, .85, 2.72, { w: 1.7, h: 2.3 });
-  banner(k, -3.05, 1.2, 3.05, '#2f74ea', { ry: -Math.PI / 4 }); banner(k, 3.05, 1.2, 3.05, '#2f74ea', { ry: Math.PI / 4 });
-  k.box(1, 2.4, 1, STONE, -2.1, 5, -1.9).box(1.25, .3, 1.25, STONE_DARK, -2.1, 7.3, -1.9);
-  torch(k, 1.7, .8, 3.5); torch(k, -1.7, .8, 3.5);
-  k.pole(2.6, 2.7, 4.6, -2.2);
-  return { height: 11, moving: [flag('#2f74ea', 2.7, 6.2, -2.2, 1.1), flame(1.7, 2.5, 3.5, .7), flame(-1.7, 2.5, 3.5, .7), ...smoke(-2.1, 7.7, -1.9)] };
+function campusHall(k) {
+  const R = [2.75, 4], SILL = '#d5dce6', rad = degrees => degrees * Math.PI / 180;
+  k.cyl(4.55, 4.75, .5, STONE_DARK, 0, 0, 0, { sides: 40 }).cyl(4.35, 4.4, .75, STONE, 0, 0, 0, { sides: 40 });
+  // The round lawn in the middle, with a path across it.
+  k.cyl(2.72, 2.72, .1, '#79c23a', 0, .74, 0, { sides: 32, skin: 'leaf', shade: 0 }).box(.8, .06, 3.4, '#ecca8d', 0, .8, .4, { skin: 'rock' }).ring(2.62, .08, SAND, 0, .86, 0, { rx: Math.PI / 2, sides: 36 });
+  // The long curved block at the back, three floors high, and two lower wings that reach round to the front.
+  const wing = (from, to, floors, accent) => {
+    const h = floors * .95, a = rad(from), b = rad(to), n = Math.round((to - from) / 11);
+    arc(k, R[0], R[1], h + .12, a, b, WALL, 0, .7, 0);
+    for (let f = 0; f < floors; f++) {
+      arc(k, R[0] - .05, R[1] + .05, .5, a + .06, b - .06, GLOW, 0, .98 + f * .95, 0, { shade: .3 });
+      if (f) arc(k, R[0] - .1, R[1] + .1, .1, a, b, SILL, 0, .7 + f * .95, 0);
+      for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; k.box(.16, .56, R[1] - R[0] + .24, i % 3 ? WALL : accent, Math.sin(t) * (R[0] + R[1]) / 2, .95 + f * .95, Math.cos(t) * (R[0] + R[1]) / 2, { ry: t, shade: 0 }); }
+    }
+    arc(k, R[0] - .32, R[1] + .32, .14, a - .05, b + .05, SHEET_DARK, 0, .78 + h, 0, { skin: 'metal' }).put(0, 0, 0, 0, () => arc(k, R[0] - .3, R[1] + .3, .06, a - .05, b + .05, SHEET, 0, .9 + h, 0, { skin: 'metal', crown: .34 }));
+    // Raised seams run across the metal roof.
+    for (let i = 0; i <= n * 2; i++) { const t = a + (b - a) * i / n / 2, at = (r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; k.beam(at(R[0] - .3, .99 + h), at(3.375, 1.32 + h), .06, SHEET_DARK, { skin: 'metal' }).beam(at(3.375, 1.32 + h), at(R[1] + .3, .99 + h), .06, SHEET_DARK, { skin: 'metal' }); }
+    for (const t of [a, b]) k.box(.5, h + .5, R[1] - R[0] + .5, accent, Math.sin(t) * 3.375, .7, Math.cos(t) * 3.375, { ry: t, shade: .1 });
+  };
+  wing(98, 262, 3, SAND); wing(40, 86, 2, '#ffd27a'); wing(274, 320, 2, '#ffd27a');
+  // The auditorium in front: a drum behind white columns, under a wide disc.
+  const z = 2.7, r = 1.95;
+  k.cyl(r + .25, r + .35, .3, STONE_DARK, 0, .5, z, { sides: 36 }).cyl(r, r, 2.75, SAND, 0, .7, z, { sides: 36, shade: .12 }).cyl(r + .03, r + .03, .8, GLOW, 0, 2.35, z, { sides: 36, shade: .2 }).cyl(r + .1, r + .1, .16, WALL, 0, 2.2, z, { sides: 36 });
+  spokes(16, a => { if (Math.cos(a) < .9) k.cyl(.13, .15, 2.7, WALL, Math.sin(a) * (r + .22), .75, z + Math.cos(a) * (r + .22), { sides: 9, shade: .05 }); });
+  k.cyl(r + .34, r + .3, .22, WALL, 0, 3.4, z, { sides: 36 }).turned([[0, 0], [r + .72, 0], [r + .84, .13], [r + .62, .28], [r * .55, .66], [0, .8]], SHEET, 0, 3.6, z, { sides: 36, skin: 'metal', shade: .1 });
+  spokes(18, a => k.beam([Math.sin(a) * (r + .6), 3.9, z + Math.cos(a) * (r + .6)], [Math.sin(a) * .5, 4.37, z + Math.cos(a) * .5], .07, SHEET_DARK, { skin: 'metal' }));
+  k.turned([[.55, 0], [.5, .16], [.2, .3], [.26, .5], [0, 1]], GOLD, 0, 4.32, z, { sides: 14 });
+  // The way in, under the festival's star.
+  k.box(2.1, 2.2, .5, WALL, 0, .7, z + r - .08, { round: .08, shade: .08 }).box(2.4, .22, .8, SHEET, 0, 2.86, z + r, { skin: 'metal' });
+  door(k, 0, .72, z + r + .2, { w: 1.25, h: 1.7, color: '#a5561f' }); k.slab(star(5, .52, .23), .2, GOLD, 0, 3.42, z + r + .22);
+  for (let i = 0; i < 4; i++) k.box(2.3 + i * .24, .74 - i * .19, .36, STONE, 0, 0, z + r + .5 + i * .32, { round: .05 });
+  for (const s of [-1, 1]) { banner(k, s * 2.05, 1, z + 1.55, '#2f74ea', { ry: s * .85, h: 2 }); torch(k, s * 1.75, .1, z + r + 1, 1.8); for (const [x, y] of [[1.5, -.7], [1.7, .7]]) k.ball(.42, '#3f9a3c', s * x, 1.25, y - .6, { skin: 'leaf', sides: 9 }).cyl(.07, .09, .4, WOOD_DARK, s * x, .8, y - .6, { sides: 6 }); }
+  k.pole(4.6, 0, .8, -.7);
+  return { height: 7.4, label: 6.9, moving: [flag('#ff7d1f', 0, 4.4, -.7, 1.25), flame(1.75, 1.95, z + r + 1, .7), flame(-1.75, 1.95, z + r + 1, .7)] };
 }
 
 function arena(k) {
@@ -327,7 +335,7 @@ function keep(k) {
 }
 
 export const BUILDERS = {
-  home: townHall, events: arena, workshops: workshop, pronites: stage, qrs: gate, accommodations: camp, sponsors: treasury, team: castle,
+  home: campusHall, events: arena, workshops: workshop, pronites: stage, qrs: gate, accommodations: camp, sponsors: treasury, team: castle,
   ambassadors: signalTower, account: altar, gallery: photoHouse, merchandise: market, mess: kitchen, map: lookout, admin: keep,
 };
 

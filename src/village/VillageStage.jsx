@@ -5,6 +5,9 @@ import { useClock } from '../context/LiveContext';
 import { useMotion } from '../context/MotionContext';
 import { useSky } from '../context/SkyContext';
 import { useSound } from '../context/SoundContext';
+import { useStory } from '../context/StoryContext';
+import { chapters } from '../story';
+import Finale from './Finale';
 import Icon from '../components/Icon';
 import SoundSwitch from '../components/SoundSwitch';
 import { BUILDING, isLive } from '../live';
@@ -19,7 +22,7 @@ function firstVisit() {
 
 /**
  * The 3D village. The poster shows until it is ready, and stays if WebGL is unavailable. `scene` is what is playing:
- * 'wait', 'fly' and 'land' for the opening flight, 'tour' for the tour, or null.
+ * 'wait', 'fly' and 'land' for the opening flight, 'tour' for the tour, 'lit' for the lit lamp, or null.
  */
 export default function VillageStage({ places, staticView, scene, onScene }) {
   const canvas = useRef(null), stage = useRef(null), labels = useRef(new Map());
@@ -27,6 +30,7 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
   const { playing } = useMotion();
   const { night } = useSky();
   const { play } = useSound();
+  const { found, kept, keep } = useStory();
   const { items, now, news } = useClock();
   // How many sessions are on in each building.
   const on = {};
@@ -41,9 +45,17 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
     travel(place.path, 240).then(() => stage.current?.leave());
   }, [travel, play]);
   const latest = useRef({});
-  latest.current = { places, playing, enter, night, play, onScene };
+  latest.current = { places, playing, enter, night, play, onScene, kept, keep };
   useEffect(() => stage.current?.sky(night), [night]);
   useEffect(() => { if (state === 'ready') stage.current?.live(lit.split(' ')); }, [state, lit]);
+  // Sparks found on other pages fly to the lamp. The last one lights it.
+  const carried = found.filter(id => !kept.includes(id)).join(' ');
+  useEffect(() => {
+    if (!carried || staticView || state === 'loading') return;
+    const light = found.length === chapters.length;
+    if (state === 'ready') stage.current?.bring(carried.split(' '), found, light);
+    else { latest.current.keep(); if (light) latest.current.onScene('lit'); }
+  }, [state, carried, found, staticView]);
   // Celebrate each new result once.
   useEffect(() => {
     if (state !== 'ready' || !fresh) return;
@@ -69,6 +81,7 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
         film: latest.current.playing && firstVisit(), onFilm: scene => latest.current.onScene(scene),
         sound: (name, options) => latest.current.play(name, options),
+        kept: latest.current.kept, onKept: light => { latest.current.keep(); if (light) latest.current.onScene('lit'); },
         onLost: () => { stage.current?.dispose(); stage.current = null; latest.current.onScene(null); settle('off'); },
       });
       settle('ready');
@@ -87,7 +100,8 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
   const endTour = useCallback(() => { stage.current?.visit(null); onScene(null); }, [onScene]);
 
   return <div className="village-stage" data-state={state}>
-    <img className="village-poster" src={night ? '/village/poster-night.webp' : '/village/poster.webp'} alt="" width="1600" height="900" fetchPriority="high" />
+    {/* Without the 3D view, the end of the story has its own picture. */}
+    <img className="village-poster" src={state === 'off' && scene === 'lit' ? '/village/scenes/night/lamp.webp' : night ? '/village/poster-night.webp' : '/village/poster.webp'} style={state === 'off' && scene === 'lit' ? { objectPosition: '76% 50%' } : undefined} alt="" width="1600" height="900" fetchPriority="high" />
     {!staticView && <>
       <canvas ref={canvas} aria-hidden="true" />
       {state === 'ready' && <div className="village-zoom">
@@ -102,8 +116,9 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
           onClick={event => follow(event, place)} onFocus={() => stage.current?.show(place.id)} onBlur={() => stage.current?.hover(null)}
           onPointerEnter={() => stage.current?.hover(place.id)} onPointerLeave={() => stage.current?.hover(null)}>{on[place.id] > 0 && <b className="label-live">{on[place.id]} live</b>}{place.section}</Link>)}
       </nav>
-      {scene && <div className="film-bars" aria-hidden="true">{scene === 'fly' && <><p className="film-credit"><small>IIT Mandi presents</small></p><p className="film-skip">Tap to skip</p></>}</div>}
+      {scene && <div className="film-bars" aria-hidden="true">{scene === 'fly' && <><p className="film-credit">IIT Mandi presents</p><p className="film-credit film-credit-late">A great lamp has gone out</p><p className="film-skip">Tap to skip</p></>}</div>}
       {scene === 'tour' && <Tour places={places} visit={id => stage.current?.visit(id)} onVisit={id => { onScene(null); enter(places.find(p => p.id === id)); }} onEnd={endTour} />}
     </>}
+    {scene === 'lit' && <Finale onEnd={endTour} />}
   </div>;
 }

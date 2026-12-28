@@ -11,6 +11,7 @@ import './styles/theme.css';
 import './styles/layout.css';
 import './styles/village.css';
 import './styles/pages.css';
+import './styles/story.css';
 
 // Start fetching the requested route before React mounts.
 destinationModules[window.location.pathname]?.().catch(() => {});

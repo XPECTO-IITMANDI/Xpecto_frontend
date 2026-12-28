@@ -4,14 +4,23 @@ import * as THREE from 'three';
 export const pose = () => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(), fov: 22 });
 export const ease = t => { t = THREE.MathUtils.clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 export function mix(out, a, b, t) { out.eye.lerpVectors(a.eye, b.eye, t); out.look.lerpVectors(a.look, b.look, t); out.fov = a.fov + (b.fov - a.fov) * t; return out; }
+/**
+ * The usual view, from high above with a long lens, as strategy games use: how far away the camera stands, how steeply
+ * it looks down, and how far back from the middle it aims. Wide screens show the whole island; narrow ones fill the height and pan sideways.
+ */
+export const LENS = 22, DEEP = 78;
+export function overlook(aspect) {
+  const fit = THREE.MathUtils.clamp(39.5 / (Math.tan(THREE.MathUtils.degToRad(LENS / 2)) * aspect), DEEP, 125);
+  return { fit, pitch: .72, rest: aspect < 1 ? -4.2 : -2.5 };
+}
 /** Upright screens see a narrow slice, so give them a wider lens. */
 const widen = (fov, aspect) => aspect >= 1 ? fov : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.min(1.5, 1 + (1 - aspect) * .75)));
 
-// The opening flight: [second, eye, look, lens]. In over the sea past the ship, above the gate and the bonfire, round
-// the town hall, and up until the whole island is in view.
+// The opening flight: [second, eye, look, lens]. In over the sea towards the snow peaks, past the ship, above the gate
+// and the bonfire, round the campus hall, and up until the whole island is in view.
 const FLIGHT = [
-  [0, [-19, 1.6, 50], [8, 3.6, 24], 34],
-  [2.2, [-7, 2.1, 37], [5, 4.2, 12], 36],
+  [0, [-12, 2.2, 58], [2, 7.4, 10], 36],
+  [2.2, [-6, 2.3, 40], [2.6, 6, 8], 37],
   [4, [-1.2, 6.6, 24.5], [.6, 4.6, 2], 40],
   [5.6, [1.8, 9.4, 12.5], [-.4, 5.4, -4], 42],
   [7.2, [10.5, 11.5, 7], [-3, 5, -6], 40],
@@ -36,7 +45,7 @@ export function fly(t, aspect, out) {
 // Where to stand to see each building without another one in the way: [turn to the right, height], both in radians.
 const STAND = {
   home: [0, .4], events: [.1, .58], workshops: [-.4, .52], pronites: [.45, .46], qrs: [0, .4], accommodations: [-.3, .46], sponsors: [-.4, .4], team: [.4, .46],
-  ambassadors: [.3, .46], account: [.1, .4], gallery: [.4, .4], merchandise: [-.15, .4], mess: [.3, .58], map: [.15, .4], admin: [.8, .4],
+  ambassadors: [.3, .46], account: [.1, .4], gallery: [.4, .4], merchandise: [-.15, .4], mess: [.3, .58], map: [.15, .4], admin: [-.5, .4], lamp: [.02, .44],
 };
 
 /** Writes a view of one building from close by into `out`. The camera drifts round it as `t` runs. `aside` leaves room for a caption. */

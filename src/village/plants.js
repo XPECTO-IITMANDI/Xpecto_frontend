@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, WOOD_DARK } from './kit';
 import { LAND, edge } from './ground';
+import { LAMP } from './lamp';
 import { TAU, seeded } from './random';
+import { boulders, stream } from './river';
+import { woods } from './terrain';
 
 const tone = new THREE.Color(), top = new THREE.Color(), low = new THREE.Color();
 /** Recolours a finished shape from `dark` underneath to `light` on top, so foliage looks lit by the sky. */
@@ -39,6 +42,13 @@ function pine() {
   [[1.75, .9, 1.7], [1.42, 1.9, 1.6], [1.06, 2.85, 1.45], [.66, 3.7, 1.35]].forEach(([r, y, h], i) => crown.turned([[r * .55, .12], [r, -.16], [r * .93, .08], [r * .5, h * .5], [.03, h]], '#ffffff', 0, y, 0, { sides: 10, skin: 'leaf', shade: 0, ry: i * .7 }));
   trunk.cyl(.2, .32, 1.2, WOOD_DARK, 0, 0, 0, { sides: 7, skin: 'rock' });
   return mergeGeometries([shadeBy(crown.geometry(), '#12633f', '#5fc24d', .6, 4.8), trunk.geometry()]);
+}
+/** A deodar for the hills: flat, spreading tiers, light enough to draw by the hundred. A `plain` one has a third of the triangles. */
+function deodar(plain) {
+  const crown = new Kit(), trunk = new Kit();
+  [[1.55, .7, 1.9], [1.2, 1.9, 1.8], [.78, 3.1, 1.9]].forEach(([r, y, h], i) => crown.turned(plain ? [[r * .4, .16], [r, -.12], [.02, h]] : [[r * .4, .16], [r, -.12], [r * .56, h * .42], [.02, h]], '#ffffff', 0, y, 0, { sides: plain ? 6 : 7, skin: 'leaf', shade: 0, ry: i * .5 }));
+  trunk.cyl(.16, .26, 1, WOOD_DARK, 0, 0, 0, { sides: plain ? 3 : 5, skin: 'rock' });
+  return mergeGeometries([shadeBy(crown.geometry(), '#0f4f45', '#58ab5c', .4, 5), trunk.geometry()]);
 }
 function palm(lean, random) {
   const trunk = new Kit(), leaves = [], tip = new THREE.Vector3();
@@ -86,24 +96,28 @@ function fern(random) {
 }
 const boulder = (random, color) => new Kit().add(new THREE.DodecahedronGeometry(1, 1).scale(1.15, .8, 1), color, 0, .25, 0, { skin: 'rock', shade: .4, ry: random() * 3 }).add(new THREE.DodecahedronGeometry(.55, 1).scale(1, .8, 1), color, .95, .1, .45, { skin: 'rock', shade: .4 }).geometry();
 
+/** A single rounded stone, for the hundreds along the river. */
+const pebble = (color, cuts) => new Kit().add(new THREE.DodecahedronGeometry(1, cuts).scale(1.2, .8, 1.05), color, 0, .25, 0, { skin: 'rock', shade: .4 }).geometry();
+
 /** Jungle, palms, bushes and rocks. Each kind is one instanced draw. `amount` thins them for small screens. */
 export function plant(scene, places, paint, amount) {
   const random = seeded(8), kinds = {
-    broad: broadleaf(random, '#17602c', '#83c93f'), lush: broadleaf(random, '#0f553a', '#4fae4c'), blossom: broadleaf(random, '#c23c7c', '#ffb7d5'),
-    pine: pine(), palm: palm(1.5, random), palmTall: palm(-.7, random),
+    broad: broadleaf(random, '#17602c', '#83c93f'), lush: broadleaf(random, '#0f553a', '#4fae4c'), blossom: broadleaf(random, '#a3163f', '#ff7c9c'),
+    pine: pine(), deodar: deodar(amount < 1), palm: palm(1.5, random), palmTall: palm(-.7, random),
     bush: bush(random, '#1c702e', '#8fd046'), flowers: bush(random, '#1c7a2e', '#8edb3c', '#ff6fa8'), sunny: bush(random, '#23803a', '#a4e84a', '#ffd23e'),
-    fern: fern(random), rock: boulder(random, '#b4bccb'), sandRock: boulder(random, '#d8bf95'),
+    fern: fern(random), rock: boulder(random, '#b4bccb'), sandRock: boulder(random, '#d8bf95'), riverRock: pebble('#c9ccd3', amount < 1 ? 0 : 1),
   };
   const spots = Object.fromEntries(Object.keys(kinds).map(kind => [kind, []]));
   const grow = (kind, x, z, size, y = 0) => spots[kind].push([x, y, z, size, random() * TAU]);
-  const free = (x, z, room) => places.every(({ at }) => Math.hypot(x - at[0], z - at[1]) > room && !(Math.abs(x - at[0]) < 3.4 && z > at[1] && z < at[1] + 7.4)) && Math.hypot(x, (z - 4.6) * 1.4) > 7 && !(Math.abs(x) < 4 && z > 4);
+  const free = (x, z, room) => places.every(({ at }) => Math.hypot(x - at[0], z - at[1]) > room && !(Math.abs(x - at[0]) < 3.4 && z > at[1] && z < at[1] + 7.4)) && stream(x, z).away > 2.7 && Math.hypot(x - LAMP[0], z - LAMP[1]) > 3.6 && Math.hypot(x, (z - 4.6) * 1.4) > 7 && !(Math.abs(x) < 4 && z > 4);
   // Dense jungle round the rim, low in front so it never hides a building.
   for (let i = 0; i < 520 * amount; i++) {
     const angle = random() * TAU, [x, z] = edge(angle, -.5 - random() ** 1.5 * 4.4), front = z > 9;
     if (!free(x, z, front ? 6.4 : 5.9)) continue;
     const roll = random(), back = z < -8;
     if (front) grow(roll < .4 ? 'bush' : roll < .6 ? 'fern' : roll < .75 ? 'flowers' : roll < .85 ? 'sunny' : roll < .93 ? 'rock' : 'palm', x, z, .62 + random() * .4);
-    else grow(back && roll < .42 ? 'pine' : roll < .62 ? 'broad' : roll < .82 ? 'lush' : roll < .86 ? 'blossom' : roll < .93 ? 'palmTall' : 'fern', x, z, .78 + random() * .55);
+    // Deodars and rhododendrons towards the hills, broad trees and palms towards the sea.
+    else grow(back ? roll < .56 ? 'pine' : roll < .72 ? 'lush' : roll < .86 ? 'blossom' : 'fern' : roll < .2 ? 'pine' : roll < .5 ? 'broad' : roll < .72 ? 'lush' : roll < .82 ? 'blossom' : roll < .93 && z > 0 ? 'palmTall' : 'fern', x, z, .78 + random() * .55);
   }
   // Scattered greenery between the plots.
   for (let i = 0; i < 420 * amount; i++) {
@@ -115,9 +129,11 @@ export function plant(scene, places, paint, amount) {
   // Palms and stones along the sand.
   for (let i = 0; i < 88 * amount; i++) {
     const angle = random() * TAU, [x, z] = edge(angle, .9 + random() * 2);
-    if (Math.abs(x) < 12 && z > 0) continue;
+    if ((Math.abs(x) < 12 && z > 0) || z < -7 || stream(x, z).away < 3.6) continue;
     grow(random() < .66 ? (random() < .6 ? 'palm' : 'palmTall') : 'sandRock', x, z, .8 + random() * .4, -.85);
   }
+  for (const [x, y, z, size, turn] of woods(amount)) spots.deodar.push([x, y, z, size, turn]);
+  for (const [x, y, z, size, turn] of boulders()) spots.riverRock.push([x, y, z, size, turn]);
   const body = new THREE.Object3D(), tint = new THREE.Color();
   for (const [kind, list] of Object.entries(spots)) {
     if (!list.length) { kinds[kind].dispose(); continue; }

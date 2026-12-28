@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
-     and save what changed over the old files. #island, #buildings, #cards, #scenes, #night (the scenes after dark), #clouds
+     and save what changed over the old files. #island, #buildings, #cards, #guide (Barfi), #scenes, #night (the scenes after dark), #clouds
      or #share (the picture shown with links to the site; it goes in public/) renders only that part.
      This page is not part of the production build. -->
 <html lang="en">
@@ -16,7 +16,9 @@
 <div id="pictures"></div>
 <script type="module">
   import * as THREE from 'three';
+  import { barfi } from '/src/village/barfi.js';
   import { BUILDERS, createBuilding, createGlow } from '/src/village/buildings.js';
+  import { LAMP } from '/src/village/lamp.js';
   import { destinations } from '/src/village/destinations.js';
   import { facing } from '/src/village/ground.js';
   import { createPaint, tiles } from '/src/village/skins.js';
@@ -94,8 +96,10 @@
     // Shadows are the slow part and stay the same, so draw them once with every building standing.
     renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, new THREE.PerspectiveCamera());
-    for (const place of destinations.filter(place => place.id !== 'home')) {
-      const tall = world.buildings.get(place.id).height * world.size(place.id), turn = facing(place.at) * .55 + .12, pitch = .36, distance = 17 + tall * .62;
+    for (const place of [{ id: 'lamp', at: LAMP }, ...destinations.filter(place => place.id !== 'home')]) {
+      // The great lamp is out, except in its own picture by night, which belongs to the end of the story.
+      world.kept(night && place.id === 'lamp' ? destinations.map(({ id }) => id) : []); world.tick(1.35);
+      const tall = place.id === 'lamp' ? 9.6 : world.buildings.get(place.id).height * world.size(place.id), turn = facing(place.at) * .55 + .12, pitch = .36, distance = 17 + tall * .62;
       const camera = new THREE.PerspectiveCamera(30, width / height, distance * .5, 300), target = new THREE.Vector3(place.at[0], tall * .46, place.at[1]);
       camera.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(turn) * Math.cos(pitch) * distance);
       camera.lookAt(target); camera.setViewOffset(width, height, -width * .235, 0, width, height);
@@ -150,6 +154,17 @@
     }, 'image/jpeg');
     renderer.dispose();
   }
+  /** Barfi, for the story on every page. */
+  async function guide() {
+    const renderer = studio(1200, 1320, true), paint = createPaint(), scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff1d2', 2.7), cub = new THREE.Mesh(barfi({ wave: true }).geometry(), paint.solid);
+    sun.position.set(-3, 6, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .02; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 });
+    cub.castShadow = cub.receiveShadow = true; cub.rotation.y = -.26;
+    scene.add(new THREE.HemisphereLight('#e6efff', '#d9b48a', 2), sun, cub);
+    const camera = new THREE.PerspectiveCamera(18, 1200 / 1320, 1, 60); camera.position.set(0, 2.5, 10.6); camera.lookAt(.03, 1.47, 0);
+    renderer.render(scene, camera);
+    await save('barfi.webp', renderer.domElement, 480, 528, .86);
+    renderer.dispose();
+  }
   function wood() {
     save('wood.webp', null, 256, 256, .8, c => {
       c.translate(256, 0); c.rotate(Math.PI / 2); c.drawImage(tiles('plank'), 0, 0); c.resetTransform();
@@ -172,7 +187,7 @@
     });
   }
 
-  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), scenes: () => scenes(), night: () => scenes(true), share, clouds };
+  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), guide, scenes: () => scenes(), night: () => scenes(true), share, clouds };
   const only = parts[location.hash.slice(1)];
   for (const render of only ? [only] : Object.values(parts)) await render();
   document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;

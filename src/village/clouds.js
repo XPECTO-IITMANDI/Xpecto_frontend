@@ -5,8 +5,8 @@ const WIDE = 704, HIGH = 376, PICTURES = [1, 2, 3, 4];
 
 // [picture, x, y, z, width, speed, mirrored]. Those with a speed cross the whole view; the rest hang about at its edges.
 const ISLAND = [
-  [3, -34, 9, -21, 13, .7], [4, 8, 9.5, -22, 9, .55], [1, 41, 10, -23, 12, .85], [2, -12, 11, -26, 9, .45, true],
-  [1, -35, 9, -13, 15, 0], [2, 36, 9, -10, 13, 0, true], [4, -39, 7, 9, 16, 0, true], [1, 40, 7, 4, 15, 0],
+  [3, -34, 9, -31, 13, .7], [4, 8, 9.5, -32, 9, .55], [1, 41, 10, -33, 12, .85], [2, -12, 10, -34, 9, .45, true],
+  [1, -45, 8, -12, 15, 0], [2, 45, 9, -12, 13, 0, true], [4, -42, 7, 9, 16, 0, true], [1, 43, 7, 5, 15, 0],
   [1, -56, 9, -22, 21, 0, true], [2, 58, 10, -18, 20, 0], [3, -50, 6, 27, 20, 0], [4, 54, 6, 28, 19, 0, true],
 ];
 // [picture, direction in degrees, height in degrees, width, mirrored]. They stand along the horizon all the way round.

@@ -1,34 +1,23 @@
 import * as THREE from 'three';
 import { createBeacons } from './beacons';
 import { BUILDERS, createBuilding, createGlow } from './buildings';
+import { campus, createLake } from './campus';
 import { CREAM, GOLD, IRON, Kit, STONE, STONE_DARK, WOOD, WOOD_DARK } from './kit';
 import { SQUARE, createGround, createSea, facing } from './ground';
+import { createLamp, lampTower } from './lamp';
 import { createNight } from './night';
 import { createPeople, hearthstones } from './people';
 import { plant } from './plants';
+import { barfi } from './barfi';
 import { barrel, crate, flame, shield, torch } from './props';
-import { seeded } from './random';
+import { bed, boulders, bridge, createRiver } from './river';
 import { createPaint } from './skins';
 import { createPokes } from './pokes';
 import { createSky } from './sky';
+import { createSparks } from './sparks';
 import { createClouds } from './clouds';
+import { createTerrain } from './terrain';
 import { createWeather } from './weather';
-
-/** Snowy Himalayan peaks standing in the sea behind the village. */
-function mountains(k) {
-  const random = seeded(23);
-  const peak = (x, z, h, r) => {
-    const shape = new THREE.ConeGeometry(r, h, 11, 9), at = shape.attributes.position;
-    for (let i = 0; i < at.count; i++) {
-      const y = at.getY(i) + h / 2, a = Math.atan2(at.getX(i), at.getZ(i)), rough = 1 + (Math.sin(a * 4 + x) * .16 + Math.sin(a * 7 + y * .5) * .11) * (1 - y / h);
-      at.setXYZ(i, at.getX(i) * rough + Math.sin(y * .9 + x) * .28, y - Math.abs(Math.sin(a * 3 + y * .4)) * .4, at.getZ(i) * rough);
-    }
-    const plain = shape.toNonIndexed(); plain.computeVertexNormals();
-    const line = h * (.46 + random() * .08);
-    k.add(plain, p => p.y > line + Math.sin(p.x * 1.9 + x) * 1.2 ? '#ffffff' : p.y < h * .2 ? '#5fa336' : p.y < h * .28 ? '#7d9a58' : '#8f9cba', x, -1.6, z, { shade: .2, skin: 'rock' });
-  };
-  for (const [x, z, h, r] of [[-35, -27, 9, 5.4], [-28.5, -31, 13.5, 7.2], [-20.5, -30, 10, 6], [-9, -32, 11, 6.2], [-2, -34, 14.5, 7.4], [5.5, -31.5, 10, 6], [17, -31, 11, 6.4], [24.5, -32.5, 15, 7.8], [32.5, -29, 10, 6]]) peak(x, z, h, r);
-}
 
 /** A low wall with torches running either side of the front gate. */
 function walls(k) {
@@ -49,6 +38,20 @@ function pier(k) {
     for (const x of [-1.4, 1.4]) for (let i = 0; i < 3; i++) k.cyl(.24, .28, 2.6, WOOD_DARK, x, -2, .4 + i * 3.2, { sides: 9 }).cyl(.3, .3, .16, IRON, x, .32, .4 + i * 3.2, { sides: 9 });
     crate(k, -.8, -.14, 1.6, 1, .2); crate(k, .2, -.14, 1.2, .75, -.2); barrel(k, .9, -.14, 3.2, .85); barrel(k, .95, -.14, 4.3, .75);
   });
+}
+
+/** What explorers leave on a landing beach: a rowing boat pulled up on the sand, parasols, and a chest. */
+function beach(k) {
+  const parasol = (x, z, a, b, lean) => k.put(x, -.85, z, lean, () => {
+    k.cyl(.07, .09, 2.9, WOOD_DARK, 0, 0, 0, { sides: 7, rz: .12 }).turned([[1.75, 0], [1.3, .42], [.7, .72], [0, .86]], p => Math.floor((Math.atan2(p.x, p.z) / Math.PI + 1) * 4) % 2 ? a : b, -.34, 2.35, 0, { sides: 16, skin: 'cloth', rz: .12, shade: .12 });
+    k.box(1.1, .08, 2.2, a, 1.1, .02, .5, { skin: 'cloth' }).box(1.12, .1, .3, b, 1.1, .02, -.3, { skin: 'cloth' });
+  });
+  parasol(-9.6, 22.6, '#f0473d', CREAM, .3); parasol(13.2, 21.9, '#14a89a', CREAM, -.5);
+  k.put(-5.6, -1.02, 23.6, .5, () => {
+    k.ball(1, '#c9713a', 0, .42, 0, { sx: .85, sy: .55, sz: 1.9, skin: 'plank', sides: 14 }).ball(.92, '#6a3d1c', 0, .62, 0, { sx: .78, sy: .42, sz: 1.85, skin: 'plank', sides: 14 });
+    for (const z of [-.7, .5]) k.box(1.35, .1, .34, WOOD, 0, .78, z); k.beam([-1.1, .55, -.6], [1.5, 1.05, 1], .1, WOOD).ball(.2, '#2f74ea', 0, .7, 1.8, { sides: 8 });
+  });
+  k.put(4.4, -1, 22.6, -.4, () => { k.box(1.3, .66, .85, WOOD, 0, 0, 0).box(1.4, .14, .95, GOLD, 0, .58, 0, { skin: 'metal' }).cyl(.44, .44, 1.3, WOOD, .65, .66, 0, { rz: Math.PI / 2, sides: 12 }).box(.26, .34, .12, GOLD, 0, .46, .46, { skin: 'metal' }); for (const x of [-.5, .5]) k.box(.14, .9, .92, GOLD, x, 0, 0, { skin: 'metal' }); });
 }
 
 function ship() {
@@ -83,14 +86,13 @@ function islets(scene, paint, { palm, palmTall, rock }) {
 const LIGHT = [['#d5e9ff', '#7f98ff'], ['#b99a68', '#30336e'], ['#fff0d0', '#a9c0ff'], ['#6cc6ee', '#101f5c']];
 const SUNSET = new THREE.Color('#ff8a3c');
 
-// The town hall is the biggest thing in the village, as it should be.
-const SIZE = { home: 1.22, events: 1.02, team: .98, workshops: 1.02, map: .95, ambassadors: .92, gallery: 1, qrs: 1.02, accommodations: .98, admin: .88 };
+const SIZE = { home: 1.12, events: 1.02, team: .98, workshops: 1.02, map: .95, ambassadors: .92, gallery: 1, qrs: 1.02, accommodations: .98, admin: .88 };
 
 /**
  * `detail` is 1 on large screens; smaller values use a coarser ground and fewer plants. `onShell(x, loud)` runs as each
- * firework bursts.
+ * firework bursts, and `onHome(left)` as each found spark reaches the great lamp.
  */
-export function createWorld(scene, places, detail = 1, onShell = () => {}) {
+export function createWorld(scene, places, detail = 1, onShell = () => {}, onHome = () => {}) {
   const paint = createPaint(), glow = createGlow(), extras = [glow, paint.solid, paint.leafy, paint.fire, paint.puff];
   scene.fog = new THREE.Fog('#6cc6ee', 105, 215);
   const air = new THREE.HemisphereLight();
@@ -104,9 +106,9 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   scene.add(sun);
 
   const low = { value: 0 }, sky = createSky(scene, paint, scene.fog.color), clouds = createClouds(scene, paint, scene.fog.color, detail), poke = createPokes(scene, paint);
-  scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createSea(paint, scene.fog.color, low));
+  scene.add(createGround(places, detail < 1 ? 22 : 36, paint), createTerrain(paint), createSea(paint, scene.fog.color, low), createRiver(paint), createLake(paint));
   const fixed = new Kit();
-  mountains(fixed); pier(fixed); hearthstones(fixed);
+  campus(fixed); lampTower(fixed); bed(fixed); bridge(fixed); pier(fixed); beach(fixed); hearthstones(fixed);
   const ends = walls(fixed);
   for (const [x, z] of ends) torch(fixed, x + Math.sign(x) * 1.2, 0, z, 2);
   const still = new THREE.Mesh(fixed.geometry(), paint.solid);
@@ -139,6 +141,16 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   scene.traverse(object => { if (object.material === paint.fire) flames.push(object.getWorldPosition(new THREE.Vector3())); });
   const night = createNight(scene, flames, paint.dark, onShell), weather = createWeather(scene, paint, detail),
     beacons = createBeacons(scene, places.map(({ id, at: [x, z] }) => ({ id, x, z, height: buildings.get(id).height * (SIZE[id] ?? 1) })), paint.dark), smoke = new THREE.Color('#c9d6e8'), dusk = new THREE.Color('#3b4a86');
+  // The story: each building but the keeper's tower has one spark of the great lamp. See sparks.js.
+  const lamp = createLamp(scene, paint.dark), marks = places.filter(({ id }) => id !== 'admin').map(({ id, at: [x, z] }) => {
+    const turn = facing([x, z]), out = 4.9;
+    return id === 'home' ? { id, x, y: 7, z: z + 3 } : { id, x: x + Math.sin(turn) * out, y: 2.1, z: z + Math.cos(turn) * out };
+  });
+  const power = count => count ? .16 + .84 * (count / marks.length) ** 1.3 : 0;
+  let home = 0;
+  const sparks = createSparks(scene, marks, lamp.at, paint.dark, left => { lamp.set(power(++home)); onHome(left); });
+  const cub = new THREE.Mesh(barfi({ wave: true }).geometry(), paint.solid); cub.castShadow = true; cub.position.set(3.9, 0, 18.1); cub.scale.setScalar(.82); scene.add(cub);
+  ambient.push(t => { const hop = Math.max(0, Math.sin(t * 2.2)) * (Math.sin(t * .5) > .2 ? 1 : 0); cub.position.y = hop * .34; cub.rotation.set(0, -.18 + Math.sin(t * .8) * .14, Math.sin(t * 2.2) * .05); });
   const between = LIGHT.map(pair => pair.map(css => new THREE.Color(css)));
   /** Turns day (0) into night (1). The moon stands where the sun did, so the shadows drawn once still fit. */
   function light(dark) {
@@ -156,7 +168,13 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
   return {
     /** Resolves once the clouds' pictures are here. showClouds() skips their slow appearance, for still pictures. */
     ready: clouds.ready, showClouds: clouds.show,
-    light, poke, celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
+    light, poke,
+    /** The sparks in `ids` are already in the lamp. */
+    kept(ids) { const all = marks.filter(({ id }) => ids.includes(id)).map(({ id }) => id); sparks.clear(all); home = all.length; lamp.set(power(home), true); },
+    /** Sends more sparks to the lamp, and says how many seconds that takes. */
+    bring: sparks.send, spark: sparks.at, lamp: lamp.at,
+    celebrate: night.celebrate, live: beacons.show, buildings, size: id => SIZE[id] ?? 1,
+    salute: night.salute,
     /** Fireworks and confetti over a building. */
     cheer(id) { const { position } = buildings.get(id).group; night.salute(position.x, position.z); beacons.burst(id); },
     /**
@@ -166,14 +184,14 @@ export function createWorld(scene, places, detail = 1, onShell = () => {}) {
      */
     horizon(near, back = 0, open = 1) {
       const above = (1 - near) * back;
-      low.value = near; sky.visible = near > 0; scene.fog.near = 105 - near * 62 + above; scene.fog.far = 215 - near * 55 + above;
+      low.value = near; sky.visible = near > 0; scene.fog.near = 105 - near * 50 + above; scene.fog.far = 215 + near * 25 + above;
       clouds.look(near, open);
     },
     tick(t) {
       paint.wind.value = t;
       for (const move of ambient) move(t);
       clouds.tick(t); weather.tick(t);
-      night.tick(t);
+      lamp.tick(t); sparks.tick(t); night.tick(t);
       beacons.tick(t);
       for (const building of buildings.values()) building.tick(t);
     },

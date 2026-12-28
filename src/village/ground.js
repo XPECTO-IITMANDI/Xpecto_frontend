@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HEARTH } from './night';
 import { TAU, seeded } from './random';
+import { riverbed } from './river';
 import { SHADE } from './weather';
 
 /** The lawn is a rounded rectangle this far from the centre in each direction; the beach runs on past it. */
@@ -99,6 +100,9 @@ function paintGround(places, detail) {
   }
   for (let i = 0; i < 900; i++) { const [x, z] = lane(places[i % places.length].at, random()); c.fillStyle = ['rgba(150,104,52,.6)', 'rgba(255,238,190,.75)'][i % 2]; c.beginPath(); c.ellipse(x + (random() - .5) * 1.7, z + (random() - .5) * 1.7, .06 + random() * .09, .05 + random() * .04, 0, 0, TAU); c.fill(); }
 
+  // The river's banks: worn turf, wet earth, then pebbles.
+  for (const [out, color] of [[1.15, 'rgba(48,96,18,.28)'], [.75, '#8a6a3a'], [.5, '#b99c68'], [.3, '#cbb58a']]) { c.fillStyle = color; riverbed(c, out); c.fill(); }
+
   // Each building stands on a mown plot with a stone kerb, and darkens the ground it touches.
   for (const { at } of places) {
     c.save(); c.translate(...at); c.rotate(-facing(at));
@@ -117,6 +121,8 @@ function paintGround(places, detail) {
     c.fillStyle = '#ffb400'; c.beginPath(); c.arc(x, z, .06, 0, TAU); c.fill();
   }
   c.restore();
+  // Cut the river out of the ground; its bed lies underneath.
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; riverbed(c, .06); c.fill(); c.globalCompositeOperation = 'source-over';
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -139,7 +145,7 @@ export function createGround(places, detail, { dark, wind, floats }) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index); geometry.computeVertexNormals();
-  const material = new THREE.MeshLambertMaterial({ map: paintGround(places, detail) });
+  const material = new THREE.MeshLambertMaterial({ map: paintGround(places, detail), alphaTest: .5 });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { dark, wind, floats });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');

@@ -20,7 +20,7 @@ try {
     vite.ssrLoadModule('/src/components/FestivalFooter.jsx'),
     vite.ssrLoadModule('/src/context/AuthContext.jsx'),
     readFile('dist/index.html', 'utf8'),
-    ...['tokens', 'layout', 'village'].map(name => readFile(`src/styles/${name}.css`, 'utf8')),
+    ...['tokens', 'layout', 'village', 'story'].map(name => readFile(`src/styles/${name}.css`, 'utf8')),
   ]);
   const landing = renderToStaticMarkup(
     h(MemoryRouter, null, h(AuthProvider, null,

@@ -8,7 +8,7 @@ import { withResults } from '../live';
 export default function Results() {
   const { events, error, reload } = useLive();
   const announced = withResults(events);
-  return <DestinationPage world="events" title="Results">
+  return <DestinationPage world="events" title="Results" chapter={false}>
     {error ? <ErrorState message={error.message} onRetry={reload} />
       : !events ? <div className="skeleton" style={{ height: 320 }} aria-busy="true" />
       : !announced.length ? <p className="panel empty-note">No results yet. Winners appear here as soon as they are announced.<br /><Link className="btn" to="/events">Browse events</Link></p>

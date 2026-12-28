@@ -5,9 +5,12 @@ import Icon from '../components/Icon';
 import PlacesMenu from '../components/PlacesMenu';
 import SkySwitch from '../components/SkySwitch';
 import SoundSwitch from '../components/SoundSwitch';
+import { Barfi, Progress } from '../components/Story';
 import { useAuth } from '../context/AuthContext';
 import { useFestival } from '../context/FestivalContext';
 import { useLive } from '../context/LiveContext';
+import { useStory } from '../context/StoryContext';
+import { chapters, nextChapter } from '../story';
 import { festivalDates, fmtMoney, istDay, istDayCount } from '../utils';
 import LiveBoard from './LiveBoard';
 
@@ -19,6 +22,7 @@ export default function VillageHud({ staticView, hidden, onTour }) {
   const { user } = useAuth();
   const { data: fest } = useFestival();
   const { events, now } = useLive();
+  const { found, complete } = useStory(), next = nextChapter(found);
   // Whole days on the calendar, so the morning of the first day already counts as day 1.
   const first = istDay(fest?.startDate), today = istDay(now), last = istDay(fest?.endDate) || first;
   const days = first > today ? istDayCount(now, fest.startDate) - 1 : 0;
@@ -33,6 +37,11 @@ export default function VillageHud({ staticView, hidden, onTour }) {
       {user ? <Avatar name={user.name} photoUrl={user.photoUrl} /> : <Icon name="brand" size={58} />}
       <span><b>{user ? user.name : 'Sign in'}</b><small>{user ? 'My profile' : 'Join the fest'}</small></span>
     </Link>
+    <a className="hud-quest" href="#places" data-done={complete || undefined}>
+      <Barfi size={92} />
+      <span><b>{complete ? 'The lamp is lit!' : found.length ? `Next: ${next.place.section}` : 'The great lamp is out'}</b>
+        <small>{complete ? `You found all ${chapters.length} sparks` : found.length ? `${found.length} of ${chapters.length} sparks found` : `Help Barfi find ${chapters.length} sparks`}</small><Progress found={found} /></span>
+    </a>
     <div className="hud-title">
       <h1 id="village-title"><FestTitle fest={fest} /></h1>
       {fest?.tagline && <p>{fest.tagline}</p>}

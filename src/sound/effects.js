@@ -22,6 +22,7 @@ export const EFFECTS = {
   pop: [.18, .22, s => { tone(s, 0, { hz: 320, to: 760, slide: .06, peak: .4, rise: .002, fall: .09 }); knock(s, .012, 640, .12); }],
   good: [1.1, .42, s => { [72, 76, 79, 84].forEach((note, i) => marimba(s, i * .075, note, .3)); bell(s, .3, 91, .12, .7); }],
   bad: [.6, .34, s => { [[0, 62], [.13, 58]].forEach(([at, note]) => { marimba(s, at, note, .4, { echo: .1 }); knock(s, at, 170, .3); }); }],
+  spark: [1.7, .42, s => { hiss(s, 0, { from: 2600, to: 8200, q: 3, peak: .2, rise: .06, fall: .5, echo: .4 }); [74, 78, 81, 86, 90, 93].forEach((note, i) => bell(s, i * .062, note, .2 - i * .015, .9)); clink(s, .37, 3300, .14, .9); }],
   coin: [.7, .3, s => { clink(s, 0, 2100, .2, .16); clink(s, .075, 2800, .22, .45); }],
 
   // ---- Travelling ----

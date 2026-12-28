@@ -7,6 +7,7 @@ import Icon from './Icon';
 import PlacesMenu from './PlacesMenu';
 import SkySwitch from './SkySwitch';
 import SoundSwitch from './SoundSwitch';
+import { SparkCount } from './Story';
 
 /** The bar on every page. Over the village the game controls (VillageHud) stand in for it, so it stays away until you scroll past. */
 export default function SiteHeader({ staticView = false }) {
@@ -40,6 +41,7 @@ export default function SiteHeader({ staticView = false }) {
           <NavLink to="/sponsors">Sponsors</NavLink>
         </nav>
         <div className="site-tools">
+          <SparkCount />
           <SkySwitch />
           <SoundSwitch />
           <PlacesMenu id="places-menu" className="btn btn-blue btn-small" staticView={staticView}><Icon name="menu" size={16} />Places</PlacesMenu>

@@ -58,7 +58,7 @@ export function createWeather(scene, paint, detail) {
     const trip = Math.floor(t / 30), way = trip % 2 ? -1 : 1, x = way * ((t % 30) * 6.5 - 62);
     for (let i = 0; i < GEESE; i++) {
       const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
-      flap(GULLS + i, x - way * row * 1.5, 15 + Math.sin(t * .9 + i) * .25, 9 - (x * way + 62) * .16 + side * row * 1.15, way * Math.PI / 2, 0, .95, 5);
+      flap(GULLS + i, x - way * row * 1.5, 19.5 + Math.sin(t * .9 + i) * .25, 9 - (x * way + 62) * .16 + side * row * 1.15, way * Math.PI / 2, 0, .95, 5);
     }
     flock.instanceMatrix.needsUpdate = true;
   }

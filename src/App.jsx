@@ -11,6 +11,8 @@ import { MotionContext, useMotionPreference } from './context/MotionContext';
 import { SkyProvider } from './context/SkyContext';
 import { SoundProvider } from './context/SoundContext';
 import { LiveProvider } from './context/LiveContext';
+import { StoryProvider } from './context/StoryContext';
+import { NextStop } from './components/Story';
 import FestPreview from './components/FestPreview';
 import AppRoutes from './routes';
 import { festName } from './utils';
@@ -84,7 +86,7 @@ export default function App() {
   const location = useLocation();
   const motion = useMotionPreference();
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><LiveProvider><SoundProvider><CloudProvider><div className="app-shell">
+    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><LiveProvider><SoundProvider><StoryProvider><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
@@ -94,9 +96,10 @@ export default function App() {
         <ErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<Loader />}><AppRoutes location={location} /></Suspense>
           {!location.pathname.startsWith('/admin') && <PageSections pathname={location.pathname} />}
+          <NextStop pathname={location.pathname} />
         </ErrorBoundary>
       </main>
       <FestivalFooter />
-    </div></CloudProvider></SoundProvider></LiveProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></StoryProvider></SoundProvider></LiveProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
   );
 }
