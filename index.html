@@ -112,7 +112,7 @@
     </div>
   </dialog>
   <script>
-    // Shown when the home page is opened directly, until the village is ready (VillageStage.jsx says when).
+    // Shown when the home page is opened directly, until the village is ready (VillageStage.jsx says when) or LONGEST is over.
     (() => {
       if (location.pathname !== '/' || location.hash) return;
       const screen = document.getElementById('loading-screen');
@@ -137,11 +137,17 @@
       const controls = new AbortController(), options = { signal: controls.signal }, timers = [];
       const close = () => { if (screen.open) screen.close(); };
       const skip = screen.querySelector('.loading-skip'), enter = screen.querySelector('.loading-enter');
-      let ready = false;
+      let ready = false, settled = false;
       // SoundContext.jsx listens for this. A browser only lets a page make sound after a tap or a key press.
-      const choose = sound => window.dispatchEvent(new CustomEvent('sound-choice', { detail: sound }));
+      // Where the page's code isn't here yet, it finds the answer in storage and starts the sound with the next tap.
+      const choose = sound => {
+        try { localStorage.setItem('sound', sound ? 'on' : 'off'); } catch { /* Storage is turned off. */ }
+        window.dispatchEvent(new CustomEvent('sound-choice', { detail: sound }));
+      };
       /** Asks whether to come in with sound, unless that was answered with no before, or the island was already seen on this visit. */
       function settle() {
+        if (settled) return;
+        settled = true;
         let sound, seen;
         try { sound = localStorage.getItem('sound'); seen = sessionStorage.getItem('entered'); sessionStorage.setItem('entered', '1'); } catch { /* Storage is turned off. */ }
         if (sound === 'off' || seen) { finish(); return; }
@@ -168,7 +174,8 @@
       window.addEventListener('village-settled', () => {
         timers.push(setTimeout(settle, Math.max(0, (animate ? SHORTEST : 0) - (performance.now() - opened))));
       }, { ...options, once: true });
-      const longest = setTimeout(close, LONGEST);
+      // On a slow connection it asks anyway, and the village goes on loading behind it.
+      const longest = setTimeout(settle, LONGEST);
       timers.push(longest);
     })();
   </script>
