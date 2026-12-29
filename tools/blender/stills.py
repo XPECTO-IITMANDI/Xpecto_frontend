@@ -185,7 +185,7 @@ def chess():
 
 def hang(o, day):
     """Puts the photographs of pack.py into the gallery's frames, once there are some."""
-    file = land.SITE / 'public/village/world/prints.webp'
+    file = land.SITE / 'public/village/world/prints.avif'
     if not file.exists(): return
     m = bpy.data.materials.new('photographs'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; skin = n['Principled BSDF']; pic = n.new('ShaderNodeTexImage'); pic.image = bpy.data.images.load(str(file)); l.new(pic.outputs[0], skin.inputs['Base Color']); l.new(pic.outputs[0], skin.inputs['Emission Color']); skin.inputs['Emission Strength'].default_value = .15 if day else 1.1; skin.inputs['Roughness'].default_value = .35
     for i in range(len(o.data.materials)): o.data.materials[i] = m

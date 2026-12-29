@@ -10,6 +10,35 @@ const FIRST = ['fly', 'press', 'tap', 'slam', 'pop', 'whoosh', 'part', 'open', '
 // These are made after the music, a little at a time.
 const LATER = Object.keys(EFFECTS).filter(name => !FIRST.includes(name) && !['fanfare', 'cheer', 'launch'].includes(name));
 
+// Recordings are kept for as long as the page is open. The loops are made one at a time, so a phone is never busy with all of them.
+const made = new Map(), taped = new Map();
+let making = Promise.resolve();
+function effect(name, hurry = true) {
+  if (!made.has(name)) {
+    const [seconds, loud, perform] = EFFECTS[name];
+    made.set(name, record(perform, { seconds, loud, rate: 32000, seed: name.length * 31 + name.charCodeAt(0), hurry }));
+  }
+  return made.get(name);
+}
+function tape(kind, name) {
+  const key = `${kind} ${name}`;
+  if (!taped.has(key)) {
+    making = making.catch(() => { /* That one stays silent. */ }).then(() => {
+      if (kind === 'air') { const [seconds, power, perform] = AIR[name]; return recordLoop(perform, { seconds, power }); }
+      const [perform, power] = MUSIC[name];
+      return recordLoop(perform, { parts: BARS, seconds: BAR, power });
+    });
+    taped.set(key, making);
+  }
+  return taped.get(key);
+}
+/** Makes what is heard first while the opening screen still waits for an answer: later the camera flies, and the page is busy. */
+export async function rehearse(night) {
+  for (const name of FIRST) await effect(name, false);
+  const sky = night ? 'night' : 'day';
+  await tape('air', sky); await tape('music', sky);
+}
+
 /**
  * Plays the site's sounds through `context`, which the caller must create on a click or key press: browsers keep
  * a page silent until then.
@@ -22,16 +51,8 @@ export function createEngine(context) {
   for (const bus of [music, air, effects]) bus.connect(master);
   master.connect(limit).connect(context.destination);
 
-  const made = new Map(), loops = new Map();
-  let mood = { night: false, live: false, music: 0, air: 0 }, ended = false, making = Promise.resolve();
-
-  function effect(name) {
-    if (!made.has(name)) {
-      const [seconds, loud, perform] = EFFECTS[name];
-      made.set(name, record(perform, { seconds, loud, rate: 32000, seed: name.length * 31 + name.charCodeAt(0) }));
-    }
-    return made.get(name);
-  }
+  const loops = new Map();
+  let mood = { night: false, live: false, music: 0, air: 0 }, ended = false, level_ = 1, playing_ = false;
 
   /** Fades one loop in or out. Each is made the first time it is wanted, and all keep the same beat. */
   function loop(kind, name, level) {
@@ -42,13 +63,7 @@ export function createEngine(context) {
       const gain = context.createGain(); gain.gain.value = 0; gain.connect(kind === 'air' ? air : music);
       part = { gain };
       loops.set(key, part);
-      // One at a time, so a phone is never busy with all of them.
-      making = making.then(() => {
-        if (ended) return;
-        if (kind === 'air') { const [seconds, power, perform] = AIR[name]; return recordLoop(perform, { seconds, power }); }
-        const [perform, power] = MUSIC[name];
-        return recordLoop(perform, { parts: BARS, seconds: BAR, power });
-      }).then(buffer => {
+      tape(kind, name).then(buffer => {
         if (ended) return;
         const source = context.createBufferSource();
         source.buffer = buffer; source.loop = true; source.connect(gain);
@@ -67,9 +82,13 @@ export function createEngine(context) {
     /** Turns everything up or down without a click. */
     on(playing) {
       const { currentTime } = context;
+      playing_ = playing;
       master.gain.cancelScheduledValues(currentTime);
-      master.gain.setTargetAtTime(playing ? .85 : 0, currentTime, playing ? .25 : .08);
+      // Ears hear steps of loudness, not of power.
+      master.gain.setTargetAtTime(playing ? .85 * level_ ** 1.8 : 0, currentTime, playing ? .25 : .08);
     },
+    /** How loud everything is, from 0 to 1. */
+    volume(level) { level_ = level; if (playing_) this.on(true); },
     /** Sets the scene: `night`, `live` for the extra drums, and how loud the `music` and the `air` are, from 0 to 1. */
     scene(next) {
       mood = { ...mood, ...next };
@@ -95,9 +114,9 @@ export function createEngine(context) {
     },
     /** Makes the effects ready to play: the most common ones now, the rest once the music is on. */
     async prepare() {
-      const all = async names => { for (const name of names) { if (ended) return; await effect(name); } };
-      await all(FIRST);
-      setTimeout(() => { making = making.then(() => all(LATER)); }, 500);
+      const all = async (names, hurry) => { for (const name of names) { if (ended) return; await effect(name, hurry); } };
+      await all(FIRST, true);
+      setTimeout(() => { making = making.then(() => all(LATER, false)); }, 500);
     },
     close() { ended = true; context.close(); },
   };

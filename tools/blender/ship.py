@@ -5,7 +5,7 @@ import bpy
 import numpy as np
 import scene
 
-HERE = pathlib.Path.home() / '.cache/xpecto-3d/model/dutch_ship_medium'; KEEP = dict(hull=.34, rigging=.3, sails=.4); PLACE = dict(hull=(0, 0, 1024), rigging=(1024, 0, 512), sails=(1024, 512, 512)); WIDE, HIGH = 1536, 1024
+HERE = pathlib.Path.home() / '.cache/xpecto-3d/model/dutch_ship_medium'; KEEP = dict(hull=.16, rigging=.14, sails=.18); PLACE = dict(hull=(0, 0, 1024), rigging=(1024, 0, 512), sails=(1024, 512, 512)); WIDE, HIGH = 1536, 1024
 
 bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
 with bpy.data.libraries.load(str(HERE / 'dutch_ship_medium.blend')) as (a, b): b.objects = a.objects

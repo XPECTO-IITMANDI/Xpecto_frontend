@@ -13,8 +13,11 @@ import SoundSwitch from '../components/SoundSwitch';
 import { BUILDING, isLive } from '../live';
 import Tour from './Tour';
 
-/** Whether to go easy on the visitor's data. */
-const thrifty = () => navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType);
+/** Upright screens only see the middle of the poster, and get only that. As in index.html. */
+const upright = () => typeof window !== 'undefined' && window.innerWidth < window.innerHeight * .6;
+
+/** Lets the pictures behind the pages load. They wait until the village has all it needs. */
+const unveil = () => { document.documentElement.dataset.valley = ''; };
 
 /** The opening flight plays once per visit, and only behind the loading screen. */
 function firstVisit() {
@@ -30,7 +33,7 @@ function firstVisit() {
 export default function VillageStage({ places, staticView, scene, onScene }) {
   const canvas = useRef(null), stage = useRef(null), labels = useRef(new Map());
   const [state, setState] = useState('loading');
-  const { playing } = useMotion();
+  const { playing, sharp, light } = useMotion();
   const { night } = useSky();
   const { play } = useSound();
   const { found, kept, keep } = useStory();
@@ -48,7 +51,7 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
     travel(place.path, 240).then(() => stage.current?.leave());
   }, [travel, play]);
   const latest = useRef({});
-  latest.current = { places, playing, enter, night, play, onScene, kept, keep };
+  latest.current = { places, playing, sharp, enter, night, play, onScene, kept, keep };
   useEffect(() => stage.current?.sky(night), [night]);
   useEffect(() => { if (state === 'ready') stage.current?.live(lit.split(' ')); }, [state, lit]);
   // Sparks found on other pages fly to the lamp. The last one lights it.
@@ -69,19 +72,21 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
   useEffect(() => {
     if (staticView) return;
     let active = true;
+    setState('loading');
     const abort = new AbortController();
     const settle = value => {
       if (!active) return;
       setState(value);
+      unveil();
       // The loading screen in index.html closes on this.
       window.dispatchEvent(new Event('village-settled'));
     };
-    const start = () => Promise.all([import('./stage'), import('./island')]).then(async ([{ openVillage, small }, { loadIsland }]) => {
+    const start = () => Promise.all([import('./stage'), import('./island')]).then(async ([{ openVillage }, { loadIsland }]) => {
       if (!active) return;
-      const { night } = latest.current, island = await loadIsland({ small: small() || thrifty(), night, signal: abort.signal, onProgress: detail => window.dispatchEvent(new CustomEvent('village-loading', { detail })) });
+      const { night } = latest.current, island = await loadIsland({ night, signal: abort.signal, onProgress: detail => window.dispatchEvent(new CustomEvent('village-loading', { detail })) });
       if (!active) return;
-      stage.current = openVillage(canvas.current, {
-        island, places: latest.current.places, labels: labels.current,
+      const village = await openVillage(canvas.current, {
+        island, signal: abort.signal, sharp: latest.current.sharp, light, places: latest.current.places, labels: labels.current,
         moving: () => latest.current.playing, night,
         covered: () => document.getElementById('loading-screen')?.open ?? false,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
@@ -90,13 +95,15 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
         kept: latest.current.kept, onKept: light => { latest.current.keep(); if (light) latest.current.onScene('lit'); },
         onLost: () => { stage.current?.dispose(); stage.current = null; latest.current.onScene(null); settle('off'); },
       });
-      stage.current.sky(latest.current.night);
+      if (!active) { village.dispose(); return; }
+      stage.current = village;
+      village.sky(latest.current.night);
       settle('ready');
-    }).catch(() => settle('off'));
+    }).catch(error => { if (active) console.warn('The village stays a picture:', error); settle('off'); });
     const sight = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { sight.disconnect(); start(); } });
     sight.observe(canvas.current);
-    return () => { active = false; abort.abort(); sight.disconnect(); stage.current?.dispose(); stage.current = null; };
-  }, [staticView]);
+    return () => { active = false; unveil(); abort.abort(); sight.disconnect(); stage.current?.dispose(); stage.current = null; };
+  }, [staticView, light]);
 
   function follow(event, place) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -108,9 +115,10 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
 
   return <div className="village-stage" data-state={state}>
     {/* Without the 3D view, the end of the story has its own picture. */}
-    <img className="village-poster" src={state === 'off' && scene === 'lit' ? '/village/scenes/night/lamp.webp' : night ? '/village/poster-night.webp' : '/village/poster.webp'} style={state === 'off' && scene === 'lit' ? { objectPosition: '76% 50%' } : undefined} alt="" width="1600" height="900" fetchPriority="high" />
+    <img className="village-poster" src={state === 'off' && scene === 'lit' ? '/village/scenes/night/lamp.webp' : `/village/poster${night ? '-night' : ''}${upright() ? '-tall' : ''}.webp`} style={state === 'off' && scene === 'lit' ? { objectPosition: '76% 50%' } : undefined} alt="" width="1600" height="900" fetchPriority="high" />
     {!staticView && <>
-      <canvas ref={canvas} aria-hidden="true" />
+      {/* A canvas can't be used again after its village is gone. */}
+      <canvas key={light} ref={canvas} aria-hidden="true" />
       {state === 'ready' && <div className="village-zoom">
         <SoundSwitch />
         <button type="button" className="tour-small" aria-label="Take the tour" onClick={() => onScene('tour')}><Icon name="tour" size={24} /></button>

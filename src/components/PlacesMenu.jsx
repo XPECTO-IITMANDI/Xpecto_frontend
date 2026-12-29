@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { useStory } from '../context/StoryContext';
 import { accessibleDestinations } from '../village/destinations';
+import Comfort from './Comfort';
 import { Gem } from './Story';
 
 /** A button that opens the grid of every page. `children` is what the button shows. */
@@ -30,9 +31,9 @@ export default function PlacesMenu({ id, className, staticView, children }) {
   if (staticView) return <a className={className} href="#places">{children}</a>;
   return <div className="places" ref={menu}>
     <button ref={trigger} type="button" className={className} aria-expanded={open} aria-controls={id} data-sound={open ? 'close' : 'open'} onClick={() => setOpen(!open)}>{children}</button>
-    {open && <nav id={id} className="panel places-menu" aria-label="All places">
+    {open && <div id={id} className="panel places-menu"><nav aria-label="All places">
       {accessibleDestinations(user, isAdmin).map(d => <NavLink key={d.id} to={d.path} onClick={() => setOpen(false)}>
-        <img src={`/village/${d.id}.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />{d.section}{found.includes(d.id) && <Gem size={20} />}</NavLink>)}
-    </nav>}
+        <img src={`/village/small/${d.id}.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />{d.section}{found.includes(d.id) && <Gem size={20} />}</NavLink>)}
+    </nav><Comfort /></div>}
   </div>;
 }

@@ -15,7 +15,7 @@ export const Gem = ({ lit = true, size = 24 }) => <svg className="gem" data-lit=
 /** One mark for every spark, filled in as they are found. */
 export const Progress = ({ found }) => <span className="pips" role="img" aria-label={`${found.length} of ${chapters.length} sparks found`}>{chapters.map(({ id }) => <i key={id} data-on={found.includes(id) || undefined} />)}</span>;
 
-export const Barfi = ({ size = 120, ...rest }) => <img className="barfi" src="/village/barfi.webp" alt="" width={size} height={size} decoding="async" {...rest} />;
+export const Barfi = ({ size = 120, ...rest }) => <img className="barfi" src={`/village/${size > 100 ? '' : 'small/'}barfi.webp`} alt="" width={size} height={size} decoding="async" {...rest} />;
 
 /** How many sparks the visitor has, in the header. It leads to the trail on the home page. */
 export function SparkCount() {

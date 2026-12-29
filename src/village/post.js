@@ -9,8 +9,10 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 const LEVELS = 6;
 /** Finishes the picture as a camera would: a glow round bright lights, soft focus behind a close subject, darker corners and a little grain. */
 export function createFinish(renderer) {
-  const half = { type: THREE.HalfFloatType, depthBuffer: false }, scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new THREE.Vector2();
-  const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), down = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(4, 4, half)), up = Array.from({ length: LEVELS - 1 }, () => new THREE.WebGLRenderTarget(4, 4, half));
+  // Eleven bits for each colour take half the room of sixteen, which matters most for the graphics built into laptops. The grain at the end hides the coarser steps.
+  const lean = renderer.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
+  const half = { ...lean, depthBuffer: false }, scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new THREE.Vector2();
+  const main = new THREE.WebGLRenderTarget(4, 4, { ...lean, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }), down = Array.from({ length: LEVELS }, () => new THREE.WebGLRenderTarget(4, 4, half)), up = Array.from({ length: LEVELS - 1 }, () => new THREE.WebGLRenderTarget(4, 4, half));
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))); quad.frustumCulled = false; scene.add(quad);
   const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms, vertexShader: 'varying vec2 at; void main() { at = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `varying vec2 at; ${fragmentShader}` });
   const shrink = pass({ from: { value: null }, one: { value: new THREE.Vector2() }, first: { value: 0 } }, `uniform sampler2D from; uniform vec2 one; uniform float first;
@@ -33,14 +35,19 @@ export function createFinish(renderer) {
       gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
     }`);
+  /** The same as a scene for each step, so that their shaders can be built beforehand. */
+  const alone = (material, target) => { const one = new THREE.Scene(), mesh = new THREE.Mesh(quad.geometry, material); mesh.frustumCulled = false; one.add(mesh); return { scene: one, eye, target }; };
   const draw = (material, to) => { quad.material = material; renderer.setRenderTarget(to); renderer.render(scene, eye); };
   return {
+    target: main, scenes: [alone(shrink, down[0]), alone(grow, up[0]), alone(last, null)],
     size() {
       renderer.getDrawingBufferSize(size); let { x, y } = size; main.setSize(x, y);
       for (let i = 0; i < LEVELS; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); down[i].setSize(x, y); up[i]?.setSize(x, y); }
     },
     /** `focus` is how far away the sharp part of the picture is, and `blur` from 0 to 1 how soft the rest gets. */
     render(world, camera, { focus, blur, time, night }) {
+      // How far away things are only matters for what is out of focus.
+      main.resolveDepthBuffer = blur > .01;
       renderer.setRenderTarget(main); renderer.render(world, camera);
       let from = main; down.forEach((to, i) => { shrink.uniforms.from.value = from.texture; shrink.uniforms.one.value.set(1 / from.width, 1 / from.height); shrink.uniforms.first.value = i ? 0 : 1; draw(shrink, to); from = to; });
       for (let i = LEVELS - 2; i >= 0; i--) { grow.uniforms.from.value = from.texture; grow.uniforms.own.value = down[i].texture; grow.uniforms.one.value.set(1 / from.width, 1 / from.height); draw(grow, up[i]); from = up[i]; }

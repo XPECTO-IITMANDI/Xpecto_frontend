@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { DEEP, FLIGHT_LENGTH, LANDING, LENS, closeUp, cut, ease, fly, mix, overlook, pose } from './camera';
 import { LAWN, SAND, WATER } from './pokes';
+import { slices } from './pace';
 import { createFinish } from './post';
+import { pour } from './pour';
+import { warm } from './warm';
 import { createWorld } from './world';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 /** Whether this is a phone or another small screen. */
-export const small = () => Math.min(screen.width, screen.height) < 700;
+const small = () => Math.min(screen.width, screen.height) < 700;
 
 /**
  * Draws the village on `canvas` and keeps each HTML label above its building.
@@ -17,14 +20,24 @@ export const small = () => Math.min(screen.width, screen.height) < 700;
  * flies in over the sea. onFilm(scene) tells where that flight is: 'wait', 'fly', then 'land'.
  * sound(name, options) plays an effect. `kept` are the places whose spark is in the lamp already; onKept(lit) runs once
  * those given to bring() have reached it, with whether the lamp was lit by them. `island` is what loadIsland() fetched.
+ * `light` asks for the picture that phones get. With `sharp`, large screens get their finer pictures and bodies once all is quiet. Opening takes a moment, in small steps
+ * so that the page stays awake; aborting `signal` ends it.
  */
-export function openVillage(canvas, { island, places, labels, moving, onEnter, onLost, night = false, covered = () => false, film = false, onFilm = () => {}, sound = () => {}, kept = [], onKept = () => {} }) {
+export async function openVillage(canvas, { island, signal, sharp = true, light = false, places, labels, moving, onEnter, onLost, night = false, covered = () => false, film = false, onFilm = () => {}, sound = () => {}, kept = [], onKept = () => {} }) {
+  // Without a graphics card every picture would take seconds, so this fails there, and the poster stays.
   // Large screens get the full picture, finished as on film. Small ones draw straight to the screen.
-  const level = small() ? 1 : 2, renderer = new THREE.WebGLRenderer({ canvas, antialias: level < 2, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.CustomToneMapping;
+  const level = light || small() ? 1 : 2, renderer = new THREE.WebGLRenderer({ canvas, antialias: level < 2, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+  renderer.toneMapping = THREE.CustomToneMapping; renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  const slice = slices(signal), giveUp = error => { renderer.dispose(); renderer.forceContextLoss(); throw error; };
+  // Some browsers don't say that the processor does the drawing, but its name does.
+  const gl = renderer.getContext(), names = gl.getExtension('WEBGL_debug_renderer_info');
+  if (/swiftshader|llvmpipe|softpipe|basic render/i.test(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) giveUp(new Error('No graphics card'));
   const scene = new THREE.Scene(), finish = level > 1 ? createFinish(renderer) : null;
   const camera = new THREE.PerspectiveCamera(LENS, 1, 20, 460);
-  const world = createWorld(scene, places, island, level, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }), left => { sound('spark', { rate: 1.25 - left * .03, gain: .8 }); if (!left) arrived(); });
+  const world = await createWorld(scene, places, island, level, slice, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }), left => { sound('spark', { rate: 1.25 - left * .03, gain: .8 }); if (!left) arrived(); }).catch(giveUp);
+  camera.position.set(0, 34, 58); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  world.light(+night); world.tick(0); world.before(renderer, camera, new THREE.Vector3(), 0);
+  await warm(renderer, scene, camera, { target: finish?.target ?? null, extras: [...(world.shadows ? [world.shadows] : []), ...(finish?.scenes ?? [])], slice }).catch(giveUp);
   world.kept(kept);
 
   world.ready.then(() => { if (calm || !moving() || covered()) world.showClouds(); wake(); });
@@ -67,7 +80,7 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
   dim(dark);
 
   const place = new THREE.Vector3(), byMiddle = [...spots].sort((a, b) => Math.hypot(a.top.x, a.top.z) - Math.hypot(b.top.x, b.top.z));
-  function resize() {
+  function resize(quietly) {
     width = Math.max(1, canvas.clientWidth); height = Math.max(1, canvas.clientHeight);
     camera.aspect = width / height;
     ({ fit, rest, pitch: tilt } = overlook(camera.aspect));
@@ -75,6 +88,7 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
     camera.updateProjectionMatrix();
     fill();
     keepInside();
+    if (quietly === true) return;
     // Resizing clears the canvas, so draw before the browser shows it.
     draw(); wake();
   }
@@ -83,17 +97,24 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
     renderer.setPixelRatio(Math.max(.75, Math.min(window.devicePixelRatio || 1, width < 700 ? 1.6 : 1.75) * thin));
     renderer.setSize(width, height, false); finish?.size();
   }
+  /** Whether this machine can draw the village at all: without a graphics card even a picture of a quarter of the size takes long. */
+  function able() {
+    const pixel = new Uint8Array(4);
+    resize(true); renderer.setPixelRatio(.25); renderer.setSize(width, height, false); finish?.size();
+    for (let i = 0; i < 4; i++) { const from = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); if (performance.now() - from < 120) return true; }
+    return false;
+  }
   /** Slow machines draw fewer pixels. Where frames still crawl, the village holds still and is redrawn only when something changes. */
   function pace(gap) {
-    crawl = gap > 120 ? crawl + 1 : Math.max(Math.min(crawl, 0), crawl - 1);
+    crawl = gap > 120 ? crawl + Math.min(4, Math.ceil(gap / 250)) : Math.max(Math.min(crawl, 0), crawl - 1);
     if (crawl > 8 && !calm) { calm = true; thin = 1; world.showClouds(); fill(); }
     if (++frames > 0) spent += gap;
     if (frames < 30) return;
     const each = spent / frames; frames = spent = 0;
     if (calm) return;
-    // Aim for forty frames a second. A step that brings nothing is taken back: some browsers never draw more than thirty.
+    // Aim for sixty frames a second with one step, and for forty with more. A step that brings nothing is taken back: some browsers never draw more than thirty.
     if (was && !settled && each > was * .92) { thin /= .8; settled = true; fill(); }
-    else if (each > (settled ? 45 : 25) && thin > .5) { was = each; thin *= .8; frames = -8; fill(); }
+    else if (thin > (each > 25 ? .5 : .9) && each > (settled ? 45 : 19)) { was = each; thin *= .8; frames = -8; fill(); }
     else was = 0;
   }
   function keepInside() {
@@ -138,7 +159,18 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
   }
   function land() { landed = time + .35; named = 0; onFilm('land'); sound('slam', { duck: 1.6 }); }
 
-  let bright = 1;
+  // Changes to the picture that may cost a frame: they wait until the camera is at rest.
+  const chores = []; let nextChore = 0, pouring = null;
+  /** Does the next piece of what is waiting, and says how many milliseconds to leave before another. */
+  function chore() {
+    const { change, done } = chores[0];
+    if (typeof change === 'function') { chores.shift(); change(); done(); return 300; }
+    pouring ??= pour(renderer, change.made);
+    if (!pouring.next().done) return 24;
+    pouring = null; chores.shift(); world.replace(change.old(), change.made); done();
+    return 200;
+  }
+  let bright = 1, pictures = 0;
   function draw() {
     const low = aim(), shine = flight === null ? 1 : cut(flight);
     if (shine !== bright) { bright = shine; canvas.style.filter = shine < 1 ? `brightness(${shine.toFixed(3)})` : ''; }
@@ -155,16 +187,21 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
       label.style.visibility = visible ? 'visible' : 'hidden';
       if (i < shown && i >= named) { named = i + 1; if (Number.isFinite(landed)) { label.dataset.pop = ''; if (visible) sound('pop', { gain: .5, rate: .9 + i * .035, pan: spot.top.x / 34 }); } }
     }
-    world.before(renderer, camera, seen.look, time);
+    world.before(renderer, camera, seen.look, time, level > 1 || pictures++ % 2 === 0);
     // From above everything is sharp; close to a building, what lies behind it goes soft.
     if (finish) finish.render(scene, camera, { focus: seen.eye.distanceTo(seen.look), blur: low * Math.min(1, 9 / seen.eye.distanceTo(seen.look)), time, night: dark }); else renderer.render(scene, camera);
   }
 
+  // Phones slow down when nobody has touched them for a while: it looks the same, and they stay cool. Screens that show
+  // more than a hundred pictures a second only get that many while something big moves. Behind the opening screen nobody looks.
+  let touched = 0;
+  const least = now => covered() ? 160 : drag || flight !== null || shot || Math.abs(glide) > .02 ? 0 : level < 2 && now - touched > 9000 ? 28 : 9.4;
   function step(now) {
     frame = 0;
     if (ended || !visible || document.hidden) return;
+    if (before && now - before < least(now)) { frame = requestAnimationFrame(step); return; }
     const gap = before ? now - before : 1000 / 60, dt = Math.min(.05, gap / 1000), alive = moving() && !calm;
-    if (before) pace(now - before);
+    if (before && least(now) < 20) pace(now - before); else frames = Math.min(frames, 0);
     before = now;
     if (alive) time += dt;
     if (!alive) {
@@ -207,10 +244,12 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
     if (alive || settling) world.tick(time);
     settling = false;
     draw();
+    if (chores.length && now > nextChore && (covered() || (flight === null && !shot && !drag && !entering && landed < time))) { nextChore = now + chore(); frames = Math.min(frames, -2); settling = true; }
     // With animation off, draw only while something is still changing.
-    if (alive || !settled || drag || (shot && shot.age < shot.length)) frame = requestAnimationFrame(step); else before = 0;
+    if (alive || !settled || settling || chores.length || drag || (shot && shot.age < shot.length)) frame = requestAnimationFrame(step); else before = 0;
   }
   function wake() {
+    touched = performance.now();
     if (frame || ended) return;
     before = 0;
     frame = requestAnimationFrame(step);
@@ -298,10 +337,13 @@ export function openVillage(canvas, { island, places, labels, moving, onEnter, o
   for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) window.addEventListener(type, skip, { ...listen, capture: true, passive: true });
   const size = new ResizeObserver(resize), sight = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); });
 
-  if (film) onFilm('wait');
   world.tick(0);
+  if (!able()) { abort.abort(); world.dispose(); finish?.dispose(); giveUp(new Error('This device draws too slowly')); }
+  if (film) onFilm('wait');
   size.observe(canvas); sight.observe(canvas);
   resize();
+  const use = change => new Promise(done => { chores.push({ change, done }); wake(); });
+  island.second(use, world.launch).then(() => level > 1 && sharp ? island.finer(night, use, world.refine) : null).catch(() => { /* What is here will do. */ });
 
   return {
     ready: world.ready, hover,

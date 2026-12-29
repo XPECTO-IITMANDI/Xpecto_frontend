@@ -4,7 +4,7 @@ import { isLive } from '../live';
 import { useClock } from './LiveContext';
 import { useSky } from './SkyContext';
 
-const SoundContext = createContext({ on: false, toggle() {}, play() {}, join() {} });
+const SoundContext = createContext({ on: false, toggle() {}, play() {}, join() {}, volume: 1, setVolume() {} });
 /**
  * The site's sounds. `play(name)` plays one of the effects in sound/effects.js, and does nothing while sound is off.
  * `join(true)` brings in the music's drums, for the tour.
@@ -16,10 +16,11 @@ const PRESSABLE = 'a[href],button,summary,select,label,input[type=checkbox],inpu
 const GRAND = '.btn-gold,.btn-big,.hud-main';
 
 const remembered = () => { try { return localStorage.getItem('sound') === 'on'; } catch { return false; } };
+const loudness = () => { try { return Number(localStorage.getItem('volume') ?? 1); } catch { return 1; } };
 
 /** Sound stays off until the visitor turns it on (the opening screen asks), and the answer is kept for next time. */
 export function SoundProvider({ children }) {
-  const [on, setOn] = useState(remembered);
+  const [on, setOn] = useState(remembered), [volume, setLevel] = useState(loudness);
   const [joined, join] = useState(false);
   const engine = useRef(null), wanted = useRef(on);
   const { night } = useSky();
@@ -44,6 +45,7 @@ export function SoundProvider({ children }) {
     context.resume();
     engine.current = import('../sound/engine').then(({ createEngine }) => {
       const made = createEngine(context);
+      made.volume(loudness());
       made.on(wanted.current && !document.hidden);
       made.prepare().then(() => made.scene(latest.current));
       return made;
@@ -58,6 +60,12 @@ export function SoundProvider({ children }) {
     engine.current?.then(it => it?.on(value));
   }, [start]);
   const toggle = useCallback(() => choose(!wanted.current), [choose]);
+  /** From 0 to 1. Turning it up from nothing turns the sound on, and all the way down turns it off. */
+  const setVolume = useCallback(level => {
+    if (level) { setLevel(level); try { localStorage.setItem('volume', level); } catch { /* Storage is turned off. */ } }
+    engine.current?.then?.(it => it?.volume(level));
+    if (!!level !== wanted.current) choose(!!level);
+  }, [choose]);
   const play = useCallback((name, options) => { if (wanted.current && !document.hidden) engine.current?.then(it => it?.play(name, options)); }, []);
 
   useEffect(() => {
@@ -72,8 +80,12 @@ export function SoundProvider({ children }) {
       if (name !== 'none') play(name);
       if (wanted.current) navigator.vibrate?.(8);
     }, listen);
-    // Have the sounds' code here by the time the opening screen asks.
-    window.addEventListener('village-settled', () => { import('../sound/engine').catch(() => { /* It is asked for again when it is needed. */ }); }, { ...listen, once: true });
+    // Have the sounds here by the time the opening screen has its answer. They are made on the spot, not downloaded.
+    window.addEventListener('village-settled', () => {
+      let said; try { said = localStorage.getItem('sound'); } catch { /* Storage is turned off. */ }
+      if (!(said ? said === 'on' : document.getElementById('loading-screen')?.open) || !window.OfflineAudioContext) return;
+      import('../sound/engine').then(({ rehearse }) => rehearse(latest.current.night)).catch(() => { /* It is asked for again when it is needed. */ });
+    }, { ...listen, once: true });
     // The opening screen is plain HTML in index.html, and tells us the answer this way.
     window.addEventListener('sound-choice', event => choose(event.detail), listen);
     // A page in the background makes no noise.
@@ -94,6 +106,6 @@ export function SoundProvider({ children }) {
     return () => { sight.disconnect(); setAway(false); };
   }, [home]);
 
-  const value = useMemo(() => ({ on, toggle, play, join }), [on, toggle, play]);
+  const value = useMemo(() => ({ on, toggle, play, join, volume, setVolume }), [on, toggle, play, volume, setVolume]);
   return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;
 }

@@ -27,7 +27,9 @@ Run a script with `blender -b -P <script> -- <arguments>`, then pack its part wi
 
 Shapes and their light belong together: after `shapes.py`, always bake `still` again for day and night. The website adds a version made from the files' contents to their addresses, so visitors never mix old and new ones.
 
-The posters and the picture for shared links come from the running website: `npm run dev`, then `/tools/art.html`.
+The posters and the picture for shared links come from the running website: `npm run dev`, then `/tools/art.html`. After new posters, icons or a new portrait of Barfi, run `pack.py small`, which makes the upright posters for phones and the small icons.
+
+Surfaces are stored as AVIF. The people are in two files: `people.bin` has what is needed at first, and `people-fine.bin` the finer bodies that computers load later.
 
 ## How it fits together
 `kit.py` has the modelling tools, `scene.py` the whole island as a Blender scene with its sun, moon and fires, `atlas.py` the space each surface gets in the light maps, and `pack.py` the files for the website. The website reads them in `src/village/files.js` and `island.js`.

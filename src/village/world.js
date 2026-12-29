@@ -37,22 +37,32 @@ function machines(part) {
 
 /**
  * The island of XPECTO. `island` comes from island.js and `level` is what the machine can draw: 2 for everything, 1 for
- * phones. `onShell(x, loud)` runs as each firework bursts, and `onHome(left)` as each found spark reaches the great lamp.
+ * phones. `slice` is from pace.js. `onShell(x, loud)` runs as each firework bursts, and `onHome(left)` as each found spark reaches the great lamp.
  */
-export function createWorld(scene, places, island, level = 2, onShell = () => {}, onHome = () => {}) {
+export async function createWorld(scene, places, island, level, slice, onShell = () => {}, onHome = () => {}) {
   const air = createAir(), { shapes, kinds, light: baked, pictures } = island;
   air.daySky.value = pictures.daySky; air.nightSky.value = pictures.nightSky;
   const low = { value: 0 }, haze = new THREE.Color(), old = { dark: air.dark, wind: air.time, floats: air.floats };
-  const sky = createSky(scene, air), still = createStill(shapes, kinds, { stuff: pictures.stuff, relief: pictures.relief, prints: pictures.prints, ...baked.still }, air);
+  const sky = createSky(scene, air), still = await createStill(shapes, kinds, { stuff: pictures.stuff, relief: pictures.relief, prints: pictures.prints, ...baked.still }, air, slice);
+  await slice();
   const land = createLand(scene, island.land, kinds, { ...pictures, near: baked.near, far: baked.far }, air, level > 1), near = { box: island.land.grids.near.box, ...baked.near };
-  const forest = createForest(scene, island.plants, pictures.sprites, near, air, level > 1 ? 1 : .5), crowd = createCrowd(scene, island.people, pictures.crowd, near, air, level > 1 ? {} : { share: .5, fine: false, shadows: 1024 });
+  await slice();
+  const forest = createForest(scene, island.plants, pictures.sprites, near, air, level > 1 ? 1 : .5);
+  await slice();
+  const crowd = await createCrowd(scene, island.people, pictures.crowd, near, air, slice, level > 1 ? {} : { share: .5, shadows: 1024 });
   for (const group of still.groups.values()) scene.add(group);
   createFires(scene, shapes.marks, air);
-  const clouds = createClouds(scene, old, haze, level > 1 ? 1 : .6), poke = createPokes(scene, old), work = machines(still.part), sail = createShips(scene, island.boat, pictures.timber, air, land.sea);
+  await slice();
+  const clouds = createClouds(scene, old, haze, level > 1 ? 1 : .6), poke = createPokes(scene, old), work = machines(still.part);
+  let sail = () => {};
+  await slice();
 
   const size = id => shapes.objects[id].size, buildings = new Map(places.map(({ id }) => [id, { group: still.groups.get(id), height: shapes.objects[id].high, label: Math.max(2.6, shapes.objects[id].high) + .2 }]));
   const flames = shapes.marks.filter(([kind]) => kind !== 'smoke' && kind !== 'steam').map(([kind, x, y, z, size_]) => ({ x, y: y - (kind === 'lamp' ? .5 : .1), z, size: kind === 'lamp' ? .24 : .5 + size_ * .5 }));
-  const night = createNight(scene, flames, air.dark, onShell), weather = createWeather(scene, air, level > 1 ? 1 : .6);
+  const night = createNight(scene, flames, air.dark, onShell);
+  await slice();
+  const weather = createWeather(scene, air, level > 1 ? 1 : .6);
+  await slice();
   const beacons = createBeacons(scene, places.map(({ id, at: [x, z] }) => ({ id, x, z, height: buildings.get(id).height * size(id) })), air.dark);
   // The story: each building but the keeper's tower has one spark of the great lamp. See sparks.js.
   const lamp = createLamp(scene, air.dark), marks = places.filter(({ id }) => id !== 'admin').map(({ id, at: [x, z] }) => {
@@ -84,14 +94,21 @@ export function createWorld(scene, places, island, level = 2, onShell = () => {}
      */
     horizon(near_, back = 0, open = 1) { low.value = near_; air.haze.value.set(84 - near_ * 62 + (1 - near_) * back, 210 - near_ * 40); clouds.look(near_, open); },
     tick(t) { time = t; air.time.value = t; work(t); sail(t); clouds.tick(t); weather.tick(t); lamp.tick(t); sparks.tick(t); night.tick(t); beacons.tick(t); },
-    /** Poses the people that `camera` sees and draws their shadows; to be called before each picture. */
-    before(renderer, camera, look, t) { crowd.tick(t, camera); crowd.shade(renderer, look, camera.position.distanceTo(look) * Math.tan(camera.fov * Math.PI / 360) * Math.max(1.35, camera.aspect * 1.05)); },
+    /** Poses the people that `camera` sees and, with `shade`, draws their shadows; to be called before each picture. Shadows may be a picture late. */
+    before(renderer, camera, look, t, shade = true) { crowd.tick(t, camera); if (shade) crowd.shade(renderer, look, camera.position.distanceTo(look) * Math.tan(camera.fov * Math.PI / 360) * Math.max(1.35, camera.aspect * 1.05)); },
     dispose() {
       scene.traverse(object => { object.geometry?.dispose(); for (const material of [object.material].flat()) material?.dispose(); if (object.isInstancedMesh) object.dispose(); });
       for (const { day, night: late } of Object.values(baked)) { day.value.dispose(); late.value.dispose(); }
       for (const picture of Object.values(pictures)) picture.dispose();
       crowd.dispose(); forest.facts.dispose();
     },
-    land, sky,
+    /** Uses the texture `made` wherever `old` was. */
+    replace(old, made) {
+      scene.traverse(({ material }) => { for (const { uniforms = {} } of material ? [material].flat() : []) for (const uniform of Object.values(uniforms)) if (uniform?.value === old) uniform.value = made; });
+      old.dispose();
+    },
+    /** The ships come a little later than the rest. */
+    launch(boat) { sail = createShips(scene, boat, pictures.timber, air, land.sea); },
+    land, sky, refine: crowd.refine, shadows: crowd.shadows,
   };
 }

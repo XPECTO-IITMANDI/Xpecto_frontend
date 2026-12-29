@@ -3,10 +3,10 @@ import { AIR, DONE } from './air';
 
 /** The ship at anchor off the pier, and another further out. */
 export function createShips(scene, boat, sheet, air, sea) {
-  const packed = boat.array('at'), at = new Float32Array(packed.length), geometry = new THREE.BufferGeometry(); for (let i = 0; i < at.length; i++) at[i] = packed[i] / 1000;
-  geometry.setAttribute('position', new THREE.BufferAttribute(at, 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(boat.array('normal'), 3, true)); geometry.setAttribute('uv', new THREE.BufferAttribute(boat.array('uv'), 2, true)); geometry.setIndex(new THREE.BufferAttribute(boat.array('index'), 1));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(boat.array('at'), 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(boat.array('normal'), 3, true)); geometry.setAttribute('uv', new THREE.BufferAttribute(boat.array('uv'), 2, true)); geometry.setIndex(new THREE.BufferAttribute(boat.array('index'), 1));
   const material = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...air, sheet: { value: sheet } }, vertexShader: 'varying vec3 vAt; varying vec3 vNormal_; varying vec2 vUv_; void main() { vUv_ = uv; vNormal_ = mat3(modelMatrix) * normal; vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }',
+    side: THREE.DoubleSide, uniforms: { ...air, sheet: { value: sheet } }, vertexShader: 'varying vec3 vAt; varying vec3 vNormal_; varying vec2 vUv_; void main() { vUv_ = uv * 15.99975586; vNormal_ = mat3(modelMatrix) * normal; vec4 at = modelMatrix * vec4(position, 1.); vAt = at.xyz; gl_Position = projectionMatrix * viewMatrix * at; }',
     fragmentShader: `${AIR} uniform sampler2D sheet; varying vec3 vAt; varying vec3 vNormal_; varying vec2 vUv_;
       void main() {
         vec4 ink = texture2D(sheet, vUv_); if (ink.a < .4) discard; vec3 base = pow(ink.rgb, vec3(2.2)), normal = normalize(vNormal_), view = normalize(cameraPosition - vAt); if (dot(normal, view) < 0.) normal = -normal;

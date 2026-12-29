@@ -2,9 +2,10 @@ import { useFestival } from '../context/FestivalContext';
 import { Link } from 'react-router';
 import { contactGroups } from '../contacts';
 import { festName } from '../utils';
+import Comfort from './Comfort';
 import FestTitle from './FestTitle';
 
-export default function FestivalFooter() {
+export default function FestivalFooter({ staticView = false }) {
   const { data: fest } = useFestival();
   const groups = contactGroups(fest);
   const instagram = fest?.instagramLinks || [];
@@ -27,6 +28,7 @@ export default function FestivalFooter() {
           {phones?.map(phone => <a key={phone} href={'tel:' + phone.replace(/[^+\d]/g, '')}>{phone}</a>)}
         </section>)}
       </div>
+      {!staticView && <Comfort />}
       <div className="site-footer-bottom"><small>© {festName(fest)}</small>
         <nav aria-label="Footer navigation">{['Events', 'Gallery', 'Sponsors', 'Team'].map(label => <Link key={label} to={'/' + label.toLowerCase()}>{label}</Link>)}</nav>
       </div>

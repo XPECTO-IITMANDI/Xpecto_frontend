@@ -7,7 +7,7 @@ import SiteHeader from './components/SiteHeader';
 import Loader from './components/Loader';
 import ErrorBoundary from './components/ErrorBoundary';
 import { CloudProvider } from './context/CloudContext';
-import { MotionContext, useMotionPreference } from './context/MotionContext';
+import { MotionProvider } from './context/MotionContext';
 import { SkyProvider } from './context/SkyContext';
 import { SoundProvider } from './context/SoundContext';
 import { LiveProvider } from './context/LiveContext';
@@ -84,9 +84,8 @@ function Seo({ pathname }) {
 
 export default function App() {
   const location = useLocation();
-  const motion = useMotionPreference();
   return (
-    <FestivalProvider><MotionContext.Provider value={motion}><SkyProvider><LiveProvider><SoundProvider><StoryProvider><CloudProvider><div className="app-shell">
+    <FestivalProvider><MotionProvider><SkyProvider><LiveProvider><SoundProvider><StoryProvider><CloudProvider><div className="app-shell">
       <Seo pathname={location.pathname} />
       <RouteScroll />
       <a className="skip-link" href="#main">Skip to content</a>
@@ -100,6 +99,6 @@ export default function App() {
         </ErrorBoundary>
       </main>
       <FestivalFooter />
-    </div></CloudProvider></StoryProvider></SoundProvider></LiveProvider></SkyProvider></MotionContext.Provider></FestivalProvider>
+    </div></CloudProvider></StoryProvider></SoundProvider></LiveProvider></SkyProvider></MotionProvider></FestivalProvider>
   );
 }

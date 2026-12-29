@@ -32,7 +32,7 @@
     const canvas = document.createElement('canvas'), getContext = canvas.getContext.bind(canvas); // It only moves while it can be seen.
     canvas.style.cssText = `position:fixed; inset:0 auto auto 0; z-index:9; width:${width}px; height:${height}px`; document.body.append(canvas);
     canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
-    const island = await loadIsland({ small: false, night, signal: new AbortController().signal }), village = openVillage(canvas, { island, places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => true, night, onEnter() {}, onLost() {} });
+    const island = await loadIsland({ night, signal: new AbortController().signal }), village = await openVillage(canvas, { island, places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => true, night, onEnter() {}, onLost() {} });
     await village.ready; village.live(live); await pause(3200); await use(canvas); village.dispose(); canvas.remove();
   }
 

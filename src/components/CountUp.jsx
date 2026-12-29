@@ -5,7 +5,7 @@ export default function CountUp({ to, prefix = '', suffix = '', duration = 1400 
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current, fmt = n => prefix + Math.round(n).toLocaleString('en-IN') + suffix;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { el.textContent = fmt(to); return; }
+    if (document.documentElement.dataset.motion === 'calm' || !('IntersectionObserver' in window)) { el.textContent = fmt(to); return; }
     el.textContent = fmt(0);
     let raf;
     const io = new IntersectionObserver(([e]) => {

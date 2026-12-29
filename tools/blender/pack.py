@@ -17,25 +17,32 @@ GROUND = eval(re.search(r'^GROUND = (dict\(.*\))$', (pathlib.Path(__file__).pare
 class Pack:
     """Many arrays in one gzipped file. Each is stored as the steps from one row to the next, high bytes apart from low ones, which gzip squeezes well."""
     def __init__(self): self.table, self.data, self.at, self.facts = {}, [], 0, {}
-    def add(self, name, a, kind):
-        a = np.asarray(a); a = a.reshape(len(a), -1).astype({'u4': np.uint32, 'u2': np.uint16, 'i2': np.int16, 'u1': np.uint8, 'i1': np.int8}[kind]); unsigned = a.view({4: np.uint32, 2: np.uint16, 1: np.uint8}[a.itemsize]); step = np.diff(unsigned, axis=0, prepend=np.zeros((1, a.shape[1]), unsigned.dtype)); bits = 8 * a.itemsize; step = ((step << 1) ^ (0 - (step >> (bits - 1)))).astype(unsigned.dtype)
-        raw = np.ascontiguousarray(step.T).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); self.table[name] = [kind, a.shape[0], a.shape[1], self.at]; self.data.append(raw); self.at += len(raw)
+    def add(self, name, a, kind, unit=None, low=(0, 0, 0)):
+        """With `unit`, the numbers are kept as steps of that size above `low`, and the website gets them back as they were."""
+        if unit: a = ((np.asarray(a) - low) / unit).round()
+        a = np.asarray(a); room = np.iinfo({'u4': np.uint32, 'u2': np.uint16, 'i2': np.int16, 'u1': np.uint8, 'i1': np.int8}[kind]); assert a.min() >= room.min and a.max() <= room.max, f'{name} does not fit in {kind}: {a.min()} to {a.max()}'
+        a = a.reshape(len(a), -1).astype({'u4': np.uint32, 'u2': np.uint16, 'i2': np.int16, 'u1': np.uint8, 'i1': np.int8}[kind]); unsigned = a.view({4: np.uint32, 2: np.uint16, 1: np.uint8}[a.itemsize]); step = np.diff(unsigned, axis=0, prepend=np.zeros((1, a.shape[1]), unsigned.dtype)); bits = 8 * a.itemsize; step = ((step << 1) ^ (0 - (step >> (bits - 1)))).astype(unsigned.dtype)
+        raw = np.ascontiguousarray(step.T).view(np.uint8).reshape(-1, a.itemsize).T.tobytes(); self.table[name] = [kind, a.shape[0], a.shape[1], self.at, *([unit, *(round(float(v), 5) for v in low)] if unit else [])]; self.data.append(raw); self.at += len(raw)
     def save(self, file):
         head = json.dumps(dict(arrays=self.table, **self.facts), separators=(',', ':')).encode(); head += b' ' * (-(len(head) + 4) % 8); raw = np.uint32(len(head)).tobytes() + head + b''.join(self.data); done = gzip.compress(raw, 9, mtime=0); (OUT / file).write_bytes(done); print(f'{file:20} {len(done) / 1024:7.0f} KB')
 
 
-def picture(a, file, quality=82, sizes=((1, ''),), lossless=False, edges=100):
+def picture(a, file, quality=82, sizes=((1, ''),), lossless=False, small=None):
     """Saves a picture given from its bottom row up, once for each (part of full size, ending)."""
     im = Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + .5).astype(np.uint8)); total = []
-    for part, end in sizes: q = im if part == 1 else im.resize((round(im.width * part), round(im.height * part)), Image.LANCZOS if im.mode == 'RGB' else Image.BOX); q.save(OUT / f'{file}{end}.webp', quality=quality, method=6, lossless=lossless, exact=True, alpha_quality=edges); total.append(f'{(OUT / f"{file}{end}.webp").stat().st_size / 1024:.0f}')
+    for part, end in sizes:
+        if small: q = im if part == 1 else im.resize((round(im.width * part), round(im.height * part)), Image.LANCZOS if im.mode == 'RGB' else Image.BOX); q.save(OUT / f'{file}{end}.avif', quality=small if end else quality, speed=4); total.append(f"{(OUT / f'{file}{end}.avif').stat().st_size / 1024:.0f}"); continue
+        q = im if part == 1 else im.resize((round(im.width * part), round(im.height * part)), Image.LANCZOS if im.mode == 'RGB' else Image.BOX); q.save(OUT / f'{file}{end}.webp', quality=quality, method=6, lossless=lossless, exact=True); total.append(f'{(OUT / f"{file}{end}.webp").stat().st_size / 1024:.0f}')
     print(f'{file:20} {im.width}×{im.height} {" / ".join(total)} KB')
 
 
 def shapes():
+    """The buildings. Places are kept to about a millimetre, and spots on the light maps to a quarter of a pixel: finer steps only cost time to load."""
     z = np.load(WORK / 'still.npz'); p = Pack(); objects = {}
     for key in [k[:-2] for k in z.files if k.endswith('/v')]:
-        v, i = z[f'{key}/v'], z[f'{key}/i']; lo, hi = v[:, :3].min(0), v[:, :3].max(0); size = float((hi - lo).max()); objects[key] = dict(json.loads(str(z[f'{key}/at'])), low=[round(float(x), 5) for x in lo], span=round(size, 5), high=round(float(hi[1]), 3))
-        p.add(f'{key}/at', ((v[:, :3] - lo) / size * 65535).round(), 'u2'); p.add(f'{key}/normal', (v[:, 3:6] * 127).round(), 'i1'); p.add(f'{key}/tile', (v[:, 6:8] * 1024).round().clip(-32767, 32767), 'i2'); p.add(f'{key}/light', (v[:, 8:10] * 65535).round(), 'u2')
+        v, i = z[f'{key}/v'], z[f'{key}/i']; lo, hi = v[:, :3].min(0), v[:, :3].max(0); objects[key] = dict(json.loads(str(z[f'{key}/at'])), box=[[round(float(x), 3) for x in side] for side in (lo, hi)], high=round(float(hi[1]), 3)); distant = key == 'hills'; unit = 1 / (512 if distant else 2048)
+        while (hi - lo).max() / unit > 65535: unit *= 2
+        p.add(f'{key}/at', v[:, :3], 'u2', round(unit, 8), lo); p.add(f'{key}/normal', (v[:, 3:6] * 63).round() * 2, 'i1'); p.add(f'{key}/tile', (np.round(v[:, 6:8] * (64 if distant else 256)) * (4 if distant else 1)).clip(-32767, 32767), 'i2'); p.add(f'{key}/light', (np.round(v[:, 8:10] * (8192 if distant else 16384)) * (2 if distant else 1)), 'u2')
         # Tints are kept as they look, not as light adds up, so that dark ones have enough steps.
         p.add(f'{key}/tint', np.concatenate([np.clip(v[:, 10:13], 0, 1) ** (1 / 2.2) * 255, v[:, 13:14]], 1).round(), 'u1'); p.add(f'{key}/index', i, 'u4')
     p.facts = dict(objects=objects, marks=json.loads(str(z['marks'])), places=land.PLACES); p.save('shapes.bin')
@@ -50,13 +57,18 @@ def ground():
 
 
 def people():
-    z = np.load(WORK / 'cast.npz'); p = Pack(); cast = [str(c) for c in z['cast']]
+    """The crowd. Everyone gets the plain bodies; the fine ones, for close views on large screens, come in a file of their own."""
+    z = np.load(WORK / 'cast.npz'); p, fine = Pack(), Pack(); cast = [str(c) for c in z['cast']]
     for n in range(len(cast)):
-        for level in (0, 1):
-            g = lambda k: z[f'{n}-{level}-{k}']; web = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); key = f'{n}/{level}'; w = (g('weight') * 255).round(); w[:, 0] += 255 - w.sum(1); p.add(f'{key}/at', (web(g('co')) * 10000).round(), 'i2'); p.add(f'{key}/normal', (web(g('no')) * 127).round(), 'i1'); p.add(f'{key}/uv', (g('uv') * 65535).round(), 'u2'); p.add(f'{key}/joint', g('joint'), 'u1'); p.add(f'{key}/weight', w, 'u1'); p.add(f'{key}/part', g('part'), 'u1'); p.add(f'{key}/index', g('tri').ravel(), 'u4')
-    q = z['turns']; q = np.stack([q[..., 0], q[..., 2], -q[..., 1], q[..., 3]], -1); web = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1); p.add('turns', (q.reshape(len(q), -1) * 32767).round(), 'i2'); p.add('path', (web(z['path']) * 10000).round(), 'i2')
-    joints = [web(z[f'{n}-joints']).round(4).tolist() for n in range(len(cast))]; crowd = json.loads((WORK / 'crowd.json').read_text()); p.facts = dict(cast=cast, joints=joints, legs=[round(float(z[f'{n}-leg']), 4) for n in range(len(cast))], parents=z['parents'].tolist(), clips={str(c): [int(a), int(b), round(float(s), 3)] for c, a, b, s in zip(z['clips'], z['begin'], z['count'], z['speed'])}, crowd=crowd); p.save('people.bin')
-    im = Image.open(WORK / 'cast.png').convert('RGBA'); a = np.asarray(im).copy(); used = a[..., 3].any(0).nonzero()[0].max(), a[..., 3].any(1).nonzero()[0].min(); picture(a[::-1].astype(np.float32) / 255, 'people', 84, ((1, ''), (.5, '-small')))
+        for level, to in ((0, fine), (1, p)):
+            g = lambda k: z[f'{n}-{level}-{k}']; web = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); key = f'{n}/{level}'
+            # Corners in the order the triangles use them: neighbours stay together, which packs better and draws faster.
+            tri = g('tri').ravel(); used, first, index = np.unique(tri, return_index=True, return_inverse=True); order = np.argsort(first); back = np.empty_like(order); back[order] = np.arange(len(order)); pick = used[order]; at = web(g('co'))[pick]
+            w = (g('weight')[pick] * 63).round(); w[:, 0] += 63 - w.sum(1); joint = np.where(w > 0, g('joint')[pick], 0)
+            to.add(f'{key}/at', at, 'u2', 1 / 3000, at.min(0)); to.add(f'{key}/normal', (web(g('no'))[pick] * 63).round() * 2, 'i1'); to.add(f'{key}/uv', (g('uv')[pick] * 8192).round(), 'u2'); to.add(f'{key}/joint', joint, 'u1'); to.add(f'{key}/weight', w, 'u1'); to.add(f'{key}/part', g('part')[pick], 'u1'); to.add(f'{key}/index', back[index.ravel()], 'u4')
+    q = z['turns']; q = np.stack([q[..., 0], q[..., 2], -q[..., 1], q[..., 3]], -1); web = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1); p.add('turns', (q.reshape(len(q), -1) * 4095).round() * 8, 'i2'); p.add('path', (web(z['path']) * 10000).round(), 'i2')
+    joints = [web(z[f'{n}-joints']).round(4).tolist() for n in range(len(cast))]; crowd = json.loads((WORK / 'crowd.json').read_text()); p.facts = dict(cast=cast, joints=joints, legs=[round(float(z[f'{n}-leg']), 4) for n in range(len(cast))], parents=z['parents'].tolist(), clips={str(c): [int(a), int(b), round(float(s), 3)] for c, a, b, s in zip(z['clips'], z['begin'], z['count'], z['speed'])}, crowd=crowd); p.save('people.bin'); fine.save('people-fine.bin')
+    im = Image.open(WORK / 'cast.png').convert('RGBA'); a = np.asarray(im).copy(); picture(a[::-1].astype(np.float32) / 255, 'people', 66, ((1, ''), (.5, '-small')), small=60)
 
 
 # Light is kept as its square root, up to this much of a white wall in full sun.
@@ -72,7 +84,7 @@ def light(only=None):
             a = np.load(file).astype(np.float32)
             if name != 'still': a = smoothed(a, when)
             if name != 'still': a = filled(a, buried(name, a.shape[:2]))
-            picture(np.sqrt(a / RANGE[when]), f'{name}-{when}', {'still': 80, 'near': 80, 'far': 82}[name], ((1, ''), (.5, '-small')))
+            picture(np.sqrt(a / RANGE[when]), f'{name}-{when}', {'still': 62, 'near': 64, 'far': 64}[name], ((1, ''), (.5, '-small')), small={'still': 55, 'near': 58, 'far': 58}[name])
 
 
 def filled(a, hole):
@@ -125,11 +137,11 @@ def stuff():
             a = linear(a) * np.array(wash); gain = max(1., float(np.quantile(a, .995))); colour[box] = seen(np.clip(a / gain, 0, 1)); n = tile(photo, 'nor_gl'); relief[box] = np.stack([n[..., 0], n[..., 1], tile(photo, 'Rough')[..., 0]], -1); mean = a.mean((0, 1))
         else: gain, mean = 1., np.ones(3); colour[box] = seen(np.array((.83, .52, .14)))if name == 'gold' else seen(np.array((.03, .045, .055))) if name == 'glass' else 1.; relief[box] = (.5, .5, rough)
         rows.append(dict(name=name, tile=size, gain=round(gain, 3), metal=metal, mean=[round(float(m), 3) for m in mean]))
-    picture(colour[::-1], 'stuff', 82, ((1, ''), (.5, '-small'))); picture(relief[::-1], 'relief', 80, ((1, ''), (.5, '-small'))); (OUT / 'stuff.json').write_text(json.dumps(dict(across=across, layers=rows), separators=(',', ':')))
+    picture(colour[::-1], 'stuff', 62, ((1, ''), (.5, '-small')), small=54); picture(relief[::-1], 'relief', 62, ((1, ''), (.5, '-small')), small=56); (OUT / 'stuff.json').write_text(json.dumps(dict(across=across, layers=rows), separators=(',', ':')))
 
 
 def plants():
-    facts = json.loads((WORK / 'sprites.json').read_text()); names = list(facts['kinds']); a = np.asarray(Image.open(WORK / 'sprites.png').convert('RGBA'), np.float32) / 255; picture(a[::-1], 'plants', 80, ((1, ''), (.5, '-small')), edges=60)
+    facts = json.loads((WORK / 'sprites.json').read_text()); names = list(facts['kinds']); a = np.asarray(Image.open(WORK / 'sprites.png').convert('RGBA'), np.float32) / 255; picture(a[::-1], 'plants', 60, ((1, ''), (.5, '-small')), small=48)
     rng = np.random.default_rng(1); grown = facts.pop('grown'); rows = []
     for kind, x, y, z, tall, turn in grown: n = len(facts['kinds'][kind]); rows.append(((x + 160) * 200, (y + 5) * 1000, (z + 160) * 200, tall * 5000, names.index(kind) * 16 + (int(turn) if kind == 'rock' else rng.integers(n))))
     p = Pack(); order = np.lexsort((np.array(rows)[:, 0], np.array(rows)[:, 4])); p.add('grown', np.array(rows)[order].round(), 'u2'); p.facts = facts; p.save('plants.bin')
@@ -143,7 +155,7 @@ def sky():
         a = np.load(file).astype(np.float32); print(when, a.shape, a.mean((0, 1)))
         # The website draws its own stars. Without them the night is small and smooth, so it needs no compression, which left blocks in the dark.
         if when == 'night': h, w = a.shape[0] // 8, a.shape[1] // 8; a = np.median(a[:h * 8, :w * 8].reshape(h, 8, w, 8, 3), (1, 3)); a = np.sqrt(np.clip(a / 6, 0, 1)); picture(a + (np.random.default_rng(1).random(a.shape) - .5) / 255, 'sky-night', 100, lossless=True)
-        else: picture(np.sqrt(np.clip(a / 3, 0, 1)), 'sky-day', 84)
+        else: picture(np.sqrt(np.clip(a / 3, 0, 1)), 'sky-day', 64, small=64)
     n = 512; rng = np.random.default_rng(3); y, x = np.mgrid[0:n, 0:n] / n * math.tau; h = np.zeros((n, n))
     for _ in range(90): kx, ky = rng.integers(-14, 15), rng.integers(-14, 15); k = math.hypot(kx, ky); h += np.sin(kx * x + ky * y + rng.random() * math.tau) * math.exp(-(k - 5) ** 2 / 60) / max(k, 1.5) if k else 0
     dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)), (np.roll(h, -1, 0) - np.roll(h, 1, 0)); s = 1 / np.abs(np.stack([dx, dy])).max(); picture(np.stack([dx * s * .5 + .5, dy * s * .5 + .5, (h - h.min()) / np.ptp(h)], -1), 'waves', 90)
@@ -151,7 +163,7 @@ def sky():
 
 def ship():
     z = np.load(WORK / 'ship.npz'); at = z['at'] - [.085, -1.7, 0]; web = lambda v: np.stack([-v[:, 1], v[:, 2], -v[:, 0]], 1); row = np.concatenate([web(at).round(3), web(z['no']).round(2), z['uv'].round(4)], 1).astype(np.float32); rows, first, index = np.unique(row, axis=0, return_index=True, return_inverse=True); order = np.argsort(first); back = np.empty_like(order); back[order] = np.arange(len(order)); v = rows[order]
-    p = Pack(); p.add('at', (v[:, :3] * 1000).round(), 'i2'); p.add('normal', (v[:, 3:6] * 127).round(), 'i1'); p.add('uv', (np.stack([v[:, 6], 1 - v[:, 7]], 1) * 65535).round().clip(0, 65535), 'u2'); p.add('index', back[index.ravel()], 'u4'); p.save('ship.bin'); picture(np.asarray(Image.open(WORK / 'ship.png').convert('RGBA'), np.float32)[::-1] / 255, 'ship', 80, ((1, ''), (.5, '-small')))
+    p = Pack(); p.add('at', v[:, :3], 'u2', 1 / 600, v[:, :3].min(0)); p.add('normal', (v[:, 3:6] * 63).round() * 2, 'i1'); p.add('uv', (np.stack([v[:, 6], 1 - v[:, 7]], 1) * 4096).round().clip(0, 4096), 'u2'); p.add('index', back[index.ravel()], 'u4'); p.save('ship.bin'); picture(np.asarray(Image.open(WORK / 'ship.png').convert('RGBA'), np.float32)[::-1] / 255, 'ship', 62, ((1, ''), (.5, '-small')), small=56)
 
 
 def clouds():
@@ -162,7 +174,7 @@ def clouds():
         for name, im in made.items():
             if name == 'drift': im = drift(made)
             else: im = im.resize((round(im.width * min(700 / im.width, 372 / im.height)), round(im.height * min(700 / im.width, 372 / im.height))), Image.LANCZOS)
-            im.save(folder / f'{name}-{when}.webp', quality=80, method=6); print(name, when, im.size, round((folder / f'{name}-{when}.webp').stat().st_size / 1024), 'KB')
+            im.save(folder / f'{name}-{when}.webp', quality=62, alpha_quality=80, method=6); print(name, when, im.size, round((folder / f'{name}-{when}.webp').stat().st_size / 1024), 'KB')
 
 
 def graded(im, when):
@@ -209,6 +221,16 @@ def stills():
     with concurrent.futures.ProcessPoolExecutor(6) as pool: list(pool.map(still, sorted((WORK / 'stills').glob('*.png'))))
 
 
+def small():
+    """The same pictures for places where they show small, and the posters for upright screens, which only see the middle."""
+    folder = land.SITE / 'public/village'; (folder / 'small').mkdir(exist_ok=True); size = 0
+    for file in sorted((WORK / 'stills').glob('*.png')):
+        kind, _, name = file.stem.partition('-')
+        if kind == 'icon' or file.stem in ('card-general', 'barfi'): to = folder / f'small/{name or kind}.webp'; Image.open(file).resize((240, 264) if kind == 'barfi' else (168, 168), Image.LANCZOS).save(to, quality=80, method=6); size += to.stat().st_size
+    print('small', round(size / 1024), 'KB')
+    for name in ('poster', 'poster-night'): im = Image.open(folder / f'{name}.webp').convert('RGB'); to = folder / f'{name}-tall.webp'; im.crop((440, 0, 1160, 900)).save(to, quality=74, method=6); print(to.name, round(to.stat().st_size / 1024), 'KB')
+
+
 def prints():
     """The photographs in the gallery's frames, from the pictures of stills.py: four by four on a sheet."""
     sheet = Image.new('RGB', (1024, 1024)); cell = lambda im: im.resize((256, 256), Image.LANCZOS)
@@ -216,9 +238,9 @@ def prints():
         file = WORK / f'stills/{name}.png'
         if not file.exists(): print('no', file.name); continue
         im = Image.open(file); im = ImageOps.autocontrast(im.convert('RGB').crop((500, 80, 1900, 1060) if name == 'valley' else (1010, 0, 2090, 756)), cutoff=.3); sheet.paste(cell(im), (i % 4 * 256, i // 4 * 256))
-    file = OUT / 'prints.webp'; sheet.crop((0, 0, 1024, 1024)).save(file, quality=80, method=6); print('prints', round(file.stat().st_size / 1024), 'KB')
+    picture(np.asarray(sheet, np.float32)[::-1] / 255, 'prints', 60, ((1, ''), (.5, '-small')), small=52)
 
 
-PARTS = dict(stills=stills, prints=prints, shapes=shapes, land=ground, people=people, light=light, stuff=stuff, plants=plants, sky=sky, ship=ship, clouds=clouds)
+PARTS = dict(stills=stills, small=small, prints=prints, shapes=shapes, land=ground, people=people, light=light, stuff=stuff, plants=plants, sky=sky, ship=ship, clouds=clouds)
 if __name__ == '__main__':
     for part in sys.argv[1:] or PARTS: PARTS[part]()

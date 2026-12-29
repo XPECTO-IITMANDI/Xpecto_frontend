@@ -47,7 +47,7 @@ export default function About() {
         <h2>About the fest</h2>
         <div className="prose" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(fest.aboutHtml || '') }} />
         {stats.length > 0 && <dl className="stat-row">{stats.map(({ art, n, label, prefix }) => <div key={label}>
-          <img src={`/village/${art}.webp`} alt="" width="84" height="84" loading="lazy" />
+          <img src={`/village/small/${art}.webp`} alt="" width="84" height="84" loading="lazy" />
           <dt>{label}</dt><dd><CountUp to={n} prefix={prefix} /></dd>
         </div>)}</dl>}
         {isAdmin && <Link className="btn btn-blue btn-small" to="/admin?tab=fest">Edit fest info</Link>}

@@ -50,7 +50,7 @@ export default function SiteHeader({ staticView = false }) {
       </div>
     </header>
     <nav className="tab-bar" aria-label="Quick navigation">
-      {tabs.map(([to, art, label]) => <NavLink key={to} to={to} end={to === '/'}><img src={`/village/${art}.webp`} alt="" width="48" height="48" decoding="async" /><span>{label}</span></NavLink>)}
+      {tabs.map(([to, art, label]) => <NavLink key={to} to={to} end={to === '/'}><img src={`/village/small/${art}.webp`} alt="" width="48" height="48" decoding="async" /><span>{label}</span></NavLink>)}
     </nav>
   </>;
 }

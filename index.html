@@ -46,7 +46,12 @@
     try { sky = sessionStorage.getItem('sky'); } catch { /* Storage is turned off. */ }
     if (!sky) { const hour = (Date.now() / 36e5 + 5.5) % 24; sky = hour < 6 || hour >= 18 ? 'night' : 'day'; }
     document.documentElement.dataset.sky = sky;
-    const poster = sky === 'night' ? '/village/poster-night.webp' : '/village/poster.webp';
+    // Whether things move is the visitor's choice (see Comfort.jsx), or else the device's.
+    let motion;
+    try { motion = localStorage.getItem('motion'); } catch { /* Storage is turned off. */ }
+    document.documentElement.dataset.motion = motion || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'full');
+    const poster = `/village/poster${sky === 'night' ? '-night' : ''}${innerWidth < innerHeight * .6 ? '-tall' : ''}.webp`;
+    document.documentElement.style.setProperty('--poster', `url(${poster})`);
     if (location.pathname === '/' || location.pathname === '/about') {
       const cover = document.createElement('link');
       cover.rel = 'preload';
@@ -54,7 +59,14 @@
       cover.href = poster;
       cover.fetchPriority = 'high';
       document.head.append(cover);
-    }
+      // What the island needs starts loading right away, not only once its code is here. vite.config.js fills in the files.
+      const island = __ISLAND_FILES__;
+      if (location.pathname === '/' && !location.hash && window.DecompressionStream) {
+        for (const href of island.code) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+        // src/village/files.js takes them from here, and asks again for those that failed.
+        window.early = new Map(island[sky].map(file => [file, fetch(file, { priority: 'low' }).then(reply => reply.ok ? reply.blob() : null).catch(() => null)]));
+      }
+    } else document.documentElement.dataset.valley = '';
   </script>
   <link rel="preload" href="/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin />
@@ -69,10 +81,10 @@
     #loading-screen[open] {
       position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0; border:0;
       overflow:hidden; display:grid; grid-template-rows:1fr auto; justify-items:center; color:#fff; text-align:center;
-      background:linear-gradient(#1b4bb000 45%,#12307cd9), url('/village/poster.webp') center/cover #2a9fd6;
+      background:linear-gradient(#1b4bb000 45%,#12307cd9), var(--poster,none) center/cover #2a9fd6;
       font:800 1.05rem/1.4 'Nunito',system-ui,sans-serif;
     }
-    html[data-sky=night] #loading-screen { background-image:linear-gradient(#0a164a00 45%,#0a1240e0),url('/village/poster-night.webp'); }
+    html[data-sky=night] #loading-screen { background-image:linear-gradient(#0a164a00 45%,#0a1240e0),var(--poster,none); }
     #loading-screen::backdrop { background:#2a9fd6; } html[data-sky=night] #loading-screen::backdrop { background:#0a1a52; }
     html:has(#loading-screen[open]) { overflow:hidden; }
     #loading-title {
@@ -87,11 +99,13 @@
       display:block; height:100%; width:6%; border-radius:6px; background:linear-gradient(#b8f067 0 45%,#63c62a 55%);
       transition:width 2.4s cubic-bezier(.15,.6,.35,1);
     }
-    .loading-skip { min-height:44px; margin-top:.7rem; padding:.4rem 1.2rem; border:0; background:none; color:#fff; font:inherit; text-decoration:underline; text-underline-offset:.25em; cursor:pointer; }
+    .loading-skip { min-height:44px; margin-top:.7rem; padding:.4rem .9rem; border:0; background:none; color:#fff; font:inherit; text-decoration:underline; text-underline-offset:.25em; cursor:pointer; }
     .loading-enter { display:inline-flex; align-items:center; gap:.7rem; min-height:72px; padding:.6rem 2.2rem 1rem; box-sizing:border-box; border:4px solid #1a2147; border-radius:22px; background:linear-gradient(#ffe66e 0 46%,#ffb91d 54%); box-shadow:inset 0 3px 0 #ffffffa6,inset 0 -8px 0 #d17c00,0 6px 0 #0d123059;
       color:#fff; font:400 clamp(1.5rem,6.4vw,1.9rem)/1.1 'Lilita One','Arial Black',system-ui,sans-serif; letter-spacing:.015em; -webkit-text-stroke:.17em #7a3d00; paint-order:stroke fill; cursor:pointer; }
     .loading-enter svg { flex:none; } .loading-enter:hover { filter:brightness(1.07); } .loading-enter:active { transform:translateY(3px); } .loading-enter:focus-visible { outline:4px solid #fff; outline-offset:3px; }
-    #loading-screen:not([data-ready]) .loading-enter,#loading-screen[data-ready] .loading-bar { display:none; }
+    #loading-screen:not([data-ready]) :is(.loading-enter,.loading-calm),#loading-screen[data-ready] .loading-bar,#loading-screen:not([data-animate]) .loading-calm { display:none; }
+    /* As high as it gets, so that nothing jumps when the answers appear. */
+    .loading-foot { display:grid; align-content:end; justify-items:center; min-height:187px; } .loading-foot > .loading-bar { width:100%; } .loading-ways { display:flex; flex-wrap:wrap; justify-content:center; }
     #loading-screen[data-animate][data-ready] .loading-enter { animation:enter-pop .45s cubic-bezier(.2,1.7,.4,1) both,enter-beat 1.5s .8s ease-in-out infinite; }
     @keyframes enter-pop { from { transform:scale(.3); opacity:0; } } @keyframes enter-beat { 50% { transform:scale(1.045); } }
     .loading-skip:focus-visible { outline:3px solid #ffd23e; border-radius:8px; }
@@ -108,7 +122,7 @@
       <p id="loading-tip">Tap a building to visit it. Drag to look around.</p>
       <div class="loading-bar" aria-hidden="true"><i></i></div>
       <button class="loading-enter" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#7a3d00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.2v5.6h3.4l5 4.2V5L6.9 9.2z" fill="#fff"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/></svg>Enter the island</button>
-      <div><button class="loading-skip" type="button" autofocus>Skip</button></div>
+      <div class="loading-ways"><button class="loading-skip" type="button" autofocus>Skip</button><button class="loading-skip loading-calm" type="button">Calm, no movement</button></div>
     </div>
   </dialog>
   <script>
@@ -118,7 +132,7 @@
       const screen = document.getElementById('loading-screen');
       if (!screen.showModal) return;
       const SHORTEST = 1300, LONGEST = 14000, PATIENCE = 9000;
-      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const animate = document.documentElement.dataset.motion !== 'calm';
       const tips = [
         'The great lamp of Kamand has gone out. Barfi needs your help.',
         'Every place on the island hides a spark. Can you find all 14?',
@@ -156,7 +170,7 @@
         ready = true;
         clearTimeout(longest);
         screen.setAttribute('data-ready', '');
-        skip.textContent = 'Enter without sound';
+        skip.textContent = 'Without sound';
         enter.focus({ preventScroll: true });
         timers.push(setTimeout(finish, PATIENCE));
       }
@@ -171,6 +185,12 @@
       screen.addEventListener('close', () => { timers.forEach(clearTimeout); controls.abort(); }, { once: true });
       screen.addEventListener('cancel', close, options);
       skip.addEventListener('click', () => { if (!ready) { close(); return; } choose(false); finish(); }, options);
+      screen.querySelector('.loading-calm').addEventListener('click', () => {
+        try { localStorage.setItem('motion', 'calm'); } catch { /* Storage is turned off. */ }
+        document.documentElement.dataset.motion = 'calm';
+        window.dispatchEvent(new CustomEvent('motion-choice', { detail: 'calm' }));
+        choose(false); finish();
+      }, options);
       enter.addEventListener('click', () => { choose(true); finish(); }, options);
       for (const type of ['pagehide', 'popstate', 'hashchange']) window.addEventListener(type, close, options);
       // How much of the island is here, from 0 to 1.

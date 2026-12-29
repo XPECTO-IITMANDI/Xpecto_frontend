@@ -1,9 +1,18 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { createServer } from 'vite';
+
+/** Puts the smallest possible .br and .gz next to a file. serve.mjs sends the one that a browser understands. */
+const [br, gz] = [brotliCompress, gzip].map(promisify);
+async function squeeze(file) {
+  const content = await readFile(file);
+  const [small, older] = await Promise.all([br(content, { params: { [constants.BROTLI_PARAM_SIZE_HINT]: content.length } }), gz(content, { level: 9 })]);
+  await Promise.all([writeFile(`${file}.br`, small), writeFile(`${file}.gz`, older)]);
+}
 
 // Render the public, signed-out landing view from the same components as the app.
 // Deep links boot the router directly and never display the village over a form.
@@ -27,7 +36,7 @@ try {
       h('div', { id: 'preflight', className: 'app-shell' },
         h(Header, { staticView: true }),
         h('main', { id: 'main' }, h(Village, { staticView: true })),
-        h(Footer),
+        h(Footer, { staticView: true }),
       ),
     )),
   );
@@ -43,16 +52,16 @@ try {
   const output = template
     .replace('</head>', initialStyles + '<script>if(!["/","/about"].includes(location.pathname))document.documentElement.classList.add("deep-link")</script></head>')
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*href="\/assets\/[^"]+"[^>]*>/, tag =>
-      tag.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="this.media=\'all\'"') +
+      tag.replace('rel="stylesheet"', 'rel="stylesheet" fetchpriority="high" media="print" onload="this.media=\'all\'"') +
       '<script>if(!["/","/about"].includes(location.pathname))document.currentScript.previousElementSibling.media="all"</script>')
     .replace('<div id="root"></div>', '<div id="root">' + page + '</div>');
   if (!output.includes('id="preflight"')) throw new Error('Landing markup missing from the production HTML');
   await Promise.all([
     writeFile('dist/app.html', template),
-    writeFile('dist/app.html.gz', gzipSync(template)),
     writeFile('dist/index.html', output),
-    writeFile('dist/index.html.gz', gzipSync(output)),
   ]);
+  const code = (await readdir('dist/assets')).filter(name => /\.(js|css)$/.test(name)).map(name => `dist/assets/${name}`);
+  await Promise.all(['dist/app.html', 'dist/index.html', ...code].map(squeeze));
   console.log('Rendered the village landing view and destination links into dist/index.html.');
 } finally {
   await vite.close();

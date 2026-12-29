@@ -14,7 +14,7 @@ import { chapters, nextChapter } from '../story';
 import { festivalDates, fmtMoney, istDay, istDayCount } from '../utils';
 import LiveBoard from './LiveBoard';
 
-const Tile = ({ art, children }) => <><img src={`/village/${art}.webp`} alt="" width="72" height="72" decoding="async" /><span>{children}</span></>;
+const Tile = ({ art, children }) => <><img src={`/village/small/${art}.webp`} alt="" width="72" height="72" decoding="async" /><span>{children}</span></>;
 const count = (n, word) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The game controls around the village: who you are, when the fest is, and the main buttons. */
@@ -54,7 +54,7 @@ export default function VillageHud({ staticView, hidden, onTour }) {
     </div>
     <div className="hud-left">
       <Link className="hud-main" to="/events">
-        <img src="/village/cards/general.webp" alt="" width="104" height="104" decoding="async" />
+        <img src="/village/small/general.webp" alt="" width="104" height="104" decoding="async" />
         <span><b>Browse events</b>{offer && <small>{offer}</small>}</span>
       </Link>
       <a className="hud-tile hud-wide" href="#festival"><Tile art="home">About</Tile></a>

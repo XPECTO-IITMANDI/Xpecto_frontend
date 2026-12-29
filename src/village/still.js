@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { AIR, DONE } from './air';
 
-/** The buildings and all that stands still: photographed surfaces under light that Blender has baked. */
-export function createStill(shapes, { layers: kinds }, { stuff, relief, day, night, prints }, air) {
+/** The buildings and all that stands still: photographed surfaces under light that Blender has baked. `slice` is from pace.js. */
+export async function createStill(shapes, { layers: kinds }, { stuff, relief, day, night, prints }, air, slice) {
   const number = name => kinds.findIndex(kind => kind.name === name), count = kinds.length;
   const surface = (defines = {}) => new THREE.ShaderMaterial({
     side: THREE.DoubleSide, defines, uniforms: { ...air, prints: { value: prints }, stuff: { value: stuff }, relief: { value: relief }, dayLight: day, nightLight: night, kinds: { value: kinds.map(({ gain, metal }) => new THREE.Vector2(gain, metal)) } },
     vertexShader: `uniform float time; attribute vec2 tile; attribute vec2 spot; attribute vec4 tint; varying vec3 vAt; varying vec3 vNormal_; varying vec2 vTile; varying vec2 vSpot; varying vec3 vTint; flat varying int vLayer;
       void main() {
-        vLayer = int(tint.a * 255. + .5); vTint = pow(tint.rgb, vec3(2.2)); vTile = tile * 32.; vSpot = vec2(spot.x, 1. - spot.y); vNormal_ = mat3(modelMatrix) * normal;
+        vLayer = int(tint.a * 255. + .5); vTint = pow(tint.rgb, vec3(2.2)); vTile = tile * 127.99609; vSpot = vec2(spot.x, .25 - spot.y) * 3.99993896; vNormal_ = mat3(modelMatrix) * normal;
         vec4 at = modelMatrix * vec4(position, 1.);
         // Banners stir in the wind.
         if (vLayer == ${number('weave')}) at.xz += vec2(.5, 1.) * sin(time * 2.1 + at.x * 1.7 + at.y * 3.) * .022;
@@ -44,10 +44,12 @@ export function createStill(shapes, { layers: kinds }, { stuff, relief, day, nig
       }`,
   });
   const material = surface(), framed = surface({ PRINTS: 1 }), groups = new Map(); // The photographs in the gallery's frames.
-  for (const [name, { at, turn, size, low, span, parent }] of Object.entries(shapes.objects)) {
-    const geometry = new THREE.BufferGeometry(), packed = shapes.array(`${name}/at`), places = new Float32Array(packed.length);
-    for (let i = 0; i < packed.length; i++) places[i] = low[i % 3] + packed[i] / 65535 * span;
-    geometry.setAttribute('position', new THREE.BufferAttribute(places, 3));
+  for (const [name, { at, turn, size, box, parent }] of Object.entries(shapes.objects)) {
+    await slice();
+    const geometry = new THREE.BufferGeometry();
+    // Its size is known, so nobody has to look at every corner again.
+    geometry.boundingBox = new THREE.Box3(...box.map(side => new THREE.Vector3(...side))); geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+    geometry.setAttribute('position', new THREE.BufferAttribute(shapes.array(`${name}/at`), 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(shapes.array(`${name}/normal`), 3, true));
     geometry.setAttribute('tile', new THREE.BufferAttribute(shapes.array(`${name}/tile`), 2, true));
     geometry.setAttribute('spot', new THREE.BufferAttribute(shapes.array(`${name}/light`), 2, true));

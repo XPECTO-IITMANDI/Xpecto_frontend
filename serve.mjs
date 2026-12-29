@@ -1,18 +1,33 @@
 import http from 'node:http';
 import https from 'node:https';
-import { promisify } from 'node:util';
-import { gzip } from 'node:zlib';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-const compress = promisify(gzip);
-const compressedAssets = new Map();
-
-function acceptsGzip(header = '') {
+function accepts(coding, header = '') {
   return header.split(',').some(entry => {
-    const [coding, weight] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
-    return coding === 'gzip' && (weight === undefined || Number(weight) > 0);
+    const [name, weight] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
+    return name === coding && (weight === undefined || Number(weight) > 0);
   });
+}
+
+/** Sends a file, in the smallest form that the browser understands: prerender.mjs puts a .br and a .gz next to code and pages. */
+async function send(request, response, file, type, headers) {
+  const wanted = request.headers['accept-encoding'];
+  let coding = null, facts;
+  for (const [name, end] of [['br', '.br'], ['gzip', '.gz']]) {
+    if (!/^text\//.test(type) || !accepts(name, wanted)) continue;
+    facts = await stat(file + end).catch(() => null);
+    if (facts) { file += end; coding = name; break; }
+  }
+  facts ??= await stat(file);
+  if (!facts.isFile()) throw new Error('Not a file');
+  // A browser that has this version already only needs to hear so.
+  const tag = `W/"${facts.size.toString(36)}-${Math.round(facts.mtimeMs).toString(36)}"`;
+  const all = { ...headers, 'ETag': tag, ...(/^text\//.test(type) ? { 'Vary': 'Accept-Encoding' } : {}) };
+  if (request.headers['if-none-match']?.split(/\s*,\s*/).includes(tag)) { response.writeHead(304, all).end(); return; }
+  const content = await readFile(file);
+  response.writeHead(200, { ...all, 'Content-Type': type, 'Content-Length': content.length, ...(coding ? { 'Content-Encoding': coding } : {}) });
+  response.end(request.method === 'HEAD' ? undefined : content);
 }
 
 const port = Number(process.env.PORT || 4173);
@@ -65,6 +80,7 @@ const mimeTypes = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.ico': 'image/x-icon',
   '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
@@ -85,25 +101,8 @@ http.createServer(async (request, response) => {
   try {
     if (!pathname.endsWith('/')) {
       const ext = extname(filePath).toLowerCase();
-      const hashed = pathname.startsWith('/assets/'), forever = hashed || pathname.startsWith('/fonts/') || (version && pathname.startsWith('/village/world/'));
-      const compressible = hashed && ['.js', '.css', '.glb'].includes(ext);
-      const encoded = compressible && acceptsGzip(request.headers['accept-encoding']);
-      let content = encoded && compressedAssets.get(filePath);
-      if (!content) {
-        content = await readFile(filePath);
-        if (encoded) {
-          content = await compress(content);
-          compressedAssets.set(filePath, content);
-        }
-      }
-      response.writeHead(200, {
-        'Content-Type': mimeTypes[ext] || 'application/octet-stream',
-        'Content-Length': content.length,
-        'Cache-Control': forever ? 'public, max-age=31536000, immutable' : (ext === '.html' ? 'no-cache' : 'public, max-age=86400, stale-while-revalidate=604800'),
-        ...(compressible ? { 'Vary': 'Accept-Encoding' } : {}),
-        ...(encoded ? { 'Content-Encoding': 'gzip' } : {}),
-      });
-      response.end(content);
+      const forever = pathname.startsWith('/assets/') || pathname.startsWith('/fonts/') || (version && pathname.startsWith('/village/world/'));
+      await send(request, response, filePath, mimeTypes[ext] || 'application/octet-stream', { 'Cache-Control': forever ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=86400, stale-while-revalidate=604800' });
       return;
     }
   } catch {}
@@ -115,21 +114,7 @@ http.createServer(async (request, response) => {
   }
   try {
     const entry = pathname === '/' || pathname === '/about' ? 'index.html' : 'app.html';
-    let encoded = acceptsGzip(request.headers['accept-encoding']);
-    let content;
-    if (encoded) {
-      try { content = await readFile(join(root, entry + '.gz')); }
-      catch { encoded = false; }
-    }
-    if (!content) content = await readFile(join(root, entry)).catch(() => readFile(join(root, 'index.html')));
-    response.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-cache',
-      'Content-Length': content.length,
-      'Vary': 'Accept-Encoding',
-      ...(encoded ? { 'Content-Encoding': 'gzip' } : {}),
-    });
-    response.end(content);
+    await send(request, response, join(root, entry), mimeTypes['.html'], { 'Cache-Control': 'no-cache' });
   } catch {
     response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end('Build output not found');

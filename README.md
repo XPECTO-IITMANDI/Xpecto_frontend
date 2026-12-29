@@ -1,6 +1,6 @@
 # XPECTO Frontend (IIT Mandi TechFest)
 
-React 19 + Vite 8 + React Router 7 + Tailwind 4 + Motion. The public content is loaded from the API so events, workshops, team members, sponsors, and mess options can be managed in a database such as MongoDB.
+React 19 + Vite 8 + React Router 7 + Tailwind 4 + three.js. The public content is loaded from the API so events, workshops, team members, sponsors, and mess options can be managed in a database such as MongoDB.
 
 ## Setup
 ```bash
@@ -54,7 +54,9 @@ The festival is an island village seen like a base-building game, but filmed: ev
 - **Trying it before the fest:** open `/?preview`, or a moment of your choice in Indian time such as `/?preview=2027-02-21T19:30`. It changes only what that visitor sees.
 - **Home page story:** `pages/About.jsx`. Its day-by-day schedule (`components/Programme.jsx`) is built from the start times of events, workshops and pronites, so it needs no separate upkeep.
 - **3D models:** all are made with Blender, by the scripts in `tools/blender/` (its README says how to change something and names the sources). `village/island.js` loads the finished files from `public/village/world/`. `still.js` draws the buildings, `land.js` the ground and water, `forest.js` the plants, `crowd.js` the people, `fire.js` flames and smoke, and `lively.js` whatever turns or swings. The light on them was calculated in Blender, so they look like the renders and stay fast. `post.js` adds the glow, depth of field, colours and grain of a film on larger screens. `stage.js` runs the camera, dragging and tapping, and lowers the quality on slow machines.
-- **Weight:** the island is about 11 MB on a computer. Phones, slow connections and visitors who save data get about 6 MB. It loads after the page itself, and the poster shows meanwhile.
+- **Loading:** the poster shows until the island is ready. `village/island.js` loads the island in three waves: what the first view needs (`village/first.js`, asked for in `index.html` before the app has even started), then the ship, the bumps and the prints, and last, on computers, the finer people and the sharper surfaces. In all that is about 11 MB on a computer and 3.5 MB on a phone. `unpacker.js` unpacks the files in workers, `warm.js` gets the graphics card ready before the opening, `pour.js` hands it big pictures in small pieces, and `pace.js` lets the page breathe in between, so that nothing freezes.
+- **Slow devices:** `village/stage.js` draws fewer pixels when a picture takes too long. If that isn't enough, the village holds still. Without a graphics card, or where the 3D view fails, the poster stays and its buildings can still be opened.
+- **Comfort:** visitors can turn off movement and fine details and set the volume (`components/Comfort.jsx`, in the Places menu and the footer), or enter calmly from the opening screen. The choices are kept in their browser. `context/MotionContext.jsx` puts `data-motion` on the page, so in CSS use `[data-motion=calm]` and not a media query. It starts from the device's own setting for reduced motion.
 - **Header, tab bar and footer:** `components/SiteHeader.jsx` (the tab bar shows on phones) and `components/FestivalFooter.jsx`.
 - **What moves on the island:** `village/weather.js` has the wind, cloud shadows, birds, balloons, petals and fireflies. `village/crowd.js` moves the visitors with recorded human movement: they walk the paths, dance the nati round the fire, cheer at the stage, sit and talk. The camera's sway and lean towards the mouse are in `village/stage.js`. All of it stops with `prefers-reduced-motion`, and on machines too slow to draw it.
 - **Opening film:** the first time in a visit, four shots tell the start of the story: the ship at sea, the dancers, the dark lamp, and up over the hall until the whole island is in view. The shots are in `village/camera.js` (`FILM`, and `UPRIGHT` for phones), and the sky in `village/sky.js`. Later visits to the home page get a short swoop instead.
@@ -88,4 +90,5 @@ The address works while these programs run and changes with every start. It show
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
 - The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly. Once the village is ready, or after fourteen seconds on a slow connection, it asks whether to enter with sound, and goes in without after nine more. Visitors who turned the sound off before aren't asked.
-- Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.
+- Routes are lazy-loaded, and animations respect `prefers-reduced-motion` and the visitor's own choice.
+- `npm run build` also writes compressed copies (`.br`, `.gz`) of the page, styles and scripts, and `serve.mjs` sends them. If another host serves `dist`, turn on compression there.

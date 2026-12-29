@@ -5,9 +5,10 @@ const RATE = 15, SQUARE = [0, 4.6];
 
 /**
  * The people of the fest: bodies made in Blender that move as real people did in a studio (see tools/blender/motion.py).
- * `share` is how many of them come, and `fine` whether the ones close to the camera get their full detail.
+ * `share` is how many of them come. Those close to the camera get their full detail once refine() has brought the fine bodies.
+ * `slice` is from pace.js.
  */
-export function createCrowd(scene, people, sheet, { box: [x0, x1, z0, z1], day, night }, air, { share = 1, fine = true, shadows = 2048 } = {}) {
+export async function createCrowd(scene, people, sheet, { box: [x0, x1, z0, z1], day, night }, air, slice, { share = 1, shadows = 2048 } = {}) {
   const { cast, joints, legs, parents, clips, crowd } = people, turns = people.array('turns'), path = people.array('path'), bones = parents.length, half = bones * 4;
   const everyone = crowd.filter((person, i) => share >= 1 || person.ring !== undefined || (i * .618) % 1 < share).map(person => {
     const who = cast.indexOf(person.who), [begin, count, speed] = clips[person.clip], long = count / RATE, line = person.path; let lengths = null, whole = 0;
@@ -20,12 +21,12 @@ export function createCrowd(scene, people, sheet, { box: [x0, x1, z0, z1], day, 
     vec3 turned(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
     void body(inout vec3 at, inout vec3 normal) {
       vec3 p = vec3(0.), n = vec3(0.); int row = int(own + .5);
-      for (int i = 0; i < 4; i++) { float w = weight[i]; if (w < .01) continue; int b = int(joint[i] + .5) * 2; vec4 q = texelFetch(moves, ivec2(b, row), 0); vec3 shift = texelFetch(moves, ivec2(b + 1, row), 0).xyz; p += (turned(q, at) + shift) * w; n += turned(q, normal) * w; }
+      for (int i = 0; i < 4; i++) { float w = weight[i] / 63.; if (w < .01) continue; int b = int(joint[i] + .5) * 2; vec4 q = texelFetch(moves, ivec2(b, row), 0); vec3 shift = texelFetch(moves, ivec2(b + 1, row), 0).xyz; p += (turned(q, at) + shift) * w; n += turned(q, normal) * w; }
       float c = cos(place.w), s = sin(place.w); p *= size; at = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + place.xyz; normal = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
     }`;
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader: `${BODY} attribute float part; attribute vec3 top; attribute vec3 bottom; attribute float skin; attribute vec4 glow; varying vec4 vGlow; varying vec3 vAt; varying vec3 vNormal_; varying vec2 vUv_; varying vec3 vDye; varying float vFoot; 
-      void main() { vec3 at = position, n = normal; body(at, n); vAt = at; vNormal_ = n; vUv_ = vec2(uv.x, 1. - uv.y); vFoot = at.y - place.y; vGlow = glow; vDye = part < .5 ? vec3(1.) : part < 1.5 ? top : part < 2.5 ? bottom : part < 3.5 ? vec3(skin) : vec3(1.); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
+      void main() { vec3 at = position, n = normal; body(at, n); vAt = at; vNormal_ = n; vUv_ = vec2(uv.x, .125 - uv.y) * 7.99987793; vFoot = at.y - place.y; vGlow = glow; vDye = part < .5 ? vec3(1.) : part < 1.5 ? top : part < 2.5 ? bottom : part < 3.5 ? vec3(skin) : vec3(1.); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
     fragmentShader: `${AIR} uniform sampler2D sheet; uniform sampler2D dayLight; uniform sampler2D nightLight; varying vec3 vAt; varying vec3 vNormal_; varying vec2 vUv_; varying vec3 vDye; varying float vFoot; varying vec4 vGlow;
       void main() {
         vec4 ink = texture2D(sheet, vUv_); if (ink.a < .4) discard; vec3 base = min(pow(ink.rgb, vec3(2.2)) * vDye, .72), normal = normalize(vNormal_), view = normalize(cameraPosition - vAt); if (!gl_FrontFacing) normal = -normal;
@@ -40,21 +41,23 @@ export function createCrowd(scene, people, sheet, { box: [x0, x1, z0, z1], day, 
       }`,
   });
   // One geometry for each kind of person at each level of detail, drawn once for everybody of that kind.
-  const make = (who, level) => {
-    const key = `${who}/${level}`, geometry = new THREE.InstancedBufferGeometry(), at = people.array(`${key}/at`), places = new Float32Array(at.length); for (let i = 0; i < at.length; i++) places[i] = at[i] / 10000;
-    geometry.setAttribute('position', new THREE.BufferAttribute(places, 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(people.array(`${key}/normal`), 3, true)); geometry.setAttribute('uv', new THREE.BufferAttribute(people.array(`${key}/uv`), 2, true));
-    geometry.setAttribute('joint', new THREE.BufferAttribute(people.array(`${key}/joint`), 4)); geometry.setAttribute('weight', new THREE.BufferAttribute(people.array(`${key}/weight`), 4, true)); geometry.setAttribute('part', new THREE.BufferAttribute(people.array(`${key}/part`), 1)); geometry.setIndex(new THREE.BufferAttribute(people.array(`${key}/index`), 1));
+  const make = (from, who, level) => {
+    const key = `${who}/${level}`, geometry = new THREE.InstancedBufferGeometry(), people = from;
+    geometry.setAttribute('position', new THREE.BufferAttribute(people.array(`${key}/at`), 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(people.array(`${key}/normal`), 3, true)); geometry.setAttribute('uv', new THREE.BufferAttribute(people.array(`${key}/uv`), 2, true));
+    geometry.setAttribute('joint', new THREE.BufferAttribute(people.array(`${key}/joint`), 4)); geometry.setAttribute('weight', new THREE.BufferAttribute(people.array(`${key}/weight`), 4)); geometry.setAttribute('part', new THREE.BufferAttribute(people.array(`${key}/part`), 1)); geometry.setIndex(new THREE.BufferAttribute(people.array(`${key}/index`), 1));
     const most = everyone.filter(p => p.who === who).length || 1, slot = (name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(most * n), n).setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
     const mesh = new THREE.Mesh(geometry, material), slots = { place: slot('place', 4), own: slot('own', 1), size: slot('size', 1), top: slot('top', 3), bottom: slot('bottom', 3), skin: slot('skin', 1), glow: slot('glow', 4) };
     mesh.frustumCulled = false; geometry.instanceCount = 0; scene.add(mesh); return { mesh, slots, geometry, n: 0 };
   };
-  const plain = cast.map((_, who) => make(who, 1)), full = fine ? cast.map((_, who) => make(who, 0)) : null;
+  const plain = []; let full = null; for (const who of cast.keys()) { plain.push(make(people, who, 1)); await slice(); }
   for (const person of everyone) Object.assign(person, { dyes: [css(person.top), css(person.bottom)] });
 
   // Their shadows: the crowd alone, seen from the sun, over whatever part of the island the camera shows.
   const target = shadows ? new THREE.WebGLRenderTarget(shadows, shadows, { depthTexture: new THREE.DepthTexture(shadows, shadows, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) : null, eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 160), only = new THREE.Scene();
   const flat = target && new THREE.ShaderMaterial({ uniforms: { moves: { value: moves } }, vertexShader: `${BODY} void main() { vec3 at = position, n = normal; body(at, n); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`, fragmentShader: 'void main() { gl_FragColor = vec4(1.); }', side: THREE.DoubleSide, colorWrite: false });
-  if (target) { air.shades.value = target.depthTexture; for (const { geometry } of [...plain, ...(full ?? [])]) { const mesh = new THREE.Mesh(geometry, flat); mesh.frustumCulled = false; only.add(mesh); } }
+  const cast_ = bodies => { if (target) for (const { geometry } of bodies) { const mesh = new THREE.Mesh(geometry, flat); mesh.frustumCulled = false; only.add(mesh); } };
+  if (target) air.shades.value = target.depthTexture;
+  cast_(plain);
 
   const Q = new Float32Array(bones * 4), P = new Float32Array(bones * 3);
   /** Writes the bones of one person, `s` seconds into their clip. */
@@ -82,7 +85,11 @@ export function createCrowd(scene, people, sheet, { box: [x0, x1, z0, z1], day, 
   }
   let count = 0, party = null; const spot = new THREE.Vector3(), lens = new THREE.Matrix4(), around = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), .9), middle = new THREE.Vector3();
   return {
-    total, meshes: [...plain, ...(full ?? [])].map(({ mesh }) => mesh),
+    total,
+    /** From now on, people near the camera are drawn with these bodies. */
+    refine(bodies) { full = cast.map((_, who) => make(bodies, who, 0)); cast_(full); },
+    /** What only draws their shadows, for a renderer that wants to get ready. */
+    shadows: target && { scene: only, eye, target },
     /** People near this place wave and clap for a while. */
     cheer(x, z, t) { party = { x, z, until: t + 5 }; },
     tick(t, camera) {
