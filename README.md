@@ -87,5 +87,5 @@ The address works while these programs run and changes with every start. It show
 
 ## Notes
 - The admin UI is hidden for non-admins, but **security is the backend's job**. 401 redirects to login, 403 to home.
-- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly. Once the village is ready, or after nine seconds on a slow connection, it asks whether to enter with sound, and goes in without after nine more. Visitors who turned the sound off before aren't asked.
+- The loading screen is the `#loading-screen` dialog in `index.html`, so it shows before the app loads. It appears when the home page is opened directly. Once the village is ready, or after fourteen seconds on a slow connection, it asks whether to enter with sound, and goes in without after nine more. Visitors who turned the sound off before aren't asked.
 - Routes are lazy-loaded, and animations respect `prefers-reduced-motion`.

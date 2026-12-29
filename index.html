@@ -117,7 +117,7 @@
       if (location.pathname !== '/' || location.hash) return;
       const screen = document.getElementById('loading-screen');
       if (!screen.showModal) return;
-      const SHORTEST = 1300, LONGEST = 9000, PATIENCE = 9000;
+      const SHORTEST = 1300, LONGEST = 14000, PATIENCE = 9000;
       const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const tips = [
         'The great lamp of Kamand has gone out. Barfi needs your help.',
