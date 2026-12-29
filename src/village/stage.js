@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { DEEP, FLIGHT_LENGTH, LANDING, LENS, closeUp, ease, fly, mix, overlook, pose } from './camera';
-import { edge } from './ground';
+import { DEEP, FLIGHT_LENGTH, LANDING, LENS, closeUp, cut, ease, fly, mix, overlook, pose } from './camera';
 import { LAWN, SAND, WATER } from './pokes';
+import { createFinish } from './post';
 import { createWorld } from './world';
 
 const clamp = THREE.MathUtils.clamp;
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
+/** Whether this is a phone or another small screen. */
+export const small = () => Math.min(screen.width, screen.height) < 700;
 
 /**
  * Draws the village on `canvas` and keeps each HTML label above its building.
@@ -14,17 +16,15 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
  * covered(): true while the loading screen hides the village. Once it is gone the camera swoops in, or with `film` it
  * flies in over the sea. onFilm(scene) tells where that flight is: 'wait', 'fly', then 'land'.
  * sound(name, options) plays an effect. `kept` are the places whose spark is in the lamp already; onKept(lit) runs once
- * those given to bring() have reached it, with whether the lamp was lit by them.
+ * those given to bring() have reached it, with whether the lamp was lit by them. `island` is what loadIsland() fetched.
  */
-export function openVillage(canvas, { places, labels, moving, onEnter, onLost, night = false, covered = () => false, film = false, onFilm = () => {}, sound = () => {}, kept = [], onKept = () => {} }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(LENS, 1, 20, 420);
-  const day = new THREE.Color('#2a9fd6'), late = new THREE.Color('#0a1a52');
-  scene.background = day.clone();
-  const world = createWorld(scene, places, Math.min(screen.width, screen.height) < 700 ? .6 : 1, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }), left => { sound('spark', { rate: 1.25 - left * .03, gain: .8 }); if (!left) arrived(); });
+export function openVillage(canvas, { island, places, labels, moving, onEnter, onLost, night = false, covered = () => false, film = false, onFilm = () => {}, sound = () => {}, kept = [], onKept = () => {} }) {
+  // Large screens get the full picture, finished as on film. Small ones draw straight to the screen.
+  const level = small() ? 1 : 2, renderer = new THREE.WebGLRenderer({ canvas, antialias: level < 2, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.CustomToneMapping;
+  const scene = new THREE.Scene(), finish = level > 1 ? createFinish(renderer) : null;
+  const camera = new THREE.PerspectiveCamera(LENS, 1, 20, 460);
+  const world = createWorld(scene, places, island, level, (x, loud) => sound('boom', { gain: loud, pan: x / 34, rate: .85 + Math.abs(Math.sin(x)) * .3 }), left => { sound('spark', { rate: 1.25 - left * .03, gain: .8 }); if (!left) arrived(); });
   world.kept(kept);
 
   world.ready.then(() => { if (calm || !moving() || covered()) world.showClouds(); wake(); });
@@ -52,7 +52,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const view = { x: 0, z: 0, zoom: .82 }, wanted = { x: 0, z: 0, zoom: 1 };
   let fit = 50, tilt = .7, width = 1, height = 1, rest = 0, limit = 0, time = 0, before = 0, frame = 0;
   // Counting starts below zero, because the first frames are always slow.
-  let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false;
+  let thin = 1, frames = -40, spent = 0, crawl = -8, calm = false, was = 0, settled = false;
   // The camera leans towards the mouse, sways a little on its own, and starts low and far off when `swoop` is 1.
   const lean = { x: 0, y: 0 }, leaning = { x: 0, y: 0 };
   let swoop = covered() && !film ? 1 : 0, cheering = null;
@@ -62,8 +62,8 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const seen = pose(), goal = pose(), above = pose();
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
-  let dark = night ? 1 : 0, darkGoal = dark, settling = false;
-  function dim(to) { dark = to; world.light(dark); scene.background.lerpColors(day, late, dark); }
+  let dark = night ? 1 : 0, darkGoal = dark, wantsNight = night, settling = false;
+  function dim(to) { dark = to; world.light(dark); }
   dim(dark);
 
   const place = new THREE.Vector3(), byMiddle = [...spots].sort((a, b) => Math.hypot(a.top.x, a.top.z) - Math.hypot(b.top.x, b.top.z));
@@ -74,8 +74,6 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     limit = Math.max(0, 33 - fit * Math.tan(THREE.MathUtils.degToRad(LENS / 2)) * camera.aspect * .84);
     camera.updateProjectionMatrix();
     fill();
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
     keepInside();
     // Resizing clears the canvas, so draw before the browser shows it.
     draw(); wake();
@@ -83,16 +81,20 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   function fill() {
     // Below three quarters of a screen pixel the picture turns to mush, and gains little speed.
     renderer.setPixelRatio(Math.max(.75, Math.min(window.devicePixelRatio || 1, width < 700 ? 1.6 : 1.75) * thin));
-    renderer.setSize(width, height, false);
+    renderer.setSize(width, height, false); finish?.size();
   }
   /** Slow machines draw fewer pixels. Where frames still crawl, the village holds still and is redrawn only when something changes. */
   function pace(gap) {
     crawl = gap > 120 ? crawl + 1 : Math.max(Math.min(crawl, 0), crawl - 1);
     if (crawl > 8 && !calm) { calm = true; thin = 1; world.showClouds(); fill(); }
     if (++frames > 0) spent += gap;
-    if (frames < 20) return;
-    if (!calm && spent / frames > 45 && thin > .5) { thin *= .8; fill(); }
-    frames = spent = 0;
+    if (frames < 30) return;
+    const each = spent / frames; frames = spent = 0;
+    if (calm) return;
+    // Aim for forty frames a second. A step that brings nothing is taken back: some browsers never draw more than thirty.
+    if (was && !settled && each > was * .92) { thin /= .8; settled = true; fill(); }
+    else if (each > (settled ? 45 : 25) && thin > .5) { was = each; thin *= .8; frames = -8; fill(); }
+    else was = 0;
   }
   function keepInside() {
     const room = limit + 15 * (1 - 1 / Math.max(1, wanted.zoom));
@@ -136,8 +138,10 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   }
   function land() { landed = time + .35; named = 0; onFilm('land'); sound('slam', { duck: 1.6 }); }
 
+  let bright = 1;
   function draw() {
-    const low = aim();
+    const low = aim(), shine = flight === null ? 1 : cut(flight);
+    if (shine !== bright) { bright = shine; canvas.style.filter = shine < 1 ? `brightness(${shine.toFixed(3)})` : ''; }
     // Names pop up one after another once the camera has arrived, from the middle outwards.
     const shown = low > .04 ? 0 : time < landed ? 0 : Math.floor((time - landed) / .07) + 1;
     for (const [i, spot] of byMiddle.entries()) {
@@ -145,13 +149,15 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
       if (!label) continue;
       place.copy(spot.top).project(camera);
       const x = (place.x + 1) / 2 * width, y = (1 - place.y) / 2 * height;
-      label.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      label.style.translate = `calc(${x.toFixed(1)}px - 50%) calc(${y.toFixed(1)}px - 100%)`; // Not a transform: `scale` would move that as well.
       label.style.zIndex = Math.round(spot.top.z + 30);
       const visible = i < shown && x > -60 && x < width + 60;
       label.style.visibility = visible ? 'visible' : 'hidden';
       if (i < shown && i >= named) { named = i + 1; if (Number.isFinite(landed)) { label.dataset.pop = ''; if (visible) sound('pop', { gain: .5, rate: .9 + i * .035, pan: spot.top.x / 34 }); } }
     }
-    renderer.render(scene, camera);
+    world.before(renderer, camera, seen.look, time);
+    // From above everything is sharp; close to a building, what lies behind it goes soft.
+    if (finish) finish.render(scene, camera, { focus: seen.eye.distanceTo(seen.look), blur: low * Math.min(1, 9 / seen.eye.distanceTo(seen.look)), time, night: dark }); else renderer.render(scene, camera);
   }
 
   function step(now) {
@@ -232,11 +238,13 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0));
   /** Something flies up from where the ground or the sea was tapped. */
   function poke() {
-    floor.constant = 0;
-    if (!ray.ray.intersectPlane(floor, hit)) return;
-    const reach = (x, z, out) => { const [ex, ez] = edge(Math.atan2(z / 20, x / 32), out); return Math.hypot(x, z) < Math.hypot(ex, ez); };
-    let kind = LAWN;
-    if (!reach(hit.x, hit.z, 0)) { floor.constant = 1; ray.ray.intersectPlane(floor, hit); kind = reach(hit.x, hit.z, 4.4) ? SAND : WATER; }
+    // Try the lawn first, then the beach, then the water.
+    let kind = null;
+    for (const [level, high] of [[LAWN, 0], [SAND, -.75], [WATER, world.land.sea]]) {
+      floor.constant = -high;
+      if (!ray.ray.intersectPlane(floor, hit)) return;
+      if (level === WATER || world.land.height(hit.x, hit.z) > high - .4) { kind = level; break; }
+    }
     world.poke(hit.x, hit.z, kind);
     sound(['splash', 'thud', 'rustle'][kind], { pan: hit.x / 34, rate: .9 + Math.abs(Math.sin(hit.x * 7)) * .25 });
   }
@@ -299,10 +307,15 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     ready: world.ready, hover,
     /** Makes it night or day. */
     sky(night) {
-      if (darkGoal === +night) return;
-      darkGoal = +night; settling = true;
-      if (night && moving() && !calm) world.celebrate();
-      wake();
+      if (wantsNight === night) return;
+      wantsNight = night;
+      // The other hour's light may still be on its way.
+      island.hour(night).then(() => {
+        if (ended || wantsNight !== night || darkGoal === +night) return;
+        darkGoal = +night; settling = true;
+        if (night && moving() && !calm) world.celebrate();
+        wake();
+      }, () => { /* It stays as it is. */ });
     },
     /** Lights up these buildings, and no others. */
     live(ids) { world.live(ids); settling = true; wake(); },
@@ -334,7 +347,7 @@ export function openVillage(canvas, { places, labels, moving, onEnter, onLost, n
     dispose() {
       ended = true;
       cancelAnimationFrame(frame); abort.abort(); size.disconnect(); sight.disconnect();
-      world.dispose(); renderer.dispose(); renderer.forceContextLoss();
+      world.dispose(); finish?.dispose(); renderer.dispose(); renderer.forceContextLoss();
     },
   };
 }

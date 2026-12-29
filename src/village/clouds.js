@@ -48,6 +48,7 @@ const INK = `
     vec3 color = mix(day, mix(vec3(.008, .014, .09), vec3(.27, .36, .82), pow(light, 3.4)), dark);
     color = mix(color, mix(vec3(.2, .08, .36), vec3(1., .56, .34), light), dusk * .7);
     gl_FragColor = vec4(mix(color, haze, vFar * (1. - light * .6)), 1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
     gl_FragColor *= cover;
   }`;

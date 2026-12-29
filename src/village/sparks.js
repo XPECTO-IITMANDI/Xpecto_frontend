@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit } from './kit';
+import { inked } from './lively';
 import { lights } from './night';
 
 const FLIGHT = 1.7, GAP = .3;
@@ -9,13 +9,14 @@ const FLIGHT = 1.7, GAP = .3;
  * `spots` are { id, x, y, z }, `goal` is the middle of the lamp. `onHome(left)` runs as each found spark reaches the lamp.
  */
 export function createSparks(scene, spots, goal, dark, onHome) {
-  const kit = new Kit(), facets = ['#fffbe0', '#ffe27a', '#ffc02c', '#fff1a8', '#ff9f1c', '#ffd75a'];
+  const facets = ['#fffbe0', '#ffe27a', '#ffc02c', '#fff1a8', '#ff9f1c', '#ffd75a'];
   let turn = 0;
-  kit.add(new THREE.OctahedronGeometry(.52).scale(1, 1.5, 1), () => facets[turn++ % facets.length], 0, 0, 0, { shade: 0, skin: 'plain' });
-  const gems = new THREE.InstancedMesh(kit.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }), Math.max(1, spots.length)), body = new THREE.Object3D(), time = { value: 0 };
+  // A cut crystal: a tall point above and below a belt of eight facets.
+  const gem = inked(new THREE.LatheGeometry([[0, -.5], [.17, -.16], [.21, .06], [.12, .3], [0, .5]].map(p => new THREE.Vector2(...p)), 8).toNonIndexed(), () => new THREE.Color(facets[Math.floor(turn++ / 3) * 5 % facets.length]).multiplyScalar(1.1 + (Math.floor((turn - 1) / 3) * 7 % 5) * .55));
+  const gems = new THREE.InstancedMesh(gem, new THREE.MeshBasicMaterial({ vertexColors: true }), Math.max(1, spots.length)), body = new THREE.Object3D(), time = { value: 0 };
   gems.frustumCulled = false;
   const halos = lights({ position: [new Array(spots.length * 3).fill(-90), 3] }, { dark, time }, `uniform float dark; uniform float time; varying float vGlow;
-    void main() { vGlow = mix(.6, .95, dark) * (.86 + .14 * sin(time * 3. + position.x)); place(position, 5.4); }`, `varying float vGlow;
+    void main() { vGlow = mix(.6, .95, dark) * (.86 + .14 * sin(time * 3. + position.x)); place(position, 3.8); }`, `varying float vGlow;
     void main() { vec2 p = (gl_PointCoord - .5) * 2.; float soft = max(0., 1. - length(p)), ray = max(0., 1. - abs(p.x) * 14.) * max(0., 1. - abs(p.y)) + max(0., 1. - abs(p.y) * 14.) * max(0., 1. - abs(p.x));
       gl_FragColor = vec4((vec3(1., .72, .22) * soft * soft + vec3(1., .95, .7) * ray * ray * .55) * vGlow, 1.); }`);
   scene.add(gems, halos);

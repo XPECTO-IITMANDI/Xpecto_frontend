@@ -1,195 +1,62 @@
 <!doctype html>
-<!-- Renders the pictures in public/village from the 3D models. Run `npm run dev`, open /tools/art.html in Chrome,
-     and save what changed over the old files. #island, #buildings, #cards, #guide (Barfi), #scenes, #night (the scenes after dark), #clouds
-     or #share (the picture shown with links to the site; it goes in public/) renders only that part.
-     This page is not part of the production build. -->
+<!-- Photographs the live village: the posters that show while it loads, and the picture shown with links to the site.
+     Run `npm run dev`, open /tools/art.html in Chrome on a computer, and save what changed over the old files: the posters
+     go in public/village and share.jpg in public. #posters or #share takes only that part. All other pictures come from
+     Blender; see tools/blender. This page is not part of the production build. -->
 <html lang="en">
 <meta charset="UTF-8">
 <title>Village pictures</title>
-<style>@font-face { font-family:'Lilita One'; src:url(/fonts/lilita-one.woff2) format('woff2'); }</style>
 <style>
-  body { margin:1.5rem; background:#4e9a3b; color:#fff; font:700 1rem/1.5 system-ui; }
-  #pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1rem; } a { color:#fff; } img { display:block; width:100%; }
+  @font-face { font-family:'Lilita One'; src:url(/fonts/lilita-one.woff2) format('woff2'); }
+  body { margin:1.5rem; background:#2d5a27; color:#fff; font:700 1rem/1.5 system-ui; }
+  #pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:1rem; } a { color:#fff; } img { display:block; width:100%; }
 </style>
 <h1>Village pictures</h1>
 <p id="status" role="status">Rendering…</p>
 <div id="pictures"></div>
 <script type="module">
-  import * as THREE from 'three';
-  import { barfi } from '/src/village/barfi.js';
-  import { BUILDERS, createBuilding, createGlow } from '/src/village/buildings.js';
-  import { LAMP } from '/src/village/lamp.js';
   import { destinations } from '/src/village/destinations.js';
-  import { facing } from '/src/village/ground.js';
-  import { createPaint, tiles } from '/src/village/skins.js';
+  import { loadIsland } from '/src/village/island.js';
   import { openVillage } from '/src/village/stage.js';
-  import { TROPHIES } from '/src/village/trophies.js';
-  import { createWorld } from '/src/village/world.js';
-  import { CLOUDS, drawCloud } from './clouds.js';
   import { festName, festivalDates } from '/src/utils.js';
 
-  const shelf = document.getElementById('pictures');
-  /** Saves `source` as a WebP of the given size, drawn from a larger one so edges stay smooth. */
-  function save(file, source, width, height, quality, draw, type = 'image/webp') {
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    const c = canvas.getContext('2d');
-    c.imageSmoothingQuality = 'high';
-    if (draw) draw(c); else c.drawImage(source, 0, 0, width, height);
-    const link = document.createElement('a'), image = document.createElement('img');
-    link.href = image.src = canvas.toDataURL(type, quality); link.download = file.split('/').pop(); image.alt = '';
-    link.append(image, file); shelf.append(link);
-    // Lets the page show each picture before starting the next.
-    return new Promise(resolve => setTimeout(resolve));
+  const shelf = document.getElementById('pictures'), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  /** Saves a picture of the given size. `draw` fills it. */
+  function save(file, width, height, type, quality, draw) {
+    const canvas = document.createElement('canvas'), link = document.createElement('a'), image = document.createElement('img');
+    canvas.width = width; canvas.height = height; const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high'; draw(c);
+    link.href = image.src = canvas.toDataURL(type, quality); link.download = file; image.alt = ''; link.append(image, file); shelf.append(link);
   }
-  function studio(width, height, alpha) {
-    const renderer = new THREE.WebGLRenderer({ alpha, antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(width, height, false);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-    return renderer;
-  }
-
-  /** Each model alone on a clear background, framed to fit. */
-  async function models(set, folder) {
-    const renderer = studio(840, 840, true), paint = createPaint(), glow = createGlow(), tilt = .52, half = Math.tan(THREE.MathUtils.degToRad(10));
-    for (const id of Object.keys(set)) {
-      const scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#ffefc9', 2.9);
-      sun.position.set(-14, 18, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .04; sun.shadow.bias = -.001;
-      Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 13, bottom: -9 });
-      const model = createBuilding(set[id], paint, glow);
-      model.group.rotation.y = .5; model.tick(id === 'gallery' ? .25 : 1.35);
-      scene.add(new THREE.HemisphereLight('#dcecff', '#c9a06a', 1.9), sun, model.group);
-      scene.updateMatrixWorld(true);
-      const camera = new THREE.PerspectiveCamera(20, 1, 1, 200), away = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)), up = new THREE.Vector3(0, Math.cos(tilt), -Math.sin(tilt));
-      const middle = new THREE.Vector3(0, model.height / 2, 0), point = new THREE.Vector3();
-      let distance = 34;
-      const aim = () => { camera.position.copy(middle).addScaledVector(away, distance); camera.lookAt(middle); camera.updateMatrixWorld(); };
-      for (let round = 0; round < 6; round++) {
-        aim();
-        let left = 9, right = -9, low = 9, high = -9;
-        model.group.traverse(object => {
-          if (!object.isMesh || object.material === glow) return;
-          const at = object.geometry.attributes.position;
-          for (let i = 0; i < at.count; i += 3) {
-            point.fromBufferAttribute(at, i).applyMatrix4(object.matrixWorld).project(camera);
-            left = Math.min(left, point.x); right = Math.max(right, point.x); low = Math.min(low, point.y); high = Math.max(high, point.y);
-          }
-        });
-        middle.x += (left + right) / 2 * half * distance; middle.addScaledVector(up, (low + high) / 2 * half * distance);
-        distance *= Math.max(right - left, high - low) / 2 / .96;
-      }
-      aim(); renderer.render(scene, camera);
-      await save(`${folder}${id}.webp`, renderer.domElement, 420, 420, .86);
-    }
-    renderer.dispose();
-  }
-
-  /** The page banners: every building seen from the ground, right of centre so a title fits on the left. */
-  async function scenes(night = false) {
-    const width = 1500, height = 540, renderer = studio(width * 1.4, height * 1.4), scene = new THREE.Scene();
-    const world = createWorld(scene, destinations, 1);
-    await world.ready; world.showClouds();
-    scene.background = new THREE.Color('#9fe0ff'); scene.fog.color.set('#a9e0f5'); scene.fog.near = 60; scene.fog.far = 150;
-    if (night) { world.light(1); scene.background.set('#14245f'); scene.fog.color.set('#14245f'); }
-    world.tick(1.35);
-    const halos = scene.children.find(object => object.isPoints).geometry.attributes.position, flames = halos.array.slice();
-    // Shadows are the slow part and stay the same, so draw them once with every building standing.
-    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, new THREE.PerspectiveCamera());
-    for (const place of [{ id: 'lamp', at: LAMP }, ...destinations.filter(place => place.id !== 'home')]) {
-      // The great lamp is out, except in its own picture by night, which belongs to the end of the story.
-      world.kept(night && place.id === 'lamp' ? destinations.map(({ id }) => id) : []); world.tick(1.35);
-      const tall = place.id === 'lamp' ? 9.6 : world.buildings.get(place.id).height * world.size(place.id), turn = facing(place.at) * .55 + .12, pitch = .36, distance = 17 + tall * .62;
-      const camera = new THREE.PerspectiveCamera(30, width / height, distance * .5, 300), target = new THREE.Vector3(place.at[0], tall * .46, place.at[1]);
-      camera.position.set(target.x + Math.sin(turn) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(turn) * Math.cos(pitch) * distance);
-      camera.lookAt(target); camera.setViewOffset(width, height, -width * .235, 0, width, height);
-      // Leave out buildings that would stand between the camera and this one.
-      for (const [id, { group }] of world.buildings) group.visible = id === place.id || !(place.id === 'workshops' && id === 'home') && (group.position.x - target.x) * Math.sin(turn) + (group.position.z - target.z) * Math.cos(turn) < 3;
-      // A building that is left out takes the glow of its torches with it.
-      for (let i = 0; i < halos.count; i++) halos.setY(i, [...world.buildings.values()].some(({ group }) => !group.visible && Math.hypot(flames[i * 3] - group.position.x, flames[i * 3 + 2] - group.position.z) < 6) ? -90 : flames[i * 3 + 1]);
-      halos.needsUpdate = true;
-      renderer.render(scene, camera);
-      await save(`scenes/${night ? 'night/' : ''}${place.id}.webp`, renderer.domElement, width, height, .76);
-    }
-    renderer.dispose();
-  }
-
-  /** The still of the whole island shown while the 3D view loads, by day or night. */
-  function island(night) {
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'position:absolute; left:-4000px; width:1600px; height:900px';
-    document.body.append(canvas);
-    const getContext = canvas.getContext.bind(canvas);
+  /** Opens the village as a visitor first sees it, and hands its canvas to `use`. */
+  async function photograph(width, height, night, live, use) {
+    const canvas = document.createElement('canvas'), getContext = canvas.getContext.bind(canvas); // It only moves while it can be seen.
+    canvas.style.cssText = `position:fixed; inset:0 auto auto 0; z-index:9; width:${width}px; height:${height}px`; document.body.append(canvas);
     canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
-    const village = openVillage(canvas, { places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => false, night, onEnter() {}, onLost() {} });
-    return village.ready.then(() => new Promise(resolve => setTimeout(resolve, 1500))).then(() => {
-      save(night ? 'poster-night.webp' : 'poster.webp', canvas, 1600, 900, .74);
-      village.dispose(); canvas.remove();
-    });
+    const island = await loadIsland({ small: false, night, signal: new AbortController().signal }), village = openVillage(canvas, { island, places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => true, night, onEnter() {}, onLost() {} });
+    await village.ready; village.live(live); await pause(3200); await use(canvas); village.dispose(); canvas.remove();
   }
-  /** The picture that WhatsApp and others show with a link: the island on a fest night, with the name and dates from Admin. */
+
+  async function posters() {
+    for (const night of [false, true]) await photograph(1600, 900, night, [], canvas => save(night ? 'poster-night.webp' : 'poster.webp', 1600, 900, 'image/webp', .78, c => c.drawImage(canvas, 0, 0, 1600, 900)));
+  }
+  /** What WhatsApp and others show with a link: the island on a fest night, with the name and dates from Admin. */
   async function share() {
-    const width = 1200, height = 630, renderer = studio(width * 2, height * 2), scene = new THREE.Scene(), world = createWorld(scene, destinations.filter(place => place.id !== 'admin'), 1);
-    world.light(1); world.live(['events', 'pronites']); scene.background = new THREE.Color('#0a1a52');
-    await world.ready; world.showClouds();
-    for (let t = 0; t < 7.6; t += .05) world.tick(t);
-    const camera = new THREE.PerspectiveCamera(22, width / height, 20, 420);
-    camera.position.set(0, Math.sin(.74) * 97, Math.cos(.74) * 97 - 5.2); camera.lookAt(0, 1.5, -5.2);
-    renderer.render(scene, camera);
-    const fest = await fetch('/api/fest').then(r => r.ok ? r.json() : null).catch(() => null), start = fest?.startDate, name = festName(fest), split = name.search(/ \d{4}$/);
-    await document.fonts.load('100px "Lilita One"');
-    await save('share.jpg', null, width, height, .86, c => {
-      c.drawImage(renderer.domElement, 0, 0, width, height);
-      const shade = c.createLinearGradient(0, 0, 0, 260); shade.addColorStop(0, '#0a1240d9'); shade.addColorStop(1, '#0a124000'); c.fillStyle = shade; c.fillRect(0, 0, width, 260);
-      c.lineJoin = 'round'; c.textBaseline = 'middle'; c.strokeStyle = '#1a2147';
-      const parts = split < 0 ? [[name, '#ffd23e']] : [[name.slice(0, split), '#ffd23e'], [name.slice(split), '#fff']];
-      c.font = '132px "Lilita One"'; c.lineWidth = 26;
-      let x = (width - parts.reduce((sum, [text]) => sum + c.measureText(text).width, 0)) / 2;
+    const width = 1200, height = 630, fest = await fetch('/api/fest').then(r => r.ok ? r.json() : null).catch(() => null), start = fest?.startDate, name = festName(fest), split = name.search(/ \d{4}$/); await document.fonts.load('100px "Lilita One"');
+    await photograph(width, height, true, ['events', 'pronites'], canvas => save('share.jpg', width, height, 'image/jpeg', .88, c => {
+      c.filter = 'brightness(1.35)'; c.drawImage(canvas, 0, 0, width, height); c.filter = 'none';
+      const shade = c.createLinearGradient(0, 0, 0, 260); shade.addColorStop(0, '#0a1240b0'); shade.addColorStop(1, '#0a124000'); c.fillStyle = shade; c.fillRect(0, 0, width, 260);
+      c.lineJoin = 'round'; c.textBaseline = 'middle'; c.strokeStyle = '#1a2147'; c.font = '132px "Lilita One"'; c.lineWidth = 26;
+      const parts = split < 0 ? [[name, '#ffd23e']] : [[name.slice(0, split), '#ffd23e'], [name.slice(split), '#fff']]; let x = (width - parts.reduce((sum, [text]) => sum + c.measureText(text).width, 0)) / 2;
       for (const drop of [10, 0]) { let at = x; for (const [text] of parts) { c.strokeText(text, at, 92 + drop); at += c.measureText(text).width; } }
       for (const [text, color] of parts) { c.fillStyle = color; c.fillText(text, x, 92); x += c.measureText(text).width; }
-      const line = [festivalDates(start, fest?.endDate), fest?.venue || 'IIT Mandi'].filter(Boolean).join('  ·  ');
-      c.font = '46px "Lilita One"'; const wide = c.measureText(line).width + 76;
+      const line = [festivalDates(start, fest?.endDate), fest?.venue || 'IIT Mandi'].filter(Boolean).join('  ·  '); c.font = '46px "Lilita One"'; const wide = c.measureText(line).width + 76;
       c.beginPath(); c.roundRect((width - wide) / 2, 522, wide, 78, 20); c.fillStyle = '#e23f37'; c.fill(); c.lineWidth = 6; c.stroke();
       c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(line, width / 2, 563);
-    }, 'image/jpeg');
-    renderer.dispose();
-  }
-  /** Barfi, for the story on every page. */
-  async function guide() {
-    const renderer = studio(1200, 1320, true), paint = createPaint(), scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff1d2', 2.7), cub = new THREE.Mesh(barfi({ wave: true }).geometry(), paint.solid);
-    sun.position.set(-3, 6, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .02; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 4, bottom: -2 });
-    cub.castShadow = cub.receiveShadow = true; cub.rotation.y = -.26;
-    scene.add(new THREE.HemisphereLight('#e6efff', '#d9b48a', 2), sun, cub);
-    const camera = new THREE.PerspectiveCamera(18, 1200 / 1320, 1, 60); camera.position.set(0, 2.5, 10.6); camera.lookAt(.03, 1.47, 0);
-    renderer.render(scene, camera);
-    await save('barfi.webp', renderer.domElement, 480, 528, .86);
-    renderer.dispose();
-  }
-  function wood() {
-    save('wood.webp', null, 256, 256, .8, c => {
-      c.translate(256, 0); c.rotate(Math.PI / 2); c.drawImage(tiles('plank'), 0, 0); c.resetTransform();
-      c.globalCompositeOperation = 'multiply'; c.fillStyle = '#d98a45'; c.fillRect(0, 0, 256, 256);
-    });
+    }));
   }
 
-  /** The clouds, by day and night, and the long rows of them that drift by behind every page. */
-  async function clouds() {
-    const drawn = {}, skies = ['day', 'night'];
-    for (const name of CLOUDS) {
-      drawn[name] = await drawCloud(name, 1000, 680);
-      for (const sky of skies) await save(`clouds/${name}-${sky}.webp`, drawn[name][sky], Math.round(drawn[name][sky].width * .76), Math.round(drawn[name][sky].height * .76), .74);
-    }
-    // [cloud, middle, foot, width]. The row repeats every 1600 pixels, so nothing may cross its ends.
-    const row = [[1, 190, 185, 300], [3, 500, 320, 230], [2, 800, 150, 215], [3, 1085, 262, 330], [4, 1390, 172, 200], [3, 1465, 330, 190]];
-    for (const sky of skies) await save(`clouds/drift-${sky}.webp`, null, 1200, 255, .5, c => {
-      c.scale(.75, .75);
-      for (const [name, x, foot, wide] of row) { const cloud = drawn[name][sky], high = wide * cloud.height / cloud.width; c.drawImage(cloud, x - wide / 2, foot - high, wide, high); }
-    });
-  }
-
-  const parts = { island: () => island(false).then(() => island(true)).then(wood), buildings: () => models(BUILDERS, ''), cards: () => models(TROPHIES, 'cards/'), guide, scenes: () => scenes(), night: () => scenes(true), share, clouds };
-  const only = parts[location.hash.slice(1)];
-  for (const render of only ? [only] : Object.values(parts)) await render();
+  const parts = { posters, share }, only = parts[location.hash.slice(1)];
+  for (const take of only ? [only] : Object.values(parts)) await take();
   document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;
 </script>
 </html>

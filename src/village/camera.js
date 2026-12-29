@@ -16,24 +16,30 @@ export function overlook(aspect) {
 /** Upright screens see a narrow slice, so give them a wider lens. */
 const widen = (fov, aspect) => aspect >= 1 ? fov : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.min(1.5, 1 + (1 - aspect) * .75)));
 
-// The opening flight: [second, eye, look, lens]. In over the sea towards the snow peaks, past the ship, above the gate
-// and the bonfire, round the campus hall, and up until the whole island is in view.
-const FLIGHT = [
-  [0, [-12, 2.2, 58], [2, 7.4, 10], 36],
-  [2.2, [-6, 2.3, 40], [2.6, 6, 8], 37],
-  [4, [-1.2, 6.6, 24.5], [.6, 4.6, 2], 40],
-  [5.6, [1.8, 9.4, 12.5], [-.4, 5.4, -4], 42],
-  [7.2, [10.5, 11.5, 7], [-3, 5, -6], 40],
-  [8.6, [12, 21, 20], [-2, 3, -4], 34],
-  [10, [8, 38, 40], [0, 2, -2], 27],
-].map(([at, eye, look, fov]) => ({ at, row: [...eye, ...look, fov] }));
-export const FLIGHT_LENGTH = 10, LANDING = 3;
+// The opening film, shot by shot: [second, eye, look, lens]. Low over the sea past the ship; among the dancers round the
+// bonfire; up the great lamp that has gone out; then over the campus hall and up until the whole island is in view.
+const shots = film => film.map(shot => shot.map(([at, eye, look, fov]) => ({ at, row: [...eye, ...look, fov] })));
+const FILM = shots([
+  [[0, [-5.5, 1.5, 52], [6, 3.4, 26], 34], [3.6, [1.2, 2.1, 43.5], [6.4, 4.6, 14], 34]],
+  [[3.6, [-3.9, 1.15, 8.8], [.3, 1.2, 4.3], 32], [6.1, [-1.3, .95, 9.5], [.1, 1.2, 4.4], 31]],
+  [[6.1, [1.6, 2.9, -9], [-.4, 4.4, -18.4], 40], [8.7, [-.9, 6.6, -9.6], [-.5, 6.2, -18.4], 34]],
+  [[8.7, [12.4, 6.4, 11.4], [-1.6, 3.2, -3], 40], [10.2, [12.6, 13, 17], [-2, 3, -4], 36], [11.6, [9.6, 28, 32], [-.6, 2.4, -3], 29], [13, [6, 42, 46], [0, 2, -2], 25]],
+]);
+// An upright screen would cut off the ship and the dancers, so there the first two shots stand further back.
+const UPRIGHT = [...shots([
+  [[0, [.6, 2.4, 62], [8.4, 4.4, 30], 36], [3.6, [4.8, 2.9, 55], [9., 4.6, 30], 34]],
+  [[3.6, [-3.4, 1.5, 12.6], [.2, 1.9, 4.4], 34], [6.1, [-1.2, 1.3, 13.2], [.1, 1.9, 4.4], 32]],
+]), ...FILM.slice(2)];
+export const FLIGHT_LENGTH = 13, LANDING = 3;
 
-/** Writes the pose of the opening flight at `t` seconds into `out`: a smooth curve through every key. */
+/** How bright the opening film is at `t` seconds: it dips to black at every cut. */
+export const cut = t => FILM.slice(1).reduce((least, [{ at }]) => Math.min(least, THREE.MathUtils.smoothstep(Math.abs(t - at), .03, .26)), THREE.MathUtils.smoothstep(t, 0, .7));
+
+/** Writes the pose of the opening film at `t` seconds into `out`: a smooth curve through every key of the shot. */
 export function fly(t, aspect, out) {
-  const last = FLIGHT.length - 2, i = Math.min(last, Math.max(0, FLIGHT.findIndex(key => key.at > t) - 1 + (t >= FLIGHT_LENGTH ? FLIGHT.length : 0)));
-  const a = FLIGHT[i], b = FLIGHT[i + 1], span = b.at - a.at, u = THREE.MathUtils.clamp((t - a.at) / span, 0, 1);
-  const slope = (n, k) => { const p = FLIGHT[Math.max(0, n - 1)], q = FLIGHT[Math.min(FLIGHT.length - 1, n + 1)]; return (q.row[k] - p.row[k]) / (q.at - p.at) * span; };
+  const film = aspect < 1 ? UPRIGHT : FILM, keys = film.findLast(shot => t >= shot[0].at) ?? film[0], last = keys.length - 2, i = Math.min(last, Math.max(0, keys.findLastIndex(key => key.at <= t)));
+  const a = keys[i], b = keys[i + 1], span = b.at - a.at, u = THREE.MathUtils.clamp((t - a.at) / span, 0, 1);
+  const slope = (n, k) => { const p = keys[Math.max(0, n - 1)], q = keys[Math.min(keys.length - 1, n + 1)]; return (q.row[k] - p.row[k]) / (q.at - p.at) * span; };
   const v = a.row.map((from, k) => {
     const to = b.row[k], u2 = u * u, u3 = u2 * u;
     return from * (2 * u3 - 3 * u2 + 1) + slope(i, k) * (u3 - 2 * u2 + u) + to * (3 * u2 - 2 * u3) + slope(i + 1, k) * (u3 - u2);

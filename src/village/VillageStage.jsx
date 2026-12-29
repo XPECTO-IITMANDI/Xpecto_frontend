@@ -13,6 +13,9 @@ import SoundSwitch from '../components/SoundSwitch';
 import { BUILDING, isLive } from '../live';
 import Tour from './Tour';
 
+/** Whether to go easy on the visitor's data. */
+const thrifty = () => navigator.connection?.saveData || /2g|3g/.test(navigator.connection?.effectiveType);
+
 /** The opening flight plays once per visit, and only behind the loading screen. */
 function firstVisit() {
   if (!document.getElementById('loading-screen')?.open) return false;
@@ -66,17 +69,20 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
   useEffect(() => {
     if (staticView) return;
     let active = true;
+    const abort = new AbortController();
     const settle = value => {
       if (!active) return;
       setState(value);
       // The loading screen in index.html closes on this.
       window.dispatchEvent(new Event('village-settled'));
     };
-    const start = () => import('./stage').then(({ openVillage }) => {
+    const start = () => Promise.all([import('./stage'), import('./island')]).then(async ([{ openVillage, small }, { loadIsland }]) => {
+      if (!active) return;
+      const { night } = latest.current, island = await loadIsland({ small: small() || thrifty(), night, signal: abort.signal, onProgress: detail => window.dispatchEvent(new CustomEvent('village-loading', { detail })) });
       if (!active) return;
       stage.current = openVillage(canvas.current, {
-        places: latest.current.places, labels: labels.current,
-        moving: () => latest.current.playing, night: latest.current.night,
+        island, places: latest.current.places, labels: labels.current,
+        moving: () => latest.current.playing, night,
         covered: () => document.getElementById('loading-screen')?.open ?? false,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
         film: latest.current.playing && firstVisit(), onFilm: scene => latest.current.onScene(scene),
@@ -84,11 +90,12 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
         kept: latest.current.kept, onKept: light => { latest.current.keep(); if (light) latest.current.onScene('lit'); },
         onLost: () => { stage.current?.dispose(); stage.current = null; latest.current.onScene(null); settle('off'); },
       });
+      stage.current.sky(latest.current.night);
       settle('ready');
     }).catch(() => settle('off'));
     const sight = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { sight.disconnect(); start(); } });
     sight.observe(canvas.current);
-    return () => { active = false; sight.disconnect(); stage.current?.dispose(); stage.current = null; };
+    return () => { active = false; abort.abort(); sight.disconnect(); stage.current?.dispose(); stage.current = null; };
   }, [staticView]);
 
   function follow(event, place) {

@@ -72,7 +72,7 @@
 @media (max-width:760px) { .hud-quest { top:auto; bottom:calc(clamp(.7rem,2.4vh,1.4rem) + 112px); width:min(15rem,100vw - 6.6rem); padding:.2rem .7rem .4rem 3.7rem; border-radius:14px; } .hud-quest .barfi { width:4rem; } .hud-quest b { font-size:1.02rem; } .hud-quest small { display:none; }
   .hud:has(.live-board) .hud-quest { display:none; } }
 @media (max-height:520px) { .hud-quest { display:none; } } .hud-main small { text-wrap:balance; }
-.film-credit-late { animation-delay:5s !important; }
+.film-credit-late { animation-delay:6.2s !important; animation-duration:2.4s !important; }
 .tour-card { position:relative; } .tour-card > .barfi { position:absolute; right:.4rem; top:-6.1rem; width:7.4rem; } .finale .tour-card > .barfi { top:-8.2rem; width:9.6rem; } .finale .pips { margin-top:.8rem; } .finale .pips i { height:14px; }
 @media (max-width:760px) { .tour-card > .barfi { top:-5.2rem; width:6.3rem; } .finale .tour-card > .barfi { top:-6.6rem; width:8rem; } }
 @media (max-height:520px) { .tour-card > .barfi { display:none; } }

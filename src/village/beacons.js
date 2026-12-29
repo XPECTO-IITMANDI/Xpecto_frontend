@@ -38,7 +38,10 @@ function papers(count, random, extra, uniforms, body) {
 export function createBeacons(scene, spots, dark) {
   const random = seeded(57), time = { value: 0 };
   const glow = (geometry, uniforms, vertexShader, fragmentShader) => {
-    const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms, vertexShader: 'varying vec2 at; ' + vertexShader, fragmentShader: 'varying vec2 at; ' + fragmentShader }));
+    const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms, vertexShader: 'varying vec2 at; ' + vertexShader, fragmentShader: `varying vec2 at; ${fragmentShader.trimEnd().replace(/\}$/, '')} gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(2.2));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
     mesh.frustumCulled = false; mesh.renderOrder = 4;
     return mesh;
   };

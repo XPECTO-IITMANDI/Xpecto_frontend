@@ -11,7 +11,7 @@
 
 .village-labels { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .village-stage:not([data-state=ready]) .village-labels { display:none; }
-.village-label { position:absolute; left:0; top:0; padding:.3rem .5rem; font-size:1.18rem; line-height:1.1; text-decoration:none; white-space:nowrap; pointer-events:auto; filter:drop-shadow(0 2px 0 var(--outline)); will-change:transform; }
+.village-label { position:absolute; left:0; top:0; padding:.3rem .5rem; font-size:1.18rem; line-height:1.1; text-decoration:none; white-space:nowrap; pointer-events:auto; filter:drop-shadow(0 2px 0 var(--outline)); will-change:translate; }
 .village-label:is([data-hover],:hover,:focus-visible) { color:#ffe14d; z-index:90 !important; } .village-label:focus-visible { outline:3px solid #fff; border-radius:8px; }
 @media (max-width:760px) { .village-label { padding:.4rem .5rem; font-size:1rem; } }
 
@@ -24,7 +24,7 @@
 [data-scene=fly] .film-bars { background:radial-gradient(ellipse 75% 75% at 50% 50%,#0000 62%,#050a2a8c); }
 [data-scene=tour] .film-bars::before { animation:bar-top .7s cubic-bezier(.3,.8,.3,1); } [data-scene=tour] .film-bars::after { animation:bar-low .7s cubic-bezier(.3,.8,.3,1); } @keyframes bar-top { from { transform:translateY(-100%); } } @keyframes bar-low { from { transform:translateY(100%); } }
 [data-scene=land] .film-bars::before { transform:translateY(-101%); } [data-scene=land] .film-bars::after { transform:translateY(101%); }
-.film-credit { position:absolute; inset:auto 0 calc(9% + clamp(.8rem,6vh,3.5rem)); margin:0; text-align:center; font:400 clamp(1.5rem,4.2vw,2.8rem)/1.1 var(--head); letter-spacing:.06em; color:#fff; -webkit-text-stroke:.14em var(--outline); paint-order:stroke fill; animation:credit 4.6s .7s both; } .film-credit small { font-size:1em; }
+.film-credit { position:absolute; inset:auto 0 calc(9% + clamp(.8rem,6vh,3.5rem)); margin:0; text-align:center; font:400 clamp(1.5rem,4.2vw,2.8rem)/1.1 var(--head); letter-spacing:.06em; color:#fff; -webkit-text-stroke:.14em var(--outline); paint-order:stroke fill; animation:credit 3s .5s both; } .film-credit small { font-size:1em; }
 @keyframes credit { 0% { opacity:0; transform:translateY(.5em); letter-spacing:.2em; } 18%,78% { opacity:1; transform:none; } 100% { opacity:0; letter-spacing:.1em; } }
 .film-skip { position:absolute; right:1.2rem; bottom:calc(4.5% - .8em); margin:0; color:#fff; font-size:.95rem; line-height:1.6; opacity:.8; }
 .hud > * { transition:translate .7s cubic-bezier(.2,1.25,.4,1),opacity .3s; }

@@ -1,9 +1,6 @@
 import * as THREE from 'three';
-import { Kit } from './kit';
+import { inked } from './lively';
 import { seeded } from './random';
-
-/** GLSL: how strongly the village's own lights reach a point on the ground plan. */
-export const HEARTH = 'float hearth(vec3 at) { return smoothstep(31., 7., length(at.xz * vec2(1., 1.45))) * smoothstep(7.5, 0., at.y); }';
 
 const LANTERNS = 20, SPARKS = 110, SHELLS = 5;
 const COLORS = ['#ffd23e', '#5cc0ff', '#ff6a5e', '#8df05a', '#ff7ad0'];
@@ -15,9 +12,15 @@ export function lights(attributes, uniforms, body, ink, blending = THREE.Additiv
   const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending, uniforms: { ...uniforms, pixels },
     vertexShader: `uniform float pixels;
-      void place(vec3 at, float wide) { vec4 seen = modelViewMatrix * vec4(at, 1.); seen.z += 1.2; gl_Position = projectionMatrix * seen; gl_PointSize = wide * pixels * projectionMatrix[1][1] * .5 / -seen.z; }
+      void place(vec3 at, float wide) { vec4 seen = modelViewMatrix * vec4(at, 1.); gl_PointSize = wide * pixels * projectionMatrix[1][1] * .5 / -seen.z; gl_Position = projectionMatrix * seen;
+        // Its depth is that of something nearer, so that the ground doesn't cut into a glow.
+        vec4 nearer = projectionMatrix * vec4(seen.xy, seen.z + min(1.2 + wide * .3, -seen.z * .4), 1.); gl_Position.z = nearer.z / nearer.w * gl_Position.w; }
       ${body}`,
-    fragmentShader: ink,
+    // Their colours are given as they look, but add up as light does.
+    fragmentShader: `${ink.trimEnd().replace(/\}$/, '')} gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.), vec3(2.2)) * ${blending === THREE.NormalBlending ? '1.' : '1.6'};
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
   }));
   points.frustumCulled = false; points.renderOrder = 5;
   points.onBeforeRender = renderer => { pixels.value = renderer.getDrawingBufferSize(size).y; };
@@ -31,18 +34,18 @@ export function lights(attributes, uniforms, body, ink, blending = THREE.Additiv
  */
 export function createNight(scene, flames, dark, onShell) {
   const random = seeded(91), time = { value: 0 }, loud = { value: 0 };
-  const halos = lights({ position: [flames.flatMap(({ x, y, z }) => [x, y + .5, z]), 3] }, { dark, time }, `
-    uniform float dark; uniform float time; varying float vGlow;
-    void main() { float flicker = .86 + .14 * sin(time * 7. + position.x * 5.) * sin(time * 4.3 + position.z * 3.); vGlow = dark * flicker; place(position, 6.4 * flicker); }`, `
+  const halos = lights({ position: [flames.flatMap(({ x, y, z }) => [x, y + .5, z]), 3], wide: [flames.map(({ size }) => size), 1] }, { dark, time }, `
+    attribute float wide; uniform float dark; uniform float time; varying float vGlow;
+    void main() { float flicker = .86 + .14 * sin(time * 7. + position.x * 5.) * sin(time * 4.3 + position.z * 3.); vGlow = dark * flicker; place(position, 6.4 * flicker * wide); }`, `
     varying float vGlow;
-    void main() { float r = length(gl_PointCoord - .5) * 2.; float soft = max(0., 1. - r); gl_FragColor = vec4(vec3(1., .5, .16) * soft * soft * soft * 1.15 * vGlow, 1.); }`);
+    void main() { float r = length(gl_PointCoord - .5) * 2.; float soft = max(0., 1. - r); gl_FragColor = vec4(vec3(1., .5, .16) * soft * soft * soft * .62 * vGlow, 1.); }`);
 
   // Paper lanterns, each with its own soft light. The negative shade makes them brightest at the bottom, by the candle.
-  const paper = new Kit().turned([[.2, 0], [.36, .16], [.4, .6], [.3, .92], [0, 1]], '#ff8426', 0, 0, 0, { sides: 14, shade: -2.2, skin: 'plain' });
-  const lanterns = new THREE.InstancedMesh(paper.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }), LANTERNS), body = new THREE.Object3D();
+  const paper = inked(new THREE.LatheGeometry([[.2, 0], [.36, .16], [.4, .6], [.3, .92], [0, 1]].map(p => new THREE.Vector2(...p)), 18), p => new THREE.Color('#ff7a1e').multiplyScalar(2.6 - 2.1 * p.y));
+  const lanterns = new THREE.InstancedMesh(paper, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }), LANTERNS), body = new THREE.Object3D();
   lanterns.frustumCulled = false;
-  const paths = Array.from({ length: LANTERNS }, (_, i) => ({ x: (random() - .5) * 70, z: -25 + random() * 40, start: i / LANTERNS + random() * .03, pace: .019 + random() * .009, size: .8 + random() * .5 }));
-  const gleam = lights({ position: [new Array(LANTERNS * 3).fill(0), 3] }, { dark }, 'uniform float dark; varying float vGlow; void main() { vGlow = dark; place(position, 6.5); }',
+  const paths = Array.from({ length: LANTERNS }, (_, i) => ({ x: (random() - .5) * 70, z: -25 + random() * 40, start: i / LANTERNS + random() * .03, pace: .019 + random() * .009, size: .5 + random() * .3 }));
+  const gleam = lights({ position: [new Array(LANTERNS * 3).fill(0), 3] }, { dark }, 'uniform float dark; varying float vGlow; void main() { vGlow = dark; place(position, 3.6); }',
     'varying float vGlow; void main() { float soft = max(0., 1. - length(gl_PointCoord - .5) * 2.); gl_FragColor = vec4(vec3(1., .52, .15) * soft * soft * .8 * vGlow, 1.); }');
 
   // Each shell is a ball of sparks that opens, hangs and falls. `shells` holds where and when it burst.

@@ -3,8 +3,9 @@
 
 html { scroll-behavior:smooth; scroll-padding-top:calc(var(--nav-h) + var(--preview-h) + 1rem); background:#14508f; } html[data-sky=night] { background:#0b1648; }
 body { margin:0; color:#fff; font:700 1.05rem/1.55 var(--body); --quiet:#dbe8ff; }
-/* Behind every page: the valley from the island, under the same sky. tools/ridges.mjs draws it. */
-body::before { content:''; position:fixed; inset:0; z-index:-2; background:url(/village/ridges.svg) bottom calc(var(--tabs-h) - 2px) center/max(100%,1200px) auto no-repeat,var(--backdrop); }
+/* Behind every page: the valley from the island, under the same sky. tools/blender/stills.py photographs it. A veil keeps words on it readable. */
+body::before { content:''; position:fixed; inset:0; z-index:-2; background:var(--veil),url(/village/valley-day.webp) bottom calc(var(--tabs-h) - 2px) center/max(100%,1200px) auto no-repeat,var(--backdrop); }
+[data-sky=night] body::before { background-image:var(--veil),url(/village/valley-night.webp),var(--backdrop); }
 body::after { content:''; position:fixed; inset:0 0 35%; z-index:-1; pointer-events:none; opacity:0; transition:opacity 1.5s; mask:linear-gradient(#000 40%,#0000);
   background:radial-gradient(circle 1.6px at 40px 60px,#fff,#0000) 0 0/310px 270px,radial-gradient(circle 1.2px at 190px 130px,#cfe0ff,#0000) 0 0/230px 210px,radial-gradient(circle 1px at 90px 170px,#fffd,#0000) 0 0/170px 190px,radial-gradient(circle 2px at 260px 40px,#ffe9a8,#0000) 0 0/470px 390px; }
 [data-sky=night] body::after { opacity:.9; animation:twinkle 4.5s ease-in-out infinite alternate; }

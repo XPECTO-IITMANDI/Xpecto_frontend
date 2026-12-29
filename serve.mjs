@@ -72,8 +72,8 @@ const mimeTypes = {
 };
 
 http.createServer(async (request, response) => {
-  let pathname;
-  try { pathname = decodeURIComponent(new URL(request.url || '/', 'http://localhost').pathname); }
+  let pathname, version;
+  try { const url = new URL(request.url || '/', 'http://localhost'); pathname = decodeURIComponent(url.pathname); version = url.searchParams.get('v'); }
   catch { response.writeHead(400).end(); return; }
   if (pathname.startsWith('/api/') || pathname.startsWith('/uploads/')) {
     proxyBackend(request, response);
@@ -85,7 +85,7 @@ http.createServer(async (request, response) => {
   try {
     if (!pathname.endsWith('/')) {
       const ext = extname(filePath).toLowerCase();
-      const hashed = pathname.startsWith('/assets/'), forever = hashed || pathname.startsWith('/fonts/');
+      const hashed = pathname.startsWith('/assets/'), forever = hashed || pathname.startsWith('/fonts/') || (version && pathname.startsWith('/village/world/'));
       const compressible = hashed && ['.js', '.css', '.glb'].includes(ext);
       const encoded = compressible && acceptsGzip(request.headers['accept-encoding']);
       let content = encoded && compressedAssets.get(filePath);

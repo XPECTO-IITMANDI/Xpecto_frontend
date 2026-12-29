@@ -117,7 +117,7 @@
       if (location.pathname !== '/' || location.hash) return;
       const screen = document.getElementById('loading-screen');
       if (!screen.showModal) return;
-      const SHORTEST = 1300, LONGEST = 5000, PATIENCE = 9000;
+      const SHORTEST = 1300, LONGEST = 9000, PATIENCE = 9000;
       const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const tips = [
         'The great lamp of Kamand has gone out. Barfi needs your help.',
@@ -134,7 +134,7 @@
       screen.toggleAttribute('data-animate', animate);
       screen.showModal();
       const bar = screen.querySelector('.loading-bar i'), opened = performance.now();
-      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '88%'; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '14%'; }));
 
       const controls = new AbortController(), options = { signal: controls.signal }, timers = [];
       const close = () => { if (screen.open) screen.close(); };
@@ -173,6 +173,8 @@
       skip.addEventListener('click', () => { if (!ready) { close(); return; } choose(false); finish(); }, options);
       enter.addEventListener('click', () => { choose(true); finish(); }, options);
       for (const type of ['pagehide', 'popstate', 'hashchange']) window.addEventListener(type, close, options);
+      // How much of the island is here, from 0 to 1.
+      window.addEventListener('village-loading', ({ detail }) => { if (!settled) bar.style.width = `${14 + detail * 80}%`; }, options);
       window.addEventListener('village-settled', () => {
         timers.push(setTimeout(settle, Math.max(0, (animate ? SHORTEST : 0) - (performance.now() - opened))));
       }, { ...options, once: true });

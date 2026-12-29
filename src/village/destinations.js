@@ -7,7 +7,7 @@ export const destinations = [
   { id: 'qrs', title: 'Front Gate', section: 'Check in', path: '/qrs', color: '#3d7bf0', at: [0, 14], blurb: 'Scan the QR at the desk' },
   { id: 'accommodations', title: 'Campground', section: 'Accommodations', path: '/accommodations', color: '#7a5af0', at: [-7.4, -14.3], blurb: 'Book your stay' },
   { id: 'sponsors', title: 'Treasury', section: 'Sponsors', path: '/sponsors', color: '#e0a100', at: [18.9, 8], blurb: 'Who supports the fest' },
-  { id: 'team', title: 'Team Castle', section: 'Team', path: '/team', color: '#2f8fdc', at: [-17.5, -13], blurb: 'Meet the organisers' },
+  { id: 'team', title: 'Team Tower', section: 'Team', path: '/team', color: '#2f8fdc', at: [-17.5, -13], blurb: 'Meet the organisers' },
   { id: 'ambassadors', title: 'Signal Tower', section: 'Campus Ambassador', path: '/campus-ambassador', color: '#e04a94', at: [-26, -3.6], blurb: 'Represent your college' },
   { id: 'account', title: 'Hero Altar', section: 'Sign in', path: '/auth', color: '#4ba51c', at: [-8.5, 8.5], blurb: 'Your account and registrations' },
   { id: 'gallery', title: 'Photo House', section: 'Gallery', path: '/gallery', color: '#e36a1c', at: [-19, 8], blurb: 'Photos from past editions' },
