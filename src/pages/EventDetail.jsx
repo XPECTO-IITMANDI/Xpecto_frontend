@@ -14,6 +14,7 @@ import Icon from '../components/Icon';
 import PaymentModal from '../components/PaymentModal';
 import { sameId, fmtDate, fmtTime, fmtMoney } from '../utils';
 import '../styles/event-detail.css';
+import { orDrawn } from '../lib/photo';
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -40,7 +41,7 @@ export default function EventDetail() {
       <Link className="event-back" to="/events">← All events</Link>
       <header className="event-cover" data-photo={!!e.imageUrl}>
         {isAdmin && <Link to={`/admin?tab=events&id=${e.id}`} className="edit-pencil" aria-label="Edit event">✎</Link>}
-        <img key={e.imageUrl} src={e.imageUrl || cardArt(`${e.name} ${e.category}`)} alt="" fetchPriority="high" onError={ev => { ev.currentTarget.hidden = true; }} />
+        <img key={e.imageUrl} src={e.imageUrl || cardArt(`${e.name} ${e.category}`)} alt="" fetchPriority="high" onError={orDrawn(e.imageUrl && cardArt(`${e.name} ${e.category}`))} />
         <div>
           {!done && isLive(span(e), now) && <p className="live-tag">Live now</p>}
           {e.category && <p className="card-tag">{e.category}</p>}

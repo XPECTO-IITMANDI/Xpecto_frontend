@@ -11,6 +11,7 @@ import PaymentModal from '../components/PaymentModal';
 import MessList from '../components/MessList';
 import ErrorState from '../components/ErrorState';
 import { fmtMoney, sameId } from '../utils';
+import { orDrawn } from '../lib/photo';
 
 export default function Mess() {
   const { user } = useAuth();
@@ -43,7 +44,7 @@ export default function Mess() {
           <div className="mess-grid" role="radiogroup" aria-label="Choose a mess">
             {opts.data.map(o => (
               <button key={o.id} role="radio" aria-checked={sameId(selected, o.id)} className="mess-option" onClick={() => setSelected(o.id)}>
-                <img src={o.imageUrl || '/village/mess.webp'} alt="" loading="lazy" decoding="async" data-photo={!!o.imageUrl} />
+                <img key={o.imageUrl} src={o.imageUrl || '/village/mess.webp'} alt="" loading="lazy" decoding="async" data-photo={!!o.imageUrl} onError={orDrawn(o.imageUrl && '/village/mess.webp')} />
                 <span><b>{o.name}</b><span>{o.description}</span><strong>{o.price ? fmtMoney(o.price) : 'Free'}</strong></span>
               </button>
             ))}

@@ -4,6 +4,7 @@ import { useClock } from '../context/LiveContext';
 import { champions, isLive, isOver, span } from '../live';
 import { fmtTime, fmtMoney, dayMon } from '../utils';
 import { cardArt, cardTint } from '../village/cardArt';
+import { orDrawn } from '../lib/photo';
 import Icon from './Icon';
 import '../styles/cards.css';
 
@@ -16,7 +17,8 @@ export default function EventCard({ event, first = false }) {
   return <article className="card" style={{ '--tint': cardTint(category) }}>
     {isAdmin && <Link to={`/admin?tab=events&id=${id}`} className="edit-pencil" aria-label={`Edit ${name}`}>✎</Link>}
     <div className="card-art" data-photo={!!imageUrl}>
-      <img src={imageUrl || cardArt(`${name} ${category}`)} alt="" loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async" />
+      <img key={imageUrl} src={imageUrl || cardArt(`${name} ${category}`)} alt="" loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'} decoding="async"
+        onError={orDrawn(imageUrl && cardArt(`${name} ${category}`))} />
       {startTime && <time className="card-date" dateTime={startTime}><b>{d}</b>{m}</time>}
       {category && <span className="card-tag">{category}</span>}
       {!done && isLive(span(event), now) && <span className="live-tag">Live now</span>}

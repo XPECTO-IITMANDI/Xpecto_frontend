@@ -4,6 +4,7 @@ import { useClock } from '../context/LiveContext';
 import { isLive, span } from '../live';
 import { dayMon, fmtDate, fmtTime, fmtMoney } from '../utils';
 import { cardArt } from '../village/cardArt';
+import { orDrawn } from '../lib/photo';
 import Icon from './Icon';
 import '../styles/cards.css';
 
@@ -27,7 +28,7 @@ export default function WorkshopCard({ kind = 'workshop', workshop, current, ope
       aria-label={`Edit ${kind} and cover image for ${title}`}>✎</Link>}
     <div className="card-art" data-photo={!!imageUrl}>
       <img key={imageUrl} src={imageUrl || art} alt="" loading="lazy" decoding="async"
-        onError={event => { event.currentTarget.hidden = true; }} />
+        onError={orDrawn(imageUrl && art)} />
       {startTime && <time className="card-date" dateTime={startTime} aria-label={fmtDate(startTime)}><b>{d}</b>{m}</time>}
       <span className="card-tag">{soldOut ? 'Sold out' : `${seatsLeft} ${seatsLeft === 1 ? label.seat : label.seats || `${label.seat}s`} left`}</span>
       {isLive(span(workshop), now) && <span className="live-tag">Live now</span>}
