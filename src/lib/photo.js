@@ -23,3 +23,18 @@ export async function shrinkPhoto(file) {
     throw new Error('This image could not be opened. Choose a PNG, JPG or WEBP photo.');
   } finally { URL.revokeObjectURL(url); }
 }
+
+/**
+ * For an `<img onError>`: when an uploaded picture can't be had (deleted, or lost from the server), shows `instead`,
+ * the drawn picture used when there is no upload, and marks its frame (`data-photo`) as holding no photo. Without
+ * `instead`, the picture hides. Tries once, so a missing fallback can't loop.
+ */
+export const orDrawn = instead => event => {
+  const img = event.currentTarget;
+  if (!instead || img.dataset.fellBack) { img.hidden = true; return; }
+  img.dataset.fellBack = '1';
+  img.alt = '';
+  img.closest('[data-photo]')?.setAttribute('data-photo', 'false');
+  if (img.hasAttribute('data-photo')) img.setAttribute('data-photo', 'false');
+  img.src = instead;
+};

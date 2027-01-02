@@ -75,7 +75,7 @@ export default function PlacesTab() {
           <p className="muted">{located ? `Pin at ${form.lat}, ${form.lng}. Click elsewhere to move it.` : 'Click the map to place a pin.'}</p>
         </div>
 
-        <form className="manga-panel" onSubmit={save}>
+        <form className="panel" onSubmit={save}>
           <h3>{form.id ? `Edit ${form.name || 'place'}` : 'New place'}</h3>
           <div className="field"><label htmlFor="place-name">Name</label>
             <input id="place-name" required value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Lecture Theatre Complex" /></div>
@@ -88,7 +88,7 @@ export default function PlacesTab() {
             <textarea id="place-description" rows={2} value={form.description} onChange={e => set('description', e.target.value)} placeholder="e.g. Second floor, next to the library" /></div>
           {form.id && linked.get(form.id)?.length > 0 && <p className="muted">Here: {linked.get(form.id).map(i => i.name).join(', ')}</p>}
           <div className="row-inline">
-            <button className="btn-slash" disabled={busy}>{busy ? 'Saving…' : form.id ? 'Save changes' : 'Add place'}</button>
+            <button className="btn" disabled={busy}>{busy ? 'Saving…' : form.id ? 'Save changes' : 'Add place'}</button>
             {(form.id || form.name || located) && <button type="button" className="link-btn" onClick={() => setForm(blank)}>Cancel</button>}
             {form.id && <button type="button" className="link-btn danger" disabled={busy} onClick={remove}>Delete</button>}
           </div>

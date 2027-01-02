@@ -1,12 +1,12 @@
-import { useFestival } from '../context/FestivalContext';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import api from '../api';
 import DestinationPage from '../components/DestinationPage';
 import ErrorState from '../components/ErrorState';
 import { useAuth } from '../context/AuthContext';
+import { useFestival } from '../context/FestivalContext';
 import useAsync from '../hooks/useAsync';
-import { compareByPreferredOrder, SPONSOR_TIER_ORDER } from '../utils';
+import { compareByPreferredOrder, festName, SPONSOR_TIER_ORDER } from '../utils';
 import '../styles/sponsors.css';
 
 // Earlier sample records store a neon nameplate as their logo. Use the same
@@ -66,18 +66,18 @@ export default function Sponsors() {
   }, [data]);
 
   return (
-    <DestinationPage world="sponsors" eyebrow={[fest?.name, fest?.venue].filter(Boolean).join(" · ")}>
-      {isAdmin && <Link to="/admin?tab=sponsors" className="edit-pencil static" aria-label="Edit sponsors">✎</Link>}
+    <DestinationPage world="sponsors" intro={`The companies and organisations behind ${festName(fest)}.`}>
+      {isAdmin && <Link to="/admin?tab=sponsors" className="btn btn-blue btn-small sponsor-edit">Edit sponsors</Link>}
       {error ? <ErrorState message={error.message} onRetry={reload} /> :
         !data ? <div className="sponsor-loading" aria-busy="true" aria-label="Loading sponsors">
           <div className="skeleton" /><div className="skeleton" />
-        </div> : !groups.length ? <p>Sponsors will be announced here.</p> : <>
+        </div> : !groups.length ? <p className="panel empty-note">Sponsors will be announced here.</p> : <>
           {groups.length > 1 && <nav className="sponsor-tier-nav" aria-label="Sponsorship tiers">
             {groups.map(([tier], index) => <a key={tier} href={`#sponsor-tier-${index + 1}`}>{tier}</a>)}
           </nav>}
           <div className="sponsor-directory">
             {groups.map(([tier, sponsors], index) => (
-              <section key={tier} className="sponsor-tier-section" data-tier={tier}
+              <section key={tier} className="panel sponsor-tier" data-tier={tier}
                 aria-labelledby={`sponsor-tier-${index + 1}`}>
                 <h2 id={`sponsor-tier-${index + 1}`} className="sponsor-tier-title">{tierLabel(tier, sponsors.length)}</h2>
                 <ul className="sponsor-wall">

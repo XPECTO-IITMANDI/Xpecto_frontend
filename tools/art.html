@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Photographs the live village: the posters that show while it loads, and the picture shown with links to the site.
+     Run `npm run dev`, open /tools/art.html in Chrome on a computer, and save what changed over the old files: the posters
+     go in public/village and share.jpg in public. #posters or #share takes only that part. All other pictures come from
+     Blender; see tools/blender. This page is not part of the production build. -->
+<html lang="en">
+<meta charset="UTF-8">
+<title>Village pictures</title>
+<style>
+  @font-face { font-family:'Lilita One'; src:url(/fonts/lilita-one.woff2) format('woff2'); }
+  body { margin:1.5rem; background:#2d5a27; color:#fff; font:700 1rem/1.5 system-ui; }
+  #pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:1rem; } a { color:#fff; } img { display:block; width:100%; }
+</style>
+<h1>Village pictures</h1>
+<p id="status" role="status">Rendering…</p>
+<div id="pictures"></div>
+<script type="module">
+  import { destinations } from '/src/village/destinations.js';
+  import { loadIsland } from '/src/village/island.js';
+  import { openVillage } from '/src/village/stage.js';
+  import { festName, festivalDates } from '/src/utils.js';
+
+  const shelf = document.getElementById('pictures'), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  /** Saves a picture of the given size. `draw` fills it. */
+  function save(file, width, height, type, quality, draw) {
+    const canvas = document.createElement('canvas'), link = document.createElement('a'), image = document.createElement('img');
+    canvas.width = width; canvas.height = height; const c = canvas.getContext('2d'); c.imageSmoothingQuality = 'high'; draw(c);
+    link.href = image.src = canvas.toDataURL(type, quality); link.download = file; image.alt = ''; link.append(image, file); shelf.append(link);
+  }
+  /** Opens the village as a visitor first sees it, and hands its canvas to `use`. */
+  async function photograph(width, height, night, live, use) {
+    const canvas = document.createElement('canvas'), getContext = canvas.getContext.bind(canvas); // It only moves while it can be seen.
+    canvas.style.cssText = `position:fixed; inset:0 auto auto 0; z-index:9; width:${width}px; height:${height}px`; document.body.append(canvas);
+    canvas.getContext = (type, options) => getContext(type, { ...options, preserveDrawingBuffer: true });
+    const island = await loadIsland({ night, signal: new AbortController().signal }), village = await openVillage(canvas, { island, places: destinations.filter(place => place.id !== 'admin'), labels: new Map(), moving: () => true, night, onEnter() {}, onLost() {} });
+    await village.ready; village.live(live); await pause(3200); await use(canvas); village.dispose(); canvas.remove();
+  }
+
+  async function posters() {
+    for (const night of [false, true]) await photograph(1600, 900, night, [], canvas => save(night ? 'poster-night.webp' : 'poster.webp', 1600, 900, 'image/webp', .78, c => c.drawImage(canvas, 0, 0, 1600, 900)));
+  }
+  /** What WhatsApp and others show with a link: the island on a fest night, with the name and dates from Admin. */
+  async function share() {
+    const width = 1200, height = 630, fest = await fetch('/api/fest').then(r => r.ok ? r.json() : null).catch(() => null), start = fest?.startDate, name = festName(fest), split = name.search(/ \d{4}$/); await document.fonts.load('100px "Lilita One"');
+    await photograph(width, height, true, ['events', 'pronites'], canvas => save('share.jpg', width, height, 'image/jpeg', .88, c => {
+      c.filter = 'brightness(1.35)'; c.drawImage(canvas, 0, 0, width, height); c.filter = 'none';
+      const shade = c.createLinearGradient(0, 0, 0, 260); shade.addColorStop(0, '#0a1240b0'); shade.addColorStop(1, '#0a124000'); c.fillStyle = shade; c.fillRect(0, 0, width, 260);
+      c.lineJoin = 'round'; c.textBaseline = 'middle'; c.strokeStyle = '#1a2147'; c.font = '132px "Lilita One"'; c.lineWidth = 26;
+      const parts = split < 0 ? [[name, '#ffd23e']] : [[name.slice(0, split), '#ffd23e'], [name.slice(split), '#fff']]; let x = (width - parts.reduce((sum, [text]) => sum + c.measureText(text).width, 0)) / 2;
+      for (const drop of [10, 0]) { let at = x; for (const [text] of parts) { c.strokeText(text, at, 92 + drop); at += c.measureText(text).width; } }
+      for (const [text, color] of parts) { c.fillStyle = color; c.fillText(text, x, 92); x += c.measureText(text).width; }
+      const line = [festivalDates(start, fest?.endDate), fest?.venue || 'IIT Mandi'].filter(Boolean).join('  ·  '); c.font = '46px "Lilita One"'; const wide = c.measureText(line).width + 76;
+      c.beginPath(); c.roundRect((width - wide) / 2, 522, wide, 78, 20); c.fillStyle = '#e23f37'; c.fill(); c.lineWidth = 6; c.stroke();
+      c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(line, width / 2, 563);
+    }));
+  }
+
+  const parts = { posters, share }, only = parts[location.hash.slice(1)];
+  for (const take of only ? [only] : Object.values(parts)) await take();
+  document.getElementById('status').textContent = `${shelf.children.length} pictures. Click one to save it.`;
+</script>
+</html>

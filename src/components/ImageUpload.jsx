@@ -5,8 +5,8 @@ export const MAX_BYTES = 5 * 1024 * 1024;
 /** Returns an error message, or '' when the file is valid (PNG/JPG/WEBP, max 5 MB). */
 export const validateImage = f => !f ? 'Choose an image.' : !ALLOWED.includes(f.type) ? 'Only PNG, JPG or WEBP images are allowed.' : f.size > MAX_BYTES ? 'Image must be 5 MB or smaller.' : '';
 
-/** File input with validation + preview. Calls onChange(file) with a valid file, or null. */
-export default function ImageUpload({ id = 'image-upload', label = 'Image', onChange, error, hint }) {
+/** File input with validation + preview. Calls onChange(file) with a valid file, or null. `prepare` can convert the picked file first. */
+export default function ImageUpload({ id = 'image-upload', label = 'Image', hint, onChange, error, prepare }) {
   const [preview, setPreview] = useState(null);
   const [localErr, setLocalErr] = useState('');
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);

@@ -33,8 +33,13 @@ http.interceptors.request.use(c => {
 });
 http.interceptors.response.use(r => mapAssets(r.data, normalizeAssetUrl), e => {
   const err = e.response?.data?.error;
-  return Promise.reject(new ApiError(e.response?.status || 0, err?.code || 'SERVER', err?.message || 'Network error'));
+  const status = e.response?.status || 0;
+  // A bare 404 (no error body) means the backend has no such route: it is older than this site.
+  const fallback = status === 404 ? 'This part of the site isn’t switched on yet.' : 'Network error';
+  return Promise.reject(new ApiError(status, err?.code || 'SERVER', err?.message || fallback));
 });
+/** For a list the backend may not offer yet (a route it doesn't have): shows it as empty instead of failing. */
+const orNone = fallback => e => { if (e.status === 404 && e.code === 'SERVER') return fallback; throw e; };
 
 const toList = v => Array.isArray(v) ? v : [v?.items, v?.data, v?.results, v?.registrations, v?.events, v?.workshops, v?.sponsors, v?.team, v?.admins, v?.ambassadors].find(Array.isArray) ?? [];
 const toObject = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -76,7 +81,8 @@ const normEvent = e => {
   const o = toObject(e), c = toObject(o.contact);
   return { ...o, id: entityId(o), slug: str(o.slug), name: str(o.name), category: str(o.category), description: str(o.description), rules: str(o.rules), imageUrl: str(o.imageUrl),
     startTime: iso(o.startTime), endTime: iso(o.endTime), venue: str(o.venue), prizePool: num(o.prizePool), prizeBreakdown: normPrizes(o.prizeBreakdown),
-    registrationFee: num(o.registrationFee), teamSize: normTeamSize(o.teamSize), registrationOpen: o.registrationOpen !== false && o.registrationOpen !== 'false', contact: { name: str(c.name), phone: str(c.phone) } };
+    registrationFee: num(o.registrationFee), teamSize: normTeamSize(o.teamSize), registrationOpen: o.registrationOpen !== false && o.registrationOpen !== 'false', contact: { name: str(c.name), phone: str(c.phone) },
+    winners: (Array.isArray(o.winners) ? o.winners : []).map(w => ({ place: num(w?.place), name: str(w?.name), college: str(w?.college) })), resultsAt: iso(o.resultsAt) };
 };
 const normWorkshop = w => {
   const o = toObject(w), total = num(o.seatsTotal);
@@ -92,7 +98,7 @@ const normPayment = p => { const o = toObject(p); return { ...o, qrImageUrl: str
 const STATUSES = ['pending', 'approved', 'rejected'];
 const normReg = r => {
   const o = toObject(r), target = toObject(o.target);
-  return { ...o, id: o.id, kind: ['workshop', 'pronite', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || target.name || target.title), transactionId: str(o.transactionId),
+  return { ...o, id: o.id, kind: ['workshop', 'pronite', 'mess', 'accommodation'].includes(o.kind) ? o.kind : 'event', targetId: o.targetId ?? target.id, targetName: str(o.targetName || o.messName || target.name || target.title), transactionId: str(o.transactionId),
     screenshotUrl: str(o.screenshotUrl), status: canonical(o.status, STATUSES, 'pending'), amount: num(o.amount), createdAt: iso(o.createdAt), teamName: str(o.teamName),
     participantName: str(o.participantName || o.user?.name), participantEmail: str(o.participantEmail || o.user?.email), participantPhone: str(o.participantPhone || o.user?.phone),
     college: str(o.college || o.user?.college), visitDays: num(o.visitDays), competitions: Array.isArray(o.competitions) ? o.competitions.map(String) : [], competitionNames: Array.isArray(o.competitionNames) ? o.competitionNames.map(String) : [], paymentMethod: str(o.paymentMethod), rejectionReason: str(o.rejectionReason), user: o.user ? normUser(o.user) : null };
@@ -116,7 +122,10 @@ const mapList = fn => v => toList(v).map(fn);
 const byOrder = (a, b) => a.order - b.order;
 
 const api = {
-  signup: b => http.post('/api/auth/signup', toForm(b)).then(v => normUser(unwrapUser(v))),
+  // A backend from before profile photos takes sign-ups only as JSON (415 to a form): it gets one without the photo.
+  signup: b => http.post('/api/auth/signup', toForm(b))
+    .catch(e => { if (e.status !== 415) throw e; const { photo, ...rest } = b; return http.post('/api/auth/signup', rest); })
+    .then(v => normUser(unwrapUser(v))),
   login:  b => http.post('/api/auth/login', b).then(v => normUser(unwrapUser(v))),
   logout: () => http.post('/api/auth/logout'),
   me:     () => http.get('/api/auth/me').then(v => normUser(unwrapUser(v))),
@@ -128,20 +137,20 @@ const api = {
   getEvents:      () => http.get('/api/events').then(mapList(normEvent)),
   getEvent:       id => http.get(`/api/events/${id}`).then(normEvent),
   getWorkshops:   () => http.get('/api/workshops').then(mapList(normWorkshop)),
-  getPronites:    () => http.get('/api/pronites').then(mapList(normWorkshop)),
+  getPronites:    () => http.get('/api/pronites').then(mapList(normWorkshop), orNone([])),
   getTeam:        () => http.get('/api/team').then(v => mapList(normMember)(v).sort(byOrder)),
   getGallery: () => http.get('/api/gallery').then(toList),
   getPageSections: () => http.get('/api/page-sections'),
   getMerchandise: () => http.get('/api/merchandise'),
   getSponsors:    () => http.get('/api/sponsors').then(mapList(normSponsor)),
   getMessOptions: () => http.get('/api/messoptions').then(mapList(normMess)),
-  getPlaces:      () => http.get('/api/places').then(v => toList(v?.places).map(normPlace)),
+  getPlaces:      () => http.get('/api/places').then(v => toList(v?.places).map(normPlace), orNone([])),
   getPaymentInfo: () => http.get('/api/payment-info').then(v => normPayment(unwrapPayment(v))).catch(e => { if (e.status === 404) return null; throw e; }),
   getNotices:     () => http.get('/api/notices').then(v => toList(v?.notices).map(n => ({
     id: str(n.id), title: str(n.title), message: str(n.message), link: str(n.link),
     priority: num(n.priority), createdAt: str(n.createdAt),
   }))),
-  myCheckIns:     () => http.get('/api/auth/check-ins/me').then(v => ({ items: toList(v), today: v?.today || null })),
+  myCheckIns:     () => http.get('/api/auth/check-ins/me').then(v => ({ items: toList(v), today: v?.today || null }), orNone({ items: [], today: null })),
   checkIn:        code => http.post('/api/auth/check-ins', { code }),
 
   createRegistration: form => http.post('/api/registrations', form).then(v => normReg(unwrapReg(v))),
@@ -173,6 +182,7 @@ const api = {
       create: b       => http.post('/api/admin/events', b).then(v => normEvent(unwrapEvent(v))),
       update: (id, b) => http.put(`/api/admin/events/${id}`, b).then(v => normEvent(unwrapEvent(v))),
       remove: id      => http.delete(`/api/admin/events/${id}`),
+      results: (id, winners) => http.put(`/api/admin/events/${id}/results`, { winners }).then(v => normEvent(unwrapEvent(v))),
     },
     pronites: {
       create: b       => http.post('/api/admin/pronites', b).then(normWorkshop),
@@ -220,13 +230,14 @@ const api = {
     },
 
     registrations:      params => http.get('/api/admin/registrations', { params }).then(mapList(normReg)),
-    createRegistration: b      => http.post('/api/admin/registrations', b).then(v => normReg(unwrapReg(v))),
-    decide:    (id, action, reason) => http.post(`/api/admin/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
+    createRegistration: b      => http.post('/api/admin/registrations', b).then(v => ({ participantName: str(v?.participantName), registrations: toList(v?.registrations).map(normReg) })),
+    // action: 'approve' | 'reject' a pending registration, or 'revoke' an approved one
+    decide:    (id, action, reason) => http.post(`/api/admin/registrations/${id}/${action}`, action === 'approve' ? {} : { reason }),
 
     messRegistrations: params => http.get('/api/admin/mess/registrations', { params }).then(mapList(normMessReg)),
     assignMess: (participantEmail, messOption) => http.post('/api/admin/mess/registrations', { participantEmail, messOption }),
     participants: () => http.get('/api/admin/participants').then(v => toList(v?.participants)),
-    decideMess: (id, action, reason) => http.post(`/api/admin/mess/registrations/${id}/${action}`, action === 'reject' ? { reason } : {}),
+    decideMess: (id, action, reason) => http.post(`/api/admin/mess/registrations/${id}/${action}`, action === 'approve' ? {} : { reason }),
 
     checkInStation: params => http.get('/api/admin/check-in-station', { params }),
     verify:      code => http.get(`/api/admin/verify/${encodeURIComponent(code.trim())}`),

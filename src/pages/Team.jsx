@@ -1,4 +1,4 @@
-import '../styles/team-portraits.css';
+import '../styles/team.css';
 import DestinationPage from '../components/DestinationPage';
 import { Link } from 'react-router';
 import api from '../api';
@@ -41,12 +41,12 @@ export default function Team() {
   return (
     <DestinationPage world="team">
       {error ? <ErrorState message={error.message} onRetry={reload} /> : !data ? (
-        <div className="grid-cards" aria-busy="true">{[1, 2, 3, 4].map(i => <div key={i} className="skeleton" style={{ height: 300 }} />)}</div>
-      ) : data.length === 0 ? <p>Team will be announced soon.</p> : groups.map(([role, members]) => {
+        <div className="crew-grid" aria-busy="true">{[1, 2, 3, 4].map(i => <div key={i} className="skeleton" style={{ height: 300 }} />)}</div>
+      ) : data.length === 0 ? <p className="panel empty-note">Team will be announced soon.</p> : groups.map(([role, members]) => {
         const list = members.sort((a, b) => a.order - b.order);
         return list.length > 0 && (
           <div key={role}>
-            <h2 className="sec-title">{role}</h2>
+            <h2 className="section-title">{role}</h2>
             <div className="crew-grid">{list.map(m => <Card key={m.id} m={m} isAdmin={isAdmin} />)}</div>
           </div>
         );
