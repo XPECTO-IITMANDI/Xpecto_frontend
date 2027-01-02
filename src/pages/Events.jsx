@@ -35,6 +35,7 @@ export default function Events() {
           </div>
           {events.some(e => e.winners.length) && <p><Link className="btn btn-gold" to="/results">See the results</Link></p>}
           {!shown.length && <p>No events match. <button type="button" className="link-btn" onClick={() => { setCat('All'); pickDay(''); }}>Show all events</button></p>}
+          {shown.length > 0 && <h2 className="section-title">{cat === 'All' ? 'Competitions' : cat} <span>{shown.length} {shown.length === 1 ? 'event' : 'events'}</span></h2>}
           <div className="card-grid">{shown.map((event, i) => <EventCard key={event.id} event={event} first={i === 0} />)}</div>
         </>
       )}

@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- The listening room: every piece of the score and every sound of the site, made just as the site makes them.
+     Run `npm run dev` and open /tools/score.html. Each can be played here or saved as a .wav file, with how long it took
+     to make, how loud it is and, for the loops, how loud each bar is. This page is not part of the production build. -->
+<html lang="en">
+<meta charset="UTF-8">
+<title>The score of the island</title>
+<style>
+  body { margin:1.5rem; background:#0b1230; color:#fff; font:600 1rem/1.5 system-ui; }
+  h2 { margin:1.6rem 0 .4rem; } table { border-collapse:collapse; } td,th { padding:.3rem .7rem; border-bottom:1px solid #ffffff22; text-align:left; font-variant-numeric:tabular-nums; }
+  button,a { margin-right:.3rem; color:#ffd23e; } button { padding:.2rem .6rem; border:1px solid #ffd23e; border-radius:6px; background:none; font:inherit; cursor:pointer; }
+  .bars { display:flex; gap:2px; align-items:flex-end; height:28px; } .bars i { width:6px; background:#ffd23e; }
+</style>
+<h1>The score of the island</h1>
+<p><button id="opening">Play the opening film's music, then the score</button> <button id="stop">Stop</button></p>
+<h2>Score and air</h2><table id="loops"></table>
+<h2>Effects</h2><table id="effects"></table>
+<script type="module">
+  import { EFFECTS } from '/src/sound/effects.js';
+  import { BAR, BARS } from '/src/sound/music.js';
+  import { recording } from '/src/sound/engine.js';
+
+  const LOOPS = [['music', 'day'], ['music', 'night'], ['music', 'drums'], ['air', 'day'], ['air', 'night']];
+  let context, playing = [];
+  const listen = () => (context ??= new AudioContext());
+  function stop() { playing.forEach(source => source.stop()); playing = []; }
+  function play(buffer, { at = 0, loop = false } = {}) { const source = listen().createBufferSource(); source.buffer = buffer; source.loop = loop; source.connect(context.destination); source.start(context.currentTime + at); playing.push(source); }
+
+  /** A recording as a 16-bit .wav file. */
+  function wav(buffer) {
+    const sides = [0, 1].map(side => buffer.getChannelData(side)), length = buffer.length, data = new DataView(new ArrayBuffer(44 + length * 4));
+    const text = (at, words) => [...words].forEach((c, i) => data.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); data.setUint32(4, 36 + length * 4, true); text(8, 'WAVEfmt '); data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 2, true);
+    data.setUint32(24, buffer.sampleRate, true); data.setUint32(28, buffer.sampleRate * 4, true); data.setUint16(32, 4, true); data.setUint16(34, 16, true); text(36, 'data'); data.setUint32(40, length * 4, true);
+    for (let i = 0; i < length; i++) for (let side = 0; side < 2; side++) data.setInt16(44 + i * 4 + side * 2, Math.max(-1, Math.min(1, sides[side][i])) * 32767, true);
+    return new Blob([data], { type: 'audio/wav' });
+  }
+  /** How loud a recording is: its highest point, its average power, and for a loop the power of each bar. */
+  function measure(buffer, parts) {
+    const sides = [0, 1].map(side => buffer.getChannelData(side)), each = Math.floor(buffer.length / parts), bars = [];
+    let peak = 0, total = 0;
+    for (let part = 0; part < parts; part++) {
+      let power = 0;
+      for (let i = part * each; i < (part + 1) * each; i++) for (const data of sides) { const v = data[i]; power += v * v; peak = Math.max(peak, Math.abs(v)); }
+      total += power; bars.push(Math.sqrt(power / each / 2));
+    }
+    return { seconds: buffer.duration, peak, power: Math.sqrt(total / (each * parts) / 2), bars };
+  }
+  const made = new Map();
+  async function make(kind, name) {
+    const key = `${kind} ${name}`;
+    if (!made.has(key)) made.set(key, (async () => { const from = performance.now(), buffer = await recording(kind, name); return { buffer, ms: Math.round(performance.now() - from) }; })());
+    return made.get(key);
+  }
+  // For a script that listens through the browser: the measurements, and the file as text.
+  window.report = async (kind, name) => { const { buffer, ms } = await make(kind, name); return { ms, ...measure(buffer, kind === 'music' ? BARS : 8) }; };
+  const files = new Map(), file = async (kind, name) => { const key = `${kind} ${name}`; if (!files.has(key)) files.set(key, new Uint8Array(await wav((await make(kind, name)).buffer).arrayBuffer())); return files.get(key); };
+  window.wavSize = async (kind, name) => (await file(kind, name)).length;
+  window.wavPart = async (kind, name, at) => { const bytes = (await file(kind, name)).subarray(at, at + 786432); let text = ''; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(text); };
+
+  function row(table, kind, name) {
+    const tr = table.insertRow(), cells = [0, 1, 2, 3].map(() => tr.insertCell());
+    cells[0].textContent = name;
+    const button = Object.assign(document.createElement('button'), { textContent: 'Make' });
+    cells[1].append(button);
+    button.onclick = async () => {
+      button.textContent = 'Making…';
+      const { buffer, ms } = await make(kind, name), { seconds, peak, power, bars } = measure(buffer, kind === 'music' ? BARS : 8);
+      button.textContent = 'Play'; button.onclick = () => { stop(); play(buffer, { loop: kind !== 'effect' }); };
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(wav(buffer)), download: `${name}${kind === 'effect' ? '' : `-${kind}`}.wav`, textContent: 'Save' });
+      cells[1].append(link);
+      cells[2].textContent = `${seconds.toFixed(1)} s, made in ${ms} ms, peak ${peak.toFixed(2)}, power ${power.toFixed(3)}`;
+      const graph = document.createElement('div'); graph.className = 'bars';
+      for (const bar of bars) graph.append(Object.assign(document.createElement('i'), { style: `height:${Math.min(28, bar * 160)}px` }));
+      cells[3].append(graph);
+    };
+  }
+  LOOPS.forEach(([kind, name]) => row(document.getElementById('loops'), kind, name));
+  Object.keys(EFFECTS).forEach(name => row(document.getElementById('effects'), 'effect', name));
+
+  // As on the site: the opening film's music, and the score from its first bar at the moment the camera lands.
+  document.getElementById('opening').onclick = async () => {
+    stop();
+    const [{ buffer: film }, { buffer: score }] = await Promise.all([make('effect', 'overture'), make('music', 'day')]);
+    play(film); play(score, { at: 12.1, loop: true });
+  };
+  document.getElementById('stop').onclick = stop;
+  console.log('score page ready', BAR);
+</script>

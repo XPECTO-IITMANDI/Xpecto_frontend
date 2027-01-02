@@ -149,7 +149,7 @@ export default function Auth() {
               className={`chip ${mode === m ? 'on' : ''}`} onClick={() => switchMode(m)} onKeyDown={e => onTabKey(e, i)}>{m === 'login' ? 'Sign in' : 'Sign up'}</button>
           ))}
         </div>
-        <form id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`} onSubmit={submit} noValidate>
+        <div id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`}><form onSubmit={submit} noValidate>
           {resetMode && (
             <>
               <div className="field">
@@ -236,7 +236,7 @@ export default function Auth() {
           <button className="btn btn-big" type="submit" disabled={busy}>
             {busy ? 'Please wait…' : resetMode ? (resetSent ? 'Reset password' : 'Send reset code') : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
-        </form>
+        </form></div>
       </div>
     </DestinationPage>
   );

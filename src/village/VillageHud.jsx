@@ -42,7 +42,7 @@ export default function VillageHud({ staticView, hidden, onTour }) {
       <span><b>{complete ? 'The lamp is lit!' : found.length ? `Next: ${next.place.section}` : 'The great lamp is out'}</b>
         <small>{complete ? `You found all ${chapters.length} sparks` : found.length ? `${found.length} of ${chapters.length} sparks found` : `Help Barfi find ${chapters.length} sparks`}</small><Progress found={found} /></span>
     </a>
-    <div className="hud-title">
+    <div className="hud-title" data-meter="">
       <h1 id="village-title"><FestTitle fest={fest} /></h1>
       {fest?.tagline && <p>{fest.tagline}</p>}
     </div>

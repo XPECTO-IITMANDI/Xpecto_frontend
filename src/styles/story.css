@@ -39,6 +39,8 @@ html:not([data-motion=calm]) :is(.chapter-spark .btn-gold .gem,.trail-stops [dat
 
 /* ---- The trail on the home page ---- */
 .trail { padding-top:clamp(2rem,5vw,3.6rem); scroll-margin-top:var(--nav-h); }
+/* Under the loading screen it isn't drawn, so its pictures wait for the island instead of slowing the poster down. */
+html:has(#loading-screen[open]) .village .trail { content-visibility:hidden; contain-intrinsic-size:auto 1500px; }
 .trail-top { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:clamp(1rem,4vw,3rem); max-width:62rem; margin:0 auto; } .trail-top > .barfi { width:clamp(9rem,24vw,17rem); filter:drop-shadow(0 6px 0 #0000002e); }
 .trail-top h2 { margin:0 0 .5rem; color:#ffd23e; font-size:clamp(2.2rem,5.4vw,4rem); line-height:1; -webkit-text-stroke:.15em var(--outline); paint-order:stroke fill; filter:drop-shadow(0 .07em 0 var(--outline)); }
 .trail-top p { max-width:40rem; font-size:1.18rem; line-height:1.55; }
@@ -72,7 +74,6 @@ html:not([data-motion=calm]) :is(.chapter-spark .btn-gold .gem,.trail-stops [dat
 @media (max-width:760px) { .hud-quest { top:auto; bottom:calc(clamp(.7rem,2.4vh,1.4rem) + 112px); width:min(15rem,100vw - 6.6rem); padding:.2rem .7rem .4rem 3.7rem; border-radius:14px; } .hud-quest .barfi { width:4rem; } .hud-quest b { font-size:1.02rem; } .hud-quest small { display:none; }
   .hud:has(.live-board) .hud-quest { display:none; } }
 @media (max-height:520px) { .hud-quest { display:none; } } .hud-main small { text-wrap:balance; }
-.film-credit-late { animation-delay:6.2s !important; animation-duration:2.4s !important; }
 .tour-card { position:relative; } .tour-card > .barfi { position:absolute; right:.4rem; top:-6.1rem; width:7.4rem; } .finale .tour-card > .barfi { top:-8.2rem; width:9.6rem; } .finale .pips { margin-top:.8rem; } .finale .pips i { height:14px; }
 @media (max-width:760px) { .tour-card > .barfi { top:-5.2rem; width:6.3rem; } .finale .tour-card > .barfi { top:-6.6rem; width:8rem; } }
 @media (max-height:520px) { .tour-card > .barfi { display:none; } }

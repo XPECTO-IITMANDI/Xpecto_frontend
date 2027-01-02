@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { useFestival } from '../context/FestivalContext';
+import { festName } from '../utils';
 import FestTitle from './FestTitle';
 import Icon from './Icon';
 import PlacesMenu from './PlacesMenu';
@@ -30,7 +31,7 @@ export default function SiteHeader({ staticView = false }) {
   return <>
     <header className="site-header" data-away={(home && overVillage) || undefined}>
       <div className="site-header-inner">
-        <Link className="site-brand" to="/" aria-label="Home"><Icon name="brand" size={38} /><span><FestTitle fest={fest} /></span></Link>
+        <Link className="site-brand" to="/" aria-label={`${festName(fest)}, home`}><Icon name="brand" size={38} /><span><FestTitle fest={fest} /></span></Link>
         <nav className="site-nav" aria-label="Main navigation">
           <NavLink to="/about">About us</NavLink>
           <NavLink to="/events">Events</NavLink>

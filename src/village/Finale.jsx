@@ -19,7 +19,7 @@ export default function Finale({ onEnd }) {
       <Barfi size={150} />
       <p className="tour-place" style={{ '--tint': '#e9a01c' }}>The end of the story</p>
       <h2 id="finale-title">The lamp is lit!</h2>
-      <p>You found all {chapters.length} sparks, and the lamp of Kamand burns again. Now the fest can begin. See you at {festName(fest)}{when ? `, ${when}` : ''}!</p>
+      <p>You found all {chapters.length} sparks, and the last one was you. The lamp of Kamand burns brighter than I have ever seen it, and the storm is gone. Thank you for staying. Now the fest can begin: see you at {festName(fest)}{when ? `, ${when}` : ''}!</p>
       <Progress found={chapters.map(chapter => chapter.id)} />
     </div>
     <div className="tour-buttons">

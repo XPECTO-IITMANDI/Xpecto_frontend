@@ -57,7 +57,7 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
     const { all, light } = errand, still = calm || !moving(); errand = null;
     world.kept(all);
     settling = true;
-    if (light) { const start = time; sound('fanfare', { duck: 4 }); if (!still) world.salute(lamp.top.x, lamp.top.z); take(out => closeUp(lamp, time - start, camera.aspect, true, out), 2.4, 3); }
+    if (light) { const start = time; sound('ignite', { duck: 7, late: 2 }); if (!still) world.salute(lamp.top.x, lamp.top.z); take(out => closeUp(lamp, time - start, camera.aspect, true, out), 2.4, 3); }
     onKept(light);
   }
 
@@ -72,6 +72,8 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
   // The opening flight's own clock, in seconds; null when there is none. A `shot` takes the camera to a building, or
   // back up: { from, to(out), age, length, lift, up }.
   let flight = film ? 0 : null, shot = null, landed = film || swoop ? Infinity : -Infinity, named = 0;
+  // How hard the camera shakes, from 1 as the opening film lands on the island.
+  let quake = 0;
   const seen = pose(), goal = pose(), above = pose();
   let drag = null, glide = 0, hovered = null, entering = null, visible = true, ended = false;
 
@@ -147,7 +149,10 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
     const near = low > 0 ? .8 : 20;
     if (camera.fov !== seen.fov || camera.near !== near) { camera.fov = seen.fov; camera.near = near; camera.updateProjectionMatrix(); }
     world.horizon(low, Math.max(0, seen.eye.distanceTo(seen.look) - DEEP), 1 - swoop);
-    camera.position.copy(seen.eye); camera.lookAt(seen.look); camera.updateMatrixWorld();
+    camera.position.copy(seen.eye);
+    // The blast of the landing shakes the camera, as the sound of a real one would, then it settles.
+    if (quake > .002) { const q = quake * quake * .5; seen.look.x += (Math.sin(time * 41) + Math.sin(time * 67) * .6) * q; seen.look.y += (Math.sin(time * 53) + Math.sin(time * 29) * .6) * q * .7; }
+    camera.lookAt(seen.look); camera.updateMatrixWorld();
     return low;
   }
   /** Flies from wherever the camera is now. Without `to` it goes back to the usual view. */
@@ -155,9 +160,10 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
   function skip() {
     if (flight === null) return;
     if (covered()) return;
-    take(null, 1.2); flight = null; land();
+    take(null, 1.2); flight = null; land(true);
   }
-  function land() { landed = time + .35; named = 0; onFilm('land'); sound('slam', { duck: 1.6 }); }
+  /** The film's own music lands with the camera; a skipped film gets the blast at once, and its music stops. */
+  function land(skipped = false) { landed = time + .35; named = 0; quake = 1; onFilm('land'); sound('slam', skipped ? { duck: 1.6, cut: 'overture' } : { duck: 1.6, unless: 'overture' }); }
 
   // Changes to the picture that may cost a frame: they wait until the camera is at rest.
   const chores = []; let nextChore = 0, pouring = null;
@@ -189,7 +195,7 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
     }
     world.before(renderer, camera, seen.look, time, level > 1 || pictures++ % 2 === 0);
     // From above everything is sharp; close to a building, what lies behind it goes soft.
-    if (finish) finish.render(scene, camera, { focus: seen.eye.distanceTo(seen.look), blur: low * Math.min(1, 9 / seen.eye.distanceTo(seen.look)), time, night: dark }); else renderer.render(scene, camera);
+    if (finish) finish.render(scene, camera, { focus: seen.eye.distanceTo(seen.look), blur: low * Math.min(1, 9 / seen.eye.distanceTo(seen.look)), time, night: dark, film: low }); else renderer.render(scene, camera);
   }
 
   // Phones slow down when nobody has touched them for a while: it looks the same, and they stay cool. Screens that show
@@ -213,13 +219,15 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
       swoop = Math.max(0, swoop - dt / 2.6);
       if (landed === Infinity && flight === null && swoop < .25) landed = time;
       if (flight !== null) {
-        if (!flight) { onFilm('fly'); sound('fly', { late: 1 }); }
-        flight += dt;
+        if (!flight) { onFilm('fly'); sound('overture', { late: FLIGHT_LENGTH - 2, catchUp: true }); }
+        // The film keeps to the clock of its music, so a slow frame doesn't put them out of step.
+        flight += Math.min(.25, gap / 1000);
         if (landed === Infinity && flight > FLIGHT_LENGTH - .9) land();
         if (flight >= FLIGHT_LENGTH) flight = null;
       }
     }
     if (shot) { shot.age += dt; if (shot.up && shot.age >= shot.length) shot = null; }
+    quake = alive ? quake * Math.exp(-3.2 * dt) : 0;
     // A result that arrives while the village is hidden, or during the swoop, is celebrated afterwards.
     if (cheering && !alive) cheering = null;
     if (cheering && !swoop && !entering && flight === null && !shot) { sound('fanfare', { duck: 3.6 }); world.cheer(cheering); wanted.x = world.buildings.get(cheering).group.position.x; keepInside(); cheering = null; }
@@ -246,7 +254,7 @@ export async function openVillage(canvas, { island, signal, sharp = true, light 
     draw();
     if (chores.length && now > nextChore && (covered() || (flight === null && !shot && !drag && !entering && landed < time))) { nextChore = now + chore(); frames = Math.min(frames, -2); settling = true; }
     // With animation off, draw only while something is still changing.
-    if (alive || !settled || settling || chores.length || drag || (shot && shot.age < shot.length)) frame = requestAnimationFrame(step); else before = 0;
+    if (alive || !settled || settling || chores.length || drag || quake > .002 || (shot && shot.age < shot.length)) frame = requestAnimationFrame(step); else before = 0;
   }
   function wake() {
     touched = performance.now();

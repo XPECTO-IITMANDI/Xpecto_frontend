@@ -13,6 +13,9 @@ import SoundSwitch from '../components/SoundSwitch';
 import { BUILDING, isLive } from '../live';
 import Tour from './Tour';
 
+// [second, how long, words]: the opening film's titles, at sea, among the dancers, at the dark lamp and up over the hall.
+const CREDITS = [[.5, 2.9, 'IIT Mandi presents'], [3.8, 2.2, 'Every year, the valley gathers to build'], [6.4, 2.2, 'This year, its great lamp went dark'], [9, 2.9, `${chapters.length} sparks. One island. Light it again.`]];
+
 /** Upright screens only see the middle of the poster, and get only that. As in index.html. */
 const upright = () => typeof window !== 'undefined' && window.innerWidth < window.innerHeight * .6;
 
@@ -74,23 +77,24 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
     let active = true;
     setState('loading');
     const abort = new AbortController();
-    const settle = value => {
+    const settle = (value, film = false) => {
       if (!active) return;
       setState(value);
       unveil();
-      // The loading screen in index.html closes on this.
-      window.dispatchEvent(new Event('village-settled'));
+      // The loading screen in index.html closes on this, and the sound gets ready for what comes: with `film`, the opening film.
+      window.dispatchEvent(new CustomEvent('village-settled', { detail: { film } }));
     };
     const start = () => Promise.all([import('./stage'), import('./island')]).then(async ([{ openVillage }, { loadIsland }]) => {
       if (!active) return;
       const { night } = latest.current, island = await loadIsland({ night, signal: abort.signal, onProgress: detail => window.dispatchEvent(new CustomEvent('village-loading', { detail })) });
       if (!active) return;
+      const film = latest.current.playing && firstVisit();
       const village = await openVillage(canvas.current, {
         island, signal: abort.signal, sharp: latest.current.sharp, light, places: latest.current.places, labels: labels.current,
         moving: () => latest.current.playing, night,
         covered: () => document.getElementById('loading-screen')?.open ?? false,
         onEnter: id => latest.current.enter(latest.current.places.find(p => p.id === id)),
-        film: latest.current.playing && firstVisit(), onFilm: scene => latest.current.onScene(scene),
+        film, onFilm: scene => latest.current.onScene(scene),
         sound: (name, options) => latest.current.play(name, options),
         kept: latest.current.kept, onKept: light => { latest.current.keep(); if (light) latest.current.onScene('lit'); },
         onLost: () => { stage.current?.dispose(); stage.current = null; latest.current.onScene(null); settle('off'); },
@@ -98,7 +102,7 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
       if (!active) { village.dispose(); return; }
       stage.current = village;
       village.sky(latest.current.night);
-      settle('ready');
+      settle('ready', film);
     }).catch(error => { if (active) console.warn('The village stays a picture:', error); settle('off'); });
     const sight = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { sight.disconnect(); start(); } });
     sight.observe(canvas.current);
@@ -131,7 +135,11 @@ export default function VillageStage({ places, staticView, scene, onScene }) {
           onClick={event => follow(event, place)} onFocus={() => stage.current?.show(place.id)} onBlur={() => stage.current?.hover(null)}
           onPointerEnter={() => stage.current?.hover(place.id)} onPointerLeave={() => stage.current?.hover(null)}>{on[place.id] > 0 && <b className="label-live">{on[place.id]} live</b>}{place.section}</Link>)}
       </nav>
-      {scene && <div className="film-bars" aria-hidden="true">{scene === 'fly' && <><p className="film-credit">IIT Mandi presents</p><p className="film-credit film-credit-late">A great lamp has gone out</p><p className="film-skip">Tap to skip</p></>}</div>}
+      {scene && <div className="film-bars" aria-hidden="true">
+        {/* The titles of the opening film, one to a shot: see FILM in camera.js. */}
+        {scene === 'fly' && <>{CREDITS.map(([at, length, words], i) => <p key={i} className="film-credit" data-first={i ? undefined : ''} style={{ '--at': `${at}s`, '--for': `${length}s` }}>{words}</p>)}<p className="film-skip">Tap to skip</p></>}
+        {scene === 'land' && <i className="film-flash" />}
+      </div>}
       {scene === 'tour' && <Tour places={places} visit={id => stage.current?.visit(id)} onVisit={id => { onScene(null); enter(places.find(p => p.id === id)); }} onEnd={endTour} />}
     </>}
     {scene === 'lit' && <Finale onEnd={endTour} />}

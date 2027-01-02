@@ -1,5 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
+import { readFileSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
@@ -10,12 +11,28 @@ function accepts(coding, header = '') {
   });
 }
 
+// Files made of text, which prerender.mjs keeps compressed as well.
+const text = type => /^text\/|json|xml|svg/.test(type);
+
+// Files already read, so a popular one comes from memory. Each is checked against the disk on every request, and
+// the store stops growing at 96 MB.
+const kept = new Map();
+let keeping = 0;
+async function contents(file, tag) {
+  const known = kept.get(file);
+  if (known?.tag === tag) return known.content;
+  const content = await readFile(file);
+  if (known) { keeping -= known.content.length; kept.delete(file); }
+  if (keeping + content.length <= 96 * 2 ** 20) { kept.set(file, { tag, content }); keeping += content.length; }
+  return content;
+}
+
 /** Sends a file, in the smallest form that the browser understands: prerender.mjs puts a .br and a .gz next to code and pages. */
 async function send(request, response, file, type, headers) {
   const wanted = request.headers['accept-encoding'];
   let coding = null, facts;
   for (const [name, end] of [['br', '.br'], ['gzip', '.gz']]) {
-    if (!/^text\//.test(type) || !accepts(name, wanted)) continue;
+    if (!text(type) || !accepts(name, wanted)) continue;
     facts = await stat(file + end).catch(() => null);
     if (facts) { file += end; coding = name; break; }
   }
@@ -23,9 +40,9 @@ async function send(request, response, file, type, headers) {
   if (!facts.isFile()) throw new Error('Not a file');
   // A browser that has this version already only needs to hear so.
   const tag = `W/"${facts.size.toString(36)}-${Math.round(facts.mtimeMs).toString(36)}"`;
-  const all = { ...headers, 'ETag': tag, ...(/^text\//.test(type) ? { 'Vary': 'Accept-Encoding' } : {}) };
+  const all = { ...headers, 'ETag': tag, 'X-Content-Type-Options': 'nosniff', ...(text(type) ? { 'Vary': 'Accept-Encoding' } : {}) };
   if (request.headers['if-none-match']?.split(/\s*,\s*/).includes(tag)) { response.writeHead(304, all).end(); return; }
-  const content = await readFile(file);
+  const content = await contents(file, tag);
   response.writeHead(200, { ...all, 'Content-Type': type, 'Content-Length': content.length, ...(coding ? { 'Content-Encoding': coding } : {}) });
   response.end(request.method === 'HEAD' ? undefined : content);
 }
@@ -67,6 +84,21 @@ function proxyBackend(request, response) {
 }
 
 const root = join(process.cwd(), 'dist');
+
+// What every page needs first: its fonts and its styles. Sent with the page, so a proxy that gives early hints (such
+// as Cloudflare) can tell the browser before the page itself arrives. Read again whenever the build changes.
+let first = '', built = 0;
+function hints() {
+  try {
+    const page = join(root, 'app.html'), changed = statSync(page).mtimeMs;
+    if (changed === built) return first;
+    const html = readFileSync(page, 'utf8');
+    const fonts = [...html.matchAll(/<link rel="preload" href="([^"]+\.woff2)"/g)].map(([, href]) => `<${href}>; rel=preload; as=font; type="font/woff2"; crossorigin`);
+    const styles = [...html.matchAll(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"/g)].map(([, href]) => `<${href}>; rel=preload; as=style; crossorigin`);
+    built = changed;
+    return first = [...fonts, ...styles].join(', ');
+  } catch { return ''; }
+}
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -114,7 +146,7 @@ http.createServer(async (request, response) => {
   }
   try {
     const entry = pathname === '/' || pathname === '/about' ? 'index.html' : 'app.html';
-    await send(request, response, join(root, entry), mimeTypes['.html'], { 'Cache-Control': 'no-cache' });
+    await send(request, response, join(root, entry), mimeTypes['.html'], { 'Cache-Control': 'no-cache', ...(hints() ? { 'Link': first } : {}) });
   } catch {
     response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end('Build output not found');

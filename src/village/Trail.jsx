@@ -13,8 +13,8 @@ export default function Trail({ places }) {
       <Barfi size={260} loading="lazy" />
       <div>
         <h2 id="places-title">The Lamp of Kamand</h2>
-        <p>A great lamp stands above this village. The night it is lit, the fest begins. But a storm has blown it out and scattered its {chapters.length} sparks, one to every place on the island.</p>
-        <p>I’m Barfi, and I know the way. Come with me from door to door, catch every spark, and we’ll light the lamp again.</p>
+        <p>Every year a great lamp is lit above this valley, and that night the fest begins. But a storm has blown it out and scattered its {chapters.length} sparks, one to every place on the island. While the lamp is dark, the storm grows.</p>
+        <p>I’m Barfi, and I know the way. Come with me from door to door, catch every spark, and we’ll light the lamp again. There’s something I should tell you on the way.</p>
         <div className="trail-go">
           {complete ? <p className="trail-done"><Gem size={30} />The lamp is lit!</p>
             : <Link className="btn btn-gold btn-big" to={nextPlace?.path || next.place.path}>{found.length ? `On to chapter ${next.number}` : 'Start with chapter 1'}</Link>}

@@ -17,7 +17,7 @@ function stops({ fest, events, workshops, pronites }) {
   const when = festivalDates(fest?.startDate, fest?.endDate), prizes = events?.reduce((sum, event) => sum + (event.prizePool || 0), 0);
   const kinds = [...new Set((events || []).map(event => event.category).filter(Boolean))], acts = (pronites || []).map(night => night.title).filter(Boolean);
   return [
-    ['lamp', 'The lamp of Kamand', `The night it burns, the fest begins. But a storm blew it out, and its ${chapters.length} sparks are scattered over the island. Come, I’ll show you around.`],
+    ['lamp', 'The lamp of Kamand', `The night it burns, the fest begins. A storm blew it out and is still circling it, and its ${chapters.length} sparks are scattered over the island. Come, I’ll show you where.`],
     ['home', `This is ${festName(fest)}`, `${when ? `${when} at IIT Mandi. ` : ''}Every building on the island is a part of the fest, and every one hides a spark.`],
     ['events', events?.length ? count(events.length, 'event') : 'The Arena', `${kinds.length ? `${list(kinds.length > 4 ? [...kinds.slice(0, 3), 'more'] : kinds)}. ` : ''}${prizes ? `${fmtMoney(prizes)} in prizes to play for.` : 'Competitions for every kind of maker.'}`],
     ['workshops', workshops?.length ? count(workshops.length, 'workshop') : 'The Workshop Yard', 'Sit down with the tools and build something. Mind the sparks!'],

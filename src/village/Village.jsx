@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../context/AuthContext';
+import { useSound } from '../context/SoundContext';
 import { destinationModules } from '../destinationModules';
 import { festName } from '../utils';
 import { accessibleDestinations } from './destinations';
@@ -21,6 +22,10 @@ export default function Village({ staticView = false }) {
   const waiting = loading && !staticView;
   // What is playing over the village: the opening flight, the tour, or nothing. See VillageStage.
   const [scene, setScene] = useState(null);
+  // The opening film brings its own music.
+  const { film } = useSound();
+  useEffect(() => { film(scene === 'wait' || scene === 'fly'); }, [scene, film]);
+  useEffect(() => () => film(false), [film]);
   useEffect(() => { if (scene !== 'land') return; const timer = setTimeout(() => setScene(null), LANDING_MS); return () => clearTimeout(timer); }, [scene]);
   const tour = useCallback(() => { window.scrollTo({ top: 0 }); setScene('tour'); }, []);
   // A link to /?tour starts the tour by itself, which suits a big screen at a stall.

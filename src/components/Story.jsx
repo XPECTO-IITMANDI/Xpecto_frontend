@@ -20,7 +20,7 @@ export const Barfi = ({ size = 120, ...rest }) => <img className="barfi" src={`/
 /** How many sparks the visitor has, in the header. It leads to the trail on the home page. */
 export function SparkCount() {
   const { found } = useStory();
-  return <Link className="spark-count" to="/#places" aria-label={`${found.length} of ${chapters.length} sparks found. See the trail`}><Gem size={22} /><b>{found.length}</b><span>/{chapters.length}</span></Link>;
+  return <Link className="spark-count" to="/#places" aria-label={`${found.length}/${chapters.length} sparks found. See the trail`}><Gem size={22} /><b>{found.length}</b><span>/{chapters.length}</span></Link>;
 }
 
 /** Sends a copy of the crystal from the button to the count in the header. */

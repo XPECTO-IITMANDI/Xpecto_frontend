@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { destinationModules } from '../destinationModules';
+import { destinations } from '../village/destinations';
 import { useMotion } from './MotionContext';
 import { useSky } from './SkyContext';
 import { useSound } from './SoundContext';
@@ -43,6 +44,23 @@ export function CloudProvider({ children }) {
     window.addEventListener('village-settled', fetchAll, { once: true });
     return () => window.removeEventListener('village-settled', fetchAll);
   }, [playing, night]);
+  // A page starts loading as soon as someone points at a link to it, or moves to it with the keyboard: its code, and
+  // the view in its banner, so both are here by the time the clouds part. Not on a connection that saves data.
+  useEffect(() => {
+    const abort = new AbortController(), asked = new Set();
+    const want = event => {
+      const link = event.target.closest?.('a[href^="/"]');
+      if (!link) return;
+      const { pathname } = new URL(link.href), key = `${pathname} ${night}`;
+      if (asked.has(key)) return;
+      asked.add(key);
+      destinationModules[pathname]?.().catch(() => asked.delete(key));
+      const place = destinations.find(p => p.path === pathname);
+      if (place && place.id !== 'home' && !navigator.connection?.saveData) new Image().src = `/village/scenes/${night || place.id === 'pronites' ? 'night/' : ''}${place.id}.webp`;
+    };
+    for (const type of ['pointerover', 'focusin', 'touchstart']) document.addEventListener(type, want, { signal: abort.signal, passive: true });
+    return () => abort.abort();
+  }, [night]);
   const travel = useCallback(async (path, delay = 0) => {
     if (!playing) { navigate(path); return; }
     const page = destinationModules[path]?.().catch(() => {});

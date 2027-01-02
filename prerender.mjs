@@ -41,10 +41,11 @@ try {
     )),
   );
   // Only the poster for the current time of day should load, so a script picks it (`poster` is set in index.html),
-  // and the preload tag React adds for the daytime one goes.
+  // and the preload tags React adds for pictures go: the poster is the one to come first, and the rest are found in
+  // the page anyway.
   const day = ' src="/village/poster.webp"', still = /<img class="village-poster"[^>]*>/;
   if (!still.exec(landing)?.[0].includes(day)) throw new Error('The village poster is missing from the landing view.');
-  const page = landing.replace(/<link rel="preload"[^>]*poster\.webp[^>]*>/, '').replace(still, tag => tag.replace(day, '') + '<script>document.currentScript.previousElementSibling.src=poster</script>');
+  const page = landing.replace(/<link rel="preload" as="image"[^>]*>/g, '').replace(still, tag => tag.replace(day, '') + '<script>document.currentScript.previousElementSibling.src=poster</script>');
   if (!template.includes('<div id="root"></div>')) {
     throw new Error('Run the full build to regenerate the Vite HTML entry before prerendering.');
   }
@@ -60,7 +61,8 @@ try {
     writeFile('dist/app.html', template),
     writeFile('dist/index.html', output),
   ]);
-  const code = (await readdir('dist/assets')).filter(name => /\.(js|css)$/.test(name)).map(name => `dist/assets/${name}`);
+  // Code, pages and the other files made of text. Pictures and the island's files are packed already.
+  const text = /\.(js|css|svg|json|xml|txt)$/, code = (await readdir('dist', { recursive: true })).filter(name => text.test(name) && !name.startsWith('fonts')).map(name => `dist/${name}`);
   await Promise.all(['dist/app.html', 'dist/index.html', ...code].map(squeeze));
   console.log('Rendered the village landing view and destination links into dist/index.html.');
 } finally {
